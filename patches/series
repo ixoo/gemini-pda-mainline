@@ -103,3 +103,12 @@ v7.1.3/0100-soc-mediatek-require-ready-MT6797-DVFSP-handoff-supplier.patch
 v7.1.3/0101-i2c-mediatek-require-MT6797-DVFSP-handoff.patch
 v7.1.3/0102-arm64-dts-mediatek-enable-childless-Gemini-I2C6-after-handoff.patch
 v7.1.3/0103-soc-mediatek-preserve-shared-MT6797-AP-DMA-owner.patch
+v7.1.3/0114-dt-bindings-i2c-mediatek-add-MT6797-iDVFS-controller.patch
+v7.1.3/0115-i2c-mediatek-support-MT6797-iDVFS-transfer-format.patch
+v7.1.3/0116-arm64-dts-mediatek-identify-Gemini-I2C6-iDVFS-block.patch
+v7.1.3/0117-i2c-mediatek-add-fixed-Orion-I2C6-diagnostic.patch
+v7.1.3/0118-i2c-mediatek-fix-Orion-I2C6-node-identity-check.patch
+v7.1.3/0119-i2c-mediatek-add-fixed-Quasar-native-path-canary.patch
+v7.1.3/0120-i2c-mediatek-add-fixed-Fermi-topology-fingerprint.patch
+v7.1.3/0121-i2c-mediatek-require-exact-Curie-board-control.patch
+v7.1.3/0122-i2c-mediatek-add-Gauss-exact-D3-discriminator.patch
