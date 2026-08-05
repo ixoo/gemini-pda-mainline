@@ -148,3 +148,4 @@ v7.1.3/0155-arm64-separate-late-CPU-runtime-evidence-ownership.patch
 v7.1.3/0156-lib-buildid-add-an-exact-GNU-note-parser.patch
 v7.1.3/0157-arm64-bind-late-CPU-profile-to-kernel-identity.patch
 v7.1.3/0158-arm64-add-dormant-late-CPU-startup-arbitration.patch
+v7.1.3/0159-arm64-add-closed-A72-transaction-owner-model.patch
