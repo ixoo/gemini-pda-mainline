@@ -144,3 +144,4 @@ v7.1.3/0151-arm64-split-late-CPU-evidence-from-commit-receipt.patch
 v7.1.3/0152-arm64-classify-static-MT6797-late-CPU-capabilities.patch
 v7.1.3/0153-arm64-preserve-per-target-late-CPU-capability-state.patch
 v7.1.3/0154-arm64-evaluate-MT6797-late-CPU-fixture-evidence.patch
+v7.1.3/0155-arm64-separate-late-CPU-runtime-evidence-ownership.patch
