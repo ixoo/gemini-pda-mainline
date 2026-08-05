@@ -142,3 +142,4 @@ v7.1.3/0149-arm64-mediatek-register-blocked-MT6797-A72-profile.patch
 v7.1.3/0150-arm64-add-read-only-late-CPU-capability-planner.patch
 v7.1.3/0151-arm64-split-late-CPU-evidence-from-commit-receipt.patch
 v7.1.3/0152-arm64-classify-static-MT6797-late-CPU-capabilities.patch
+v7.1.3/0153-arm64-preserve-per-target-late-CPU-capability-state.patch
