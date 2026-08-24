@@ -55,8 +55,18 @@ def main() -> None:
         "clear": False,
         "retry": False,
     }, "retained contract")
-    require(all(value == 0 for value in contract["runtime"].values()),
-            "zero-capture runtime contract")
+    for key in (
+        "direct_source_registrations",
+        "platform_snapshots",
+        "provider_snapshots",
+        "clock_calls",
+        "bigidvfs_calls",
+        "provider_transactions",
+        "publisher_calls",
+        "owner_mutations",
+        "cpu_requests",
+    ):
+        require(contract["runtime"][key] == 0, f"zero runtime effect: {key}")
 
     manifest = json.loads((ROOT / "kernel/manifest.json").read_text())
     profile = manifest["config"]["profiles"][
