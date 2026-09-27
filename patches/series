@@ -574,6 +574,8 @@ proposals/0010-wifi-mediatek-compile-resource-layout.patch
 proposals/0011-wifi-mediatek-compile-emi-service-gate.patch
 proposals/0012-wifi-mediatek-compile-ordinary-transfer-bridge.patch
 proposals/0013-wifi-mediatek-allow-mt6797-hif-without-compile-test.patch
+proposals/0017-dt-bindings-soc-add-MT6797-CONSYS-owner.patch
+proposals/0018-soc-mediatek-claim-MT6797-CONSYS-reserve.patch
 upstream-4d7d9486/mt6351/0001-mfd-mt6397-size-the-MT6328-interrupt-domain-for-its-.patch
 upstream-4d7d9486/mt6351/0002-dt-bindings-regulator-describe-MediaTek-MT6351-rails.patch
 upstream-4d7d9486/mt6351/0003-dt-bindings-mfd-mediatek-describe-MT6351-regulator-p.patch
