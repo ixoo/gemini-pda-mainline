@@ -586,6 +586,7 @@ proposals/0025-soc-mediatek-acquire-passive-MT6797-CONSYS-VCN-handl.patch
 proposals/0026-arm64-dts-mediatek-link-Gemini-CONSYS-VCN-supplies.patch
 proposals/0027-wifi-mediatek-prepare-immutable-MT6797-firmware.patch
 proposals/0028-soc-mediatek-bind-MT6797-CONMCU-reset-to-owner.patch
+proposals/0029-arm64-dts-mediatek-register-passive-Gemini-CONN-domain.patch
 upstream-4d7d9486/mt6351/0001-mfd-mt6397-size-the-MT6328-interrupt-domain-for-its-.patch
 upstream-4d7d9486/mt6351/0002-dt-bindings-regulator-describe-MediaTek-MT6351-rails.patch
 upstream-4d7d9486/mt6351/0003-dt-bindings-mfd-mediatek-describe-MT6351-regulator-p.patch
