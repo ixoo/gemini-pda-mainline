@@ -627,3 +627,4 @@ proposals/0035-wifi-mediatek-probe-passive-MT6797-firmware.patch
 proposals/0036-soc-mediatek-probe-one-retained-MT6797-CONN-power-on.patch
 proposals/0037-soc-mediatek-sample-powered-MT6797-CONSYS-chip-id.patch
 proposals/0038-soc-mediatek-bound-delayed-MT6797-CONSYS-chip-id.patch
+proposals/0039-soc-mediatek-sample-powered-MT6797-EMI-ranges.patch
