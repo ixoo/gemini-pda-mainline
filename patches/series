@@ -629,3 +629,4 @@ proposals/0037-soc-mediatek-sample-powered-MT6797-CONSYS-chip-id.patch
 proposals/0038-soc-mediatek-bound-delayed-MT6797-CONSYS-chip-id.patch
 proposals/0039-soc-mediatek-sample-powered-MT6797-EMI-ranges.patch
 proposals/0040-soc-mediatek-probe-gated-MT6797-CONMCU-reset-release.patch
+proposals/0041-soc-mediatek-probe-gated-MT6797-WiFi-HIF-startup.patch
