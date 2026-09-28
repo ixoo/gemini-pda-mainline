@@ -623,3 +623,4 @@ upstream-4d7d9486/rtc/0002-rtc-mt6397-report-alarm-IRQ-wake-errors.patch
 proposals/0032-soc-mediatek-sample-inherited-MT6797-EMI-policy.patch
 proposals/0033-soc-mediatek-census-MT6797-EMI-ranges.patch
 proposals/0034-pmdomain-mediatek-report-confirmed-opted-domain-on.patch
+proposals/0035-wifi-mediatek-probe-passive-MT6797-firmware.patch
