@@ -637,3 +637,6 @@ proposals/0045-soc-mediatek-probe-bounded-MT6797-WLAN-firmware-start.patch
 proposals/0046-soc-mediatek-observe-reserved-MT6797-region19.patch
 proposals/0047-soc-mediatek-export-passive-MT6797-region19.patch
 proposals/0048-soc-mediatek-prepare-one-shot-MT6797-WMT-memory.patch
+proposals/0049-dt-bindings-allow-deferred-MT6797-WMT-and-WLAN-diagnostic.patch
+proposals/0050-soc-mediatek-defer-WLAN-START-until-WMT-setup.patch
+proposals/0051-workqueue-name-null-pool-after-WLAN-START.patch
