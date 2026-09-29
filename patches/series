@@ -634,3 +634,4 @@ proposals/0042-soc-mediatek-retain-full-MT6797-CONSYS-boot-reservation.patch
 proposals/0043-soc-mediatek-probe-bounded-MT6797-EMI-policy.patch
 proposals/0044-soc-mediatek-copy-bounded-MT6797-WLAN-EMI.patch
 proposals/0045-soc-mediatek-probe-bounded-MT6797-WLAN-firmware-start.patch
+proposals/0046-soc-mediatek-observe-reserved-MT6797-region19.patch
