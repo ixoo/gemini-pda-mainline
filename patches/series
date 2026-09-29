@@ -632,3 +632,4 @@ proposals/0040-soc-mediatek-probe-gated-MT6797-CONMCU-reset-release.patch
 proposals/0041-soc-mediatek-probe-gated-MT6797-WiFi-HIF-startup.patch
 proposals/0042-soc-mediatek-retain-full-MT6797-CONSYS-boot-reservation.patch
 proposals/0043-soc-mediatek-probe-bounded-MT6797-EMI-policy.patch
+proposals/0044-soc-mediatek-copy-bounded-MT6797-WLAN-EMI.patch
