@@ -647,3 +647,5 @@ proposals/0055-wifi-mediatek-admit-capability-after-start-ready.patch
 proposals/0056-wifi-mediatek-admit-capability-with-port0-pending.patch
 proposals/0057-wifi-mediatek-observe-one-port0-header.patch
 proposals/0058-wifi-mediatek-retain-normal-command-state.patch
+proposals/0059-wifi-mediatek-frame-selected-normal-sets.patch
+proposals/0060-wifi-mediatek-submit-selected-normal-sets.patch
