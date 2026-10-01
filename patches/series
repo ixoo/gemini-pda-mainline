@@ -650,3 +650,4 @@ proposals/0058-wifi-mediatek-retain-normal-command-state.patch
 proposals/0059-wifi-mediatek-frame-selected-normal-sets.patch
 proposals/0060-wifi-mediatek-submit-selected-normal-sets.patch
 proposals/0061-wifi-mediatek-prepare-private-board-record.patch
+proposals/0062-wifi-mediatek-read-one-bounded-PIO-packet.patch
