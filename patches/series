@@ -658,3 +658,4 @@ proposals/0066-wifi-mediatek-probe-first-normal-power-set.patch
 proposals/0067-wifi-mediatek-submit-record-and-regulatory-power.patch
 proposals/0068-wifi-mediatek-own-config-through-cfg80211.patch
 proposals/0069-soc-mediatek-retain-wlan-regulatory-owner.patch
+proposals/0070-wifi-mediatek-observe-returned-page-status.patch
