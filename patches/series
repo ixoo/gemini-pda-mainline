@@ -646,3 +646,4 @@ proposals/0054-wifi-mediatek-trace-bounded-capability-stages.patch
 proposals/0055-wifi-mediatek-admit-capability-after-start-ready.patch
 proposals/0056-wifi-mediatek-admit-capability-with-port0-pending.patch
 proposals/0057-wifi-mediatek-observe-one-port0-header.patch
+proposals/0058-wifi-mediatek-retain-normal-command-state.patch
