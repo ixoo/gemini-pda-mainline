@@ -667,3 +667,4 @@ proposals/0075-wifi-mediatek-connect-one-passive-scan.patch
 proposals/0076-wifi-mediatek-accept-inert-colocated-scan-hint.patch
 proposals/0077-wifi-mediatek-scan-fixed-non-DFS-5-GHz-channels.patch
 proposals/0078-wifi-mediatek-request-broadcast-RX-before-passive-scan.patch
+proposals/0079-wifi-mediatek-request-500-ms-passive-dwell-on-one-channel.patch
