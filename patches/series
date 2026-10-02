@@ -661,3 +661,4 @@ proposals/0069-soc-mediatek-retain-wlan-regulatory-owner.patch
 proposals/0070-wifi-mediatek-observe-returned-page-status.patch
 proposals/0071-soc-mediatek-retain-boot-RX-rejection-metadata.patch
 proposals/0072-soc-mediatek-admit-boot-sleepy-under-host-ownership.patch
+proposals/0073-wifi-mediatek-reconcile-normal-TC4-returned-pages.patch
