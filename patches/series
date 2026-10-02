@@ -670,3 +670,4 @@ proposals/0078-wifi-mediatek-request-broadcast-RX-before-passive-scan.patch
 proposals/0079-wifi-mediatek-request-500-ms-passive-dwell-on-one-channel.patch
 proposals/0080-wifi-mediatek-record-firmware-scan-processing-count.patch
 proposals/0081-wifi-mediatek-sample-scan-tuning-state.patch
+proposals/0082-wifi-mediatek-sample-early-scan-receive.patch
