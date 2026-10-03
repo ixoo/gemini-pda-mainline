@@ -686,3 +686,5 @@ proposals/0095-soc-mediatek-preserve-bounded-WMT-negotiation-wire-evidence.patch
 proposals/0096-soc-mediatek-capture-one-bounded-pre-patch-WMT-chip-reply.patch
 proposals/0097-dt-bindings-soc-mediatek-describe-isolated-WMT-chip-capture.patch
 proposals/0098-arm64-dts-mediatek-select-isolated-Gemini-WMT-chip-capture.patch
+proposals/0099-soc-mediatek-check-pre-negotiation-WMT-version-reads.patch
+proposals/0100-dt-bindings-soc-mediatek-describe-checked-WMT-versions.patch
