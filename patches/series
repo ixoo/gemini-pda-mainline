@@ -683,3 +683,6 @@ proposals/0092-soc-mediatek-compose-bounded-WMT-mode-negotiation.patch
 proposals/0093-dt-bindings-soc-mediatek-describe-isolated-WMT-negotiation.patch
 proposals/0094-arm64-dts-mediatek-select-isolated-Gemini-WMT-negotiation.patch
 proposals/0095-soc-mediatek-preserve-bounded-WMT-negotiation-wire-evidence.patch
+proposals/0096-soc-mediatek-capture-one-bounded-pre-patch-WMT-chip-reply.patch
+proposals/0097-dt-bindings-soc-mediatek-describe-isolated-WMT-chip-capture.patch
+proposals/0098-arm64-dts-mediatek-select-isolated-Gemini-WMT-chip-capture.patch
