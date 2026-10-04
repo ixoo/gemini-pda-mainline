@@ -690,3 +690,4 @@ proposals/0099-soc-mediatek-check-pre-negotiation-WMT-version-reads.patch
 proposals/0100-dt-bindings-soc-mediatek-describe-checked-WMT-versions.patch
 proposals/0101-dt-bindings-soc-mediatek-describe-MT6797-AFE-resource.patch
 proposals/0102-soc-mediatek-initialize-MT6797-AFE-before-MCU-release.patch
+proposals/0103-soc-mediatek-extract-task-aware-full-STP-framing.patch
