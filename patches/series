@@ -688,3 +688,5 @@ proposals/0097-dt-bindings-soc-mediatek-describe-isolated-WMT-chip-capture.patch
 proposals/0098-arm64-dts-mediatek-select-isolated-Gemini-WMT-chip-capture.patch
 proposals/0099-soc-mediatek-check-pre-negotiation-WMT-version-reads.patch
 proposals/0100-dt-bindings-soc-mediatek-describe-checked-WMT-versions.patch
+proposals/0101-dt-bindings-soc-mediatek-describe-MT6797-AFE-resource.patch
+proposals/0102-soc-mediatek-initialize-MT6797-AFE-before-MCU-release.patch
