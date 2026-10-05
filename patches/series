@@ -719,3 +719,7 @@ proposals/0112-soc-mediatek-add-one-shot-MT6797-WMT-common-initialization-on-sca
 proposals/0113-soc-mediatek-wait-the-vendor-2-s-for-each-MT6797-WMT-event.patch
 proposals/0114-soc-mediatek-accept-non-WMT-frames-at-full-STP-TX-init.patch
 proposals/0115-soc-mediatek-continue-to-WLAN-start-after-MT6797-common-init.patch
+proposals/0116-soc-mediatek-add-a-persistent-MT6797-full-STP-link-engine.patch
+proposals/0117-dt-bindings-soc-mediatek-mt6797-consys-add-the-Bluetooth-HCI-flag.patch
+proposals/0118-soc-mediatek-run-a-persistent-MT6797-STP-link-for-Bluetooth.patch
+proposals/0119-Bluetooth-add-an-experimental-MT6797-CONSYS-HCI-driver.patch
