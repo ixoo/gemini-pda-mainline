@@ -706,3 +706,5 @@ proposals/0107-soc-mediatek-select-the-task-of-one-full-STP-exchange.patch
 proposals/0108-dt-bindings-soc-mediatek-mt6797-consys-add-one-shot-BT-reset.patch
 proposals/0109-soc-mediatek-add-a-one-shot-MT6797-Bluetooth-positive-control.patch
 proposals/0110-arm64-dts-mediatek-gemini-describe-the-VCN33-BT-supply.patch
+proposals/0111-dt-bindings-soc-mediatek-mt6797-consys-add-one-shot-common-init.patch
+proposals/0112-soc-mediatek-add-one-shot-MT6797-WMT-common-initialization.patch
