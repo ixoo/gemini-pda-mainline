@@ -726,3 +726,11 @@ proposals/0118-soc-mediatek-run-a-persistent-MT6797-STP-link-for-Bluetooth.patch
 proposals/0119-Bluetooth-add-an-experimental-MT6797-CONSYS-HCI-driver.patch
 proposals/0120-soc-mediatek-correct-the-MT6797-ROM-patch-1_0-digest.patch
 proposals/0121-soc-mediatek-accept-the-MT6797-RF-calibration-data-event.patch
+proposals/0122-wifi-mt6797-parse-bounded-station-join-events.patch
+proposals/0123-wifi-mt6797-encode-finite-management-TX-descriptors.patch
+proposals/0124-wifi-mt6797-decode-directed-management-join-RX.patch
+proposals/0125-wifi-mt6797-encode-bounded-legacy-station-join-payloads.patch
+proposals/0126-wifi-mt6797-account-management-frame-submission-through-TC4.patch
+proposals/0127-wifi-mt6797-account-station-join-commands-through-normal-owner.patch
+proposals/0128-wifi-mt6797-submit-station-join-operations-through-guarded-PIO.patch
+proposals/0129-wifi-mt6797-prepare-bounded-management-TX-queue-and-pump.patch
