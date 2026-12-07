@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 7 Dec 2026 18:11:24 -0500
+Subject: [PATCH 874/874] soc: mediatek: mt6797-spm-sleep: let s2idle freeze
+ the tick in WFI
+
+tick_freeze(), which suspends timekeeping in s2idle, runs only from a
+state with ->enter_s2idle. Neither state here has one, so an s2idle
+suspend kept every timer running and drew about what idle draws.
+
+Give the WFI state ->enter_s2idle. With CPU0 the only online CPU, s2idle
+can then freeze timekeeping. SODI keeps no ->enter_s2idle: its suspend
+refusal from PM_SUSPEND_PREPARE stays, and s2idle in SODI is untested.
+CPUs 1-7 have no cpuidle driver and still take default_idle_call(), so
+they must be offline for the freeze.
+---
+ drivers/soc/mediatek/mt6797-spm-sleep.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/soc/mediatek/mt6797-spm-sleep.c b/drivers/soc/mediatek/mt6797-spm-sleep.c
+index a13b3bded..25c25b19d 100644
+--- a/drivers/soc/mediatek/mt6797-spm-sleep.c
++++ b/drivers/soc/mediatek/mt6797-spm-sleep.c
+@@ -2510,6 +2510,7 @@ static struct cpuidle_driver sodi_idle_driver = {
+ 	.states = {
+ 		{
+ 			.enter = sodi_idle_wfi,
++			.enter_s2idle = sodi_idle_wfi,
+ 			.exit_latency = 1,
+ 			.target_residency = 1,
+ 			.name = "WFI",
+-- 
+2.43.0
+
