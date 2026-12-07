@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 7 Dec 2026 18:11:24 -0500
+Subject: [PATCH 873/874] soc: mediatek: mt6797-spm-sleep: sleep again in place
+ after a timer-only wake
+
+The suspend program always arms the PCM timer (timer_sec, at most 600 s),
+so a mem suspend returns at least every ten minutes even with the lid
+closed. Each return resumes every device, and nothing in user space
+suspends again.
+
+When only the PCM timer ended the period (r12 reads 0x1) and no wakeup
+event is pending, run the program again from spm_enter(), before any
+device resumes. Any other wake source, a pending wakeup or an error
+returns as before. timer_resleep (default on) turns it off, and the wake
+log gives the number of periods slept again.
+---
+ drivers/soc/mediatek/mt6797-spm-sleep.c | 31 +++++++++++++++++++++++--
+ 1 file changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-spm-sleep.c b/drivers/soc/mediatek/mt6797-spm-sleep.c
+index 00ee7d2db..a13b3bded 100644
+--- a/drivers/soc/mediatek/mt6797-spm-sleep.c
++++ b/drivers/soc/mediatek/mt6797-spm-sleep.c
+@@ -665,6 +665,15 @@ static unsigned int timer_sec = 30;
+ module_param(timer_sec, uint, 0644);
+ MODULE_PARM_DESC(timer_sec, "PCM wake timer in seconds (1-600)");
+ 
++/* r12 after a period that only the PCM timer ended */
++#define SPM_R12_PCM_TIMER	BIT(0)
++
++static bool timer_resleep = true;
++module_param(timer_resleep, bool, 0644);
++MODULE_PARM_DESC(timer_resleep, "Sleep again in place when only the PCM timer woke a suspend");
++
++static unsigned int resleeps;	/* timer-only periods slept again in this suspend */
++
+ static bool pmic_modes;
+ module_param(pmic_modes, bool, 0644);
+ MODULE_PARM_DESC(pmic_modes, "Set the static PMIC sleep modes for each suspend");
+@@ -1786,8 +1795,23 @@ static int spm_enter(suspend_state_t state)
+ 		return -EINVAL;
+ 	if (!spm_off(CONN_PWR_CON))
+ 		return -EBUSY;
+-	s.sleep.ticks = timer_sec * 32768;
+-	return spm_run(&s.sleep);
++	resleeps = 0;
++	for (;;) {
++		int ret;
++
++		s.sleep.ticks = timer_sec * 32768;
++		ret = spm_run(&s.sleep);
++		/*
++		 * The program always arms the PCM timer, so a long suspend
++		 * returns at least every timer_sec. When nothing but that
++		 * timer ended the period and no wakeup event is pending, run
++		 * the program again, before any device resumes.
++		 */
++		if (ret || !timer_resleep || s.wake.r12 != SPM_R12_PCM_TIMER ||
++		    pm_wakeup_pending())
++			return ret;
++		resleeps++;
++	}
+ }
+ 
+ static int spm_valid(suspend_state_t state)
+@@ -1823,6 +1847,9 @@ static void spm_finish(void)
+ 	disable_irq(s.irq);
+ 	spm_pmic_finish();
+ 	spm_log_wake("wake");
++	if (resleeps)
++		dev_info(&s.pdev->dev, "wake: after %u timer periods slept again\n",
++			 resleeps);
+ }
+ 
+ static void spm_log_wake(const char *what)
+-- 
+2.43.0
+
