@@ -11185,3 +11185,48 @@ powered down in suspend) follows, per the owner's order.
 - If C1 follows, it reuses P2f's mechanism and needs no new write.
 - A GPT broadcast timer node and the cpuidle-psci skip for CPU8-9 are needed
   only once a real state exists; neither is worth a patch before then.
+
+**The suspend stall was a log artifact; s2idle never froze (custodian,
+image 140, boot `66234876`, 2026-11-30 and 2026-12-07).** This withdraws
+the "Suspend stall" entry and its correction above (2026-11-24).
+
+- **Observation.** Every stall figure came from journal timestamps
+  (`journalctl -o short-monotonic` or wall time). journald stamps a
+  kernel line when it reads it, and it read the sync line only after the
+  wake. The kernel's own timestamps (`dmesg`, `_SOURCE_MONOTONIC_TIMESTAMP`)
+  show the sync finishing 0.12 s after "PM: suspend entry" on 2026-11-30
+  (journal: 46 min) and 0.04 s after it on 2026-12-07 (journal: 3 min).
+  An ftrace of that suspend (`workqueue:*`, `sched:*`, `timer:*`, `ipi:*`)
+  shows `pm_fs_sync_work_fn` queued, its kworker woken on CPU4 by IPI and
+  run within 50 µs.
+- **SODI.** The 2026-11-30 suspend was on a cold boot whose SODI usage
+  stayed 0, so the boot-with-SODI-never-entered check is done; there was
+  no stall to discriminate.
+- **The real defect.** After every suspend, `CLOCK_BOOTTIME` minus
+  `CLOCK_MONOTONIC` stayed 0.0 s, and no `timekeeping_freeze` trace event
+  fired, so timekeeping was never suspended. The station sat in the
+  s2idle loop with ticks running until the lid or a key woke it; it slept
+  in the sense of user space being frozen, not in power. This held with
+  CPUs 0-7 online (2026-11-30, 2026-12-07) and with CPU0 alone
+  (2026-12-07, 30 min, 1191 `arch_timer` interrupts).
+- **Why, from the 7.1 source.** `tick_freeze()` suspends timekeeping only
+  when every online CPU has entered it (`kernel/time/tick-common.c:519-541`).
+  It is called from `enter_s2idle_proper()`, which runs only for a state
+  with an `->enter_s2idle` callback (`drivers/cpuidle/cpuidle.c:100`,
+  `:166`). CPUs 1-7 have no cpuidle driver and take `default_idle_call()`
+  (`kernel/sched/idle.c:196-199`), and neither of CPU0's states in
+  `mt6797-spm-sleep` has `->enter_s2idle`.
+- **Consequences.** gemini-base 73's pre hook (bring CPUs back) fixed
+  nothing and can be dropped. "Suspend saves little" on the trip card is
+  this defect. Also measured: radio power-off alone with a 1 s logger kept every
+  timer on schedule for 305 s (2026-12-07), which only showed the radios
+  are not involved.
+- **Ways forward, not decided.** The SPM `mem` suspend (`deep`, S1 above;
+  about 41-45 mA on D3, with the USB, thermal and charger-wake fixes
+  0681, 0683, 0685 and 0686 in the series) is the measured low-power path;
+  its PCM wake timer (`timer_sec`, 1-600 s) wakes it at least every 10 min,
+  so systemd needs a re-suspend after a timer wake with the lid closed.
+  Or give s2idle a frozen tick: an `->enter_s2idle` on the WFI state
+  and a WFI-only cpuidle device for CPUs 1-7.
+
+Raw traces private (`artifacts/card-32/66234876/`).
