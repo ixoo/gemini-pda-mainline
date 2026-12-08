@@ -358,6 +358,14 @@ Each one joins, gets DHCP and carries a 60 s transfer.
   broadcasts). The held passes are timer wakes at most once a second, so the Wi-Fi wakes fall from about 5.3/s
   to at most about 1.5/s. Pings from another host after 30 s idle took 183-421 ms with the hold and 103-512 ms
   without: the power-save baseline, not the hold. A DHCP renew and outbound pings worked, with no warning.
+- 0872 broke every suspend's teardown (image 140 and 141, custodian): the sleep hook's `systemctl stop iwd`
+  disconnects, mac80211 first turns power save off, and that command waits 100 ms for its credit. The worker
+  was parked for the holdoff with the interrupt masked, so the credit's return went unread: `power save:
+  profile=0 status=-110`, then the worker's next pass found the credit pending past its deadline (`join
+  stopped: status=-110 ... debt=1 branch=1`), and a CONSYS restart raced the hook's unload. 0875 has a credit
+  or frame wait bring a held worker's next pass forward, which then does not hold. Compiled only. The `-71`
+  power-save retries after a rejoin are the send declining while the command path is busy; nothing is sent
+  and the worker retries, so they are harmless.
 - **Polling.** The receive interrupt line never asserted, so make the poll
   adaptive: fast while traffic flows, backing off to the DTIM interval
   while idle. Before that, look once more for the interrupt route, the
