@@ -366,6 +366,12 @@ Each one joins, gets DHCP and carries a 60 s transfer.
   or frame wait bring a held worker's next pass forward, which then does not hold. Compiled only. The `-71`
   power-save retries after a rejoin are the send declining while the command path is busy; nothing is sent
   and the worker retries, so they are harmless.
+- With 0875 the sleep hook's unload now usually stops the WLAN firmware cleanly (power-off status 0, FW own,
+  VCN33-WIFI off) before CONN is powered off. On image 142 (custodian) both deep SPM suspends right after such
+  a stop hung before any resume record, while about six deep suspends after refused stops (-95, -5) passed,
+  and two `pm_test=core` cycles after clean stops passed, so the hang needs the SPM entry or its wake. The
+  cause is not known. 0876 adds CONSYS's `unload_wlan_stop` (default on): off, an unload leaves the firmware
+  running as a refused stop does. Compiled only.
 - **Polling.** The receive interrupt line never asserted, so make the poll
   adaptive: fast while traffic flows, backing off to the DTIM interval
   while idle. Before that, look once more for the interrupt route, the
