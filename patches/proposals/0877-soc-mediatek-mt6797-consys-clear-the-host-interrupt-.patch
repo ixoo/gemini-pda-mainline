@@ -1,0 +1,104 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Tue, 8 Dec 2026 11:37:00 -0500
+Subject: [PATCH] soc: mediatek: mt6797-consys: clear the host interrupt before
+ FW own at a WLAN stop
+
+The vendor's adapter stop clears the host interrupt enable in WHLPCR and
+drains pending interrupts before NIC_POWER_CTRL, then refuses FW own
+while an interrupt is pending and checks the readback. The WLAN stop here
+set FW own with the interrupt still enabled: earlier stops read back
+WHLPCR=0x00000001. FW own with the interrupt enabled is the vendor's
+low-power state in which the firmware can still call the host, and a deep
+SPM suspend hung twice right after such a clean stop.
+
+Clear the interrupt before the power-off, poll WHISR for at most about
+ten milliseconds, set FW own only when nothing is pending, and switch
+VCN33-WIFI off only when the readback shows FW own taken. Any failure
+stops there, as a refused stop already does.
+
+The stop still runs only with unload_wlan_stop=1 (0876's default is off).
+The hang's cause is inferred, not proven; this is a test of that inference.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/soc/mediatek/mt6797-consys.c | 45 +++++++++++++++++++++++-----
+ 1 file changed, 37 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-consys.c b/drivers/soc/mediatek/mt6797-consys.c
+index 18c289fc7..25456dbf9 100644
+--- a/drivers/soc/mediatek/mt6797-consys.c
++++ b/drivers/soc/mediatek/mt6797-consys.c
+@@ -1181,16 +1181,19 @@ MODULE_PARM_DESC(unload_wlan_stop, "Stop the WLAN firmware before CONN is powere
+ 
+ /*
+  * The stop half of a firmware restart (experiment R1), once per boot, with
+- * the mac layer detached: the vendor's adapter stop, NIC_POWER_CTRL power
+- * mode 1, then WLAN_READY polled for at most one second. Only when it
+- * clears are FW own set and VCN33-WIFI switched off. A timeout stops here
+- * with nothing more done; no mailbox interrupt, assert or reset follows.
++ * the mac layer detached: the vendor's adapter stop, the host interrupt
++ * cleared, NIC_POWER_CTRL power mode 1, then WLAN_READY polled for at most
++ * one second. Only when it clears, the interrupt is off and WHISR shows
++ * nothing pending is FW own set; VCN33-WIFI is switched off only when the
++ * readback shows it taken. A failure stops here with nothing more done; no
++ * mailbox interrupt, assert or reset follows.
+  * The firmware stays stopped until CONN is powered off and on again.
+  */
+ static int mt6797_consys_wlan_stop(struct device *dev, struct mt6797_consys *owner)
+ {
+-	u32 wcir = 0, whlpcr;
+-	int sequence, ret;
++	u32 wcir = 0, whisr = 0, whlpcr;
++	int sequence, ret, irq_ret, i;
++	u8 ienx;
+ 
+ 	lockdep_assert_held(&mt6797_consys_wlan_lock);
+ 	ret = !owner->wlan_ready ? -ENODEV : owner->wlan_attached ? -EBUSY : 0;
+@@ -1203,15 +1206,41 @@ static int mt6797_consys_wlan_stop(struct device *dev, struct mt6797_consys *own
+ 		goto stopped;
+ 	}
+ 	sequence = max(sequence, 5);
++	/* As the vendor's adapter stop: the host interrupt off first, so FW own
++	 * is not left as the low-power state in which the firmware can still
++	 * interrupt the host.
++	 */
++	irq_ret = mt6797_hif_host_interrupt(owner->fw_hif, false,
++					    ktime_get_ns() + NSEC_PER_SEC / 10, &ienx);
+ 	ret = mt6797_hif_power_off(owner->fw_hif, sequence,
+ 				   ktime_get_ns() + NSEC_PER_SEC, &wcir);
+-	dev_info(dev, "WLAN stop: power-off status=%d sequence=%d WCIR=0x%08x\n",
+-		 ret, sequence, wcir);
++	dev_info(dev, "WLAN stop: power-off status=%d sequence=%d WCIR=0x%08x interrupt off=%d\n",
++		 ret, sequence, wcir, irq_ret);
+ 	if (ret)
+ 		goto stopped;
++	/* The vendor refuses FW own while an interrupt is pending. WHISR's
++	 * done bits follow what is waiting, so it is only polled here.
++	 */
++	for (i = 0; i < 10; i++) {
++		whisr = mt6797_consys_hif_f1_read(owner, 0x10);
++		if (!whisr)
++			break;
++		usleep_range(1000, 1500);
++	}
++	if (irq_ret || whisr) {
++		ret = irq_ret ?: -EBUSY;
++		dev_info(dev, "WLAN stop: FW own not set, interrupt off=%d WHISR=0x%08x\n",
++			 irq_ret, whisr);
++		goto stopped;
++	}
+ 	mt6797_consys_hif_f1_write(owner, MT6797_HIF_WHLPCR, MT6797_HIF_FW_OWN_SET);
+ 	usleep_range(1000, 1500);
+ 	whlpcr = mt6797_consys_hif_f1_read(owner, MT6797_HIF_WHLPCR);
++	if (whlpcr & MT6797_HIF_DRIVER_OWN) {
++		ret = -EIO;
++		dev_info(dev, "WLAN stop: FW own not taken WHLPCR=0x%08x\n", whlpcr);
++		goto stopped;
++	}
+ 	ret = regulator_disable(owner->vcn33_wifi);
+ 	if (!ret)
+ 		owner->hif_vcn33_on = false;
+-- 
+2.43.0
+
