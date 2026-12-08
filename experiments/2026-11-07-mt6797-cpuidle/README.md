@@ -11260,5 +11260,9 @@ fixed as a fallback.
 - **Not measured:** the draw (the cable was back before the counter was
   read; D3's 41-45 mA stands), 0874's s2idle freeze, a long or
   overnight deep suspend, and the Wi-Fi `-110` at the sleep hook.
-- **Next:** gemini-base 75 (arch-root) makes `deep` the default with
-  `timer_sec=600` and drops the gemini-cpus hook.
+- **gemini-base 75 installed** (`28433900…`, from `6a5ed7df`, image 141,
+  boot `15fab5b5`): with nothing set by hand, one lid close of about
+  11 minutes entered `deep`, slept again after 1 timer period (600 s),
+  resumed once on the lid; BOOTTIME gained another 671 s on MONOTONIC;
+  Wi-Fi, Bluetooth and CPUs 0-7 back, taint 0. Deep suspend is the
+  station's daily suspend.
