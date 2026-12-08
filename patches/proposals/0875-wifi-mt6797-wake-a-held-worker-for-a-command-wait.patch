@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: build <build@localhost>
+From: Julien Etienne <julien.etienne@gmail.com>
 Date: Mon, 7 Dec 2026 19:29:56 -0500
 Subject: [PATCH] wifi: mt6797: wake a held worker for a command wait
 
