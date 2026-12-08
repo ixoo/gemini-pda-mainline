@@ -370,8 +370,19 @@ Each one joins, gets DHCP and carries a 60 s transfer.
   VCN33-WIFI off) before CONN is powered off. On image 142 (custodian) both deep SPM suspends right after such
   a stop hung before any resume record, while about six deep suspends after refused stops (-95, -5) passed,
   and two `pm_test=core` cycles after clean stops passed, so the hang needs the SPM entry or its wake. The
-  cause is not known. 0876 adds CONSYS's `unload_wlan_stop` (default on): off, an unload leaves the firmware
-  running as a refused stop does. Compiled only.
+  cause is not known. 0876 adds CONSYS's `unload_wlan_stop`: off, an unload leaves the firmware running as a
+  refused stop does.
+- 0876 on card-32 (image 142, boot `5840bf17`, CONSYS `874f107d` loaded in place of the image's with the
+  parameter off, custodian). After each of the two unloads, with Wi-Fi up beforehand, the SPM's CONN inputs
+  (`PCM_REG13` CONN bits all 0), `CONN_PWR_CON`, both power-status words (CONN off) and the infra bus
+  protection (CONN bits set, acknowledged) read the same bit for bit, clean stop or skipped. Then three deep
+  lid suspends with the skip, after about 3 min, 5 min and 18 s associated: each logged the skip, entered
+  `deep`, woke from the SPM and resumed; power save went back on, Wi-Fi rejoined and answered pings, with no
+  `-110` and no restart (`suspend_stats` 3 passed, 0 failed). In all, about nine deep suspends after a stop
+  that did not complete passed, and two of two after a clean stop hung. A working mitigation, the mechanism
+  unexplained: whatever differs is not visible in these registers once CONN is off. 0876 therefore makes the
+  skip the default, so that an image needs no configuration for it; the build with the default changed has
+  not run on the device.
 - **Polling.** The receive interrupt line never asserted, so make the poll
   adaptive: fast while traffic flows, backing off to the DTIM interval
   while idle. Before that, look once more for the interrupt route, the
