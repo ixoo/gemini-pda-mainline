@@ -11266,3 +11266,14 @@ fixed as a fallback.
   resumed once on the lid; BOOTTIME gained another 671 s on MONOTONIC;
   Wi-Fi, Bluetooth and CPUs 0-7 back, taint 0. Deep suspend is the
   station's daily suspend.
+- **Overnight deep suspend on image 143** (boot `56315b76`, gemini-base
+  76, cable out, `timer_sec=600`, `timer_resleep` on, the consys default
+  that leaves the WLAN firmware running at unload): one lid close from
+  02:48 to 11:06 UTC on 2026-12-08. `wake: after 49 timer periods slept
+  again`, then one resume on the lid (`r12=0x40`); BOOTTIME gained
+  29,797 s on MONOTONIC (8.28 h asleep of 8.29 h), `suspend_stats` 2
+  passed, 0 failed. The fuel gauge `charge_now` fell 500,410 µAh
+  (`charge_counter` the same), capacity 98 % to 84 %: **about 60 mA
+  average** over the night, against D3's 41-45 mA. Not separated: which
+  of the image 143 differences costs the extra 15-19 mA. The WLAN firmware
+  left running is the first candidate (inference, not measured).
