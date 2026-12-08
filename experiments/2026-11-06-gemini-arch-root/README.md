@@ -2876,3 +2876,20 @@ image 140, and on image 141 0873 sleeps again in place after a timer-only wake.
   for a deep suspend. `cpus-dark` and its sudo rule stay.
 
 Built in an Arch chroot over card-32's image: `gemini-base-75` (`28433900…`). Not on the device.
+
+#### No signal-based roaming in iwd (gemini-base 76, owner, 2026-12-07)
+
+On image 143 (card-32, boot `56315b76`) iwd roamed to a second AP at its default
+`RoamThreshold5G` of -76 dBm. iwd's roam by new authentication removes only the pairwise key.
+The mac driver's re-arm (0249) waits for both key removals, so the next association was refused
+and Wi-Fi stayed at "connecting" until the radios were reloaded. The Wi-Fi daily-driver session
+traced it; the driver fix comes later.
+
+- `/etc/iwd/main.conf`: `RoamThreshold=-100` and `RoamThreshold5G=-100` in `[General]`. The
+  station keeps its AP until the link drops, then reconnects through the normal disconnect path,
+  which removes all keys. That matches how it behaved under wpa_supplicant.
+- Restore iwd's defaults once the driver handles a roam.
+
+The file is in `backup=`, so a locally edited `main.conf` gets a `.pacnew` instead.
+
+Built in an Arch chroot over card-32's image: `gemini-base-76` (`ad73d239…`). Not on the device.
