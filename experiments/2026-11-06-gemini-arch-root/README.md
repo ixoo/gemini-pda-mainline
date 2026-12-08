@@ -2859,3 +2859,20 @@ config. The lock screen stays available by hand. Noctalia reloads the linked fil
 package replaces its target, so no session restart is needed.
 
 Built in an Arch chroot over card-32's image: `gemini-base-74` (`4f95aa3e…`). Not on the device.
+
+#### Deep SPM suspend by default (gemini-base 75, owner, 2026-12-07)
+
+This corrects the gemini-base 73 entry. The "suspend stall" was a log artifact: journald stamps
+kernel lines when it reads them. The real defect is that s2idle never froze timekeeping on this
+station, since there is no `->enter_s2idle` state and CPUs 1-7 have no cpuidle driver. So every
+suspend drew about idle power. See the cpuidle record's 2026-12-07 correction ("The suspend
+stall was a log artifact; s2idle never froze"). The deep SPM `mem` path slept for real on
+image 140, and on image 141 0873 sleeps again in place after a timer-only wake.
+
+- `sleep.conf`: `MemorySleepMode=deep`. This needs image 141 or later.
+- `/usr/lib/modprobe.d/gemini-spm-sleep.conf`: `options mt6797-spm-sleep timer_sec=600`, the
+  module's longest timer period, for the fewest periods per suspend.
+- The `gemini-cpus` system-sleep hook (73) is gone. The PM core takes CPUs 1-7 offline itself
+  for a deep suspend. `cpus-dark` and its sudo rule stay.
+
+Built in an Arch chroot over card-32's image: `gemini-base-75` (`28433900…`). Not on the device.
