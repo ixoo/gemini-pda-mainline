@@ -11230,3 +11230,35 @@ the "Suspend stall" entry and its correction above (2026-11-24).
   and a WFI-only cpuidle device for CPUs 1-7.
 
 Raw traces private (`artifacts/card-32/66234876/`).
+
+**Deep SPM suspend as the station's suspend (custodian, 2026-12-07).**
+Owner's choice after the correction above: the SPM `mem` path, with s2idle
+fixed as a fallback.
+
+- **0873** (module): when only the PCM timer ends a `mem` period (`r12`
+  `0x1`) and no wakeup is pending, `spm_enter()` runs the program again
+  before any device resumes (`timer_resleep`, default on). **0874**
+  (module): the WFI state gets `->enter_s2idle`, so s2idle can freeze the
+  tick with CPU0 alone. Both compile with W=1 and no warning; checkpatch
+  reports only the missing sign-off.
+- **Image 141** (boot2 `3f70c5d2…`): image 140 with only
+  `mt6797-spm-sleep.ko` changed (`46112b33…` to `da60ba74…`), from Buildbox
+  package `6af43a25…` at `6a71b1150`, whose `Image.gz` matches image 140's.
+  The module cannot be swapped live (its cpuidle owner reference), and
+  `/usr/lib/modules` is filled from the boot image, hence an image. Written
+  by `flash-boot2` from the station, verified by full readback.
+- **Deep on image 140** (boot `66234876`, runtime `MemorySleepMode=deep`,
+  `timer_sec=600`): one lid close of about 3 minutes entered `deep`,
+  returned on the lid (`r12=0x40`), and BOOTTIME moved 190 s ahead of
+  MONOTONIC: the first real sleep measured on this station. USB answered
+  at the replug (the November defect stays fixed), Wi-Fi rejoined,
+  Bluetooth came back.
+- **0873 on image 141** (boot `15fab5b5`, `timer_sec=60`): one lid close of
+  about 5.5 minutes: `wake: after 5 timer periods slept again`, then one
+  resume on the lid, BOOTTIME 335 s ahead of MONOTONIC, Wi-Fi, Bluetooth
+  and CPUs 0-7 back, taint 0.
+- **Not measured:** the draw (the cable was back before the counter was
+  read; D3's 41-45 mA stands), 0874's s2idle freeze, a long or
+  overnight deep suspend, and the Wi-Fi `-110` at the sleep hook.
+- **Next:** gemini-base 75 (arch-root) makes `deep` the default with
+  `timer_sec=600` and drops the gemini-cpus hook.
