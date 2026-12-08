@@ -381,8 +381,12 @@ Each one joins, gets DHCP and carries a 60 s transfer.
   `-110` and no restart (`suspend_stats` 3 passed, 0 failed). In all, about nine deep suspends after a stop
   that did not complete passed, and two of two after a clean stop hung. A working mitigation, the mechanism
   unexplained: whatever differs is not visible in these registers once CONN is off. 0876 therefore makes the
-  skip the default, so that an image needs no configuration for it; the build with the default changed has
-  not run on the device.
+  skip the default, so that an image needs no configuration for it.
+- Image 143 (boot2 `1084bdbf…`: image 142 with CONSYS `338c13d7`, the default-off build from `2e8fa988`;
+  boot `56315b76`, custodian) passed with no option set: after about 2.5 min associated, a lid suspend logged
+  the skip (`WLAN stop=-125`), entered `deep`, slept 62.8 s, woke from the SPM and resumed; Wi-Fi rejoined and
+  answered pings, with no `-110` and no restart (`suspend_stats` 1 passed, 0 failed). Card-32 runs image 143
+  as its daily image.
 - **Polling.** The receive interrupt line never asserted, so make the poll
   adaptive: fast while traffic flows, backing off to the DTIM interval
   while idle. Before that, look once more for the interrupt route, the
