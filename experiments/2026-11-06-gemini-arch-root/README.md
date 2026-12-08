@@ -2892,4 +2892,9 @@ traced it; the driver fix comes later.
 
 The file is in `backup=`, so a locally edited `main.conf` gets a `.pacnew` instead.
 
-Built in an Arch chroot over card-32's image: `gemini-base-76` (`ad73d239…`). Not on the device.
+Built in an Arch chroot over card-32's image: `gemini-base-76` (`ad73d239…`).
+
+On the device (owner-approved, image 143, boot `56315b76`): `pacman -U` succeeded and
+`pacman -Q` shows `gemini-base 76-1`. There was no `.pacnew`, and `/etc/iwd/main.conf` holds
+both thresholds. After `systemctl restart iwd`, wlan0 rejoined and answered pings. Not tested:
+a weak-signal event without a roam, since none was forced.
