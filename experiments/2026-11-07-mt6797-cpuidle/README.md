@@ -11274,6 +11274,10 @@ fixed as a fallback.
   29,797 s on MONOTONIC (8.28 h asleep of 8.29 h), `suspend_stats` 2
   passed, 0 failed. The fuel gauge `charge_now` fell 500,410 µAh
   (`charge_counter` the same), capacity 98 % to 84 %: **about 60 mA
-  average** over the night, against D3's 41-45 mA. Not separated: which
-  of the image 143 differences costs the extra 15-19 mA. The WLAN firmware
-  left running is the first candidate (inference, not measured).
+  average** over the night. Not like for like with D3's 41-45 mA: D3 had
+  the radios unloaded, CPUs 1-7 offline and windows of 60-300 s; image 143
+  suspends with 68 modules loaded (display, GPU, camera, touch, sensors,
+  Bluetooth, audio) and `pmic_modes` off. The skipped WLAN stop is not the
+  cause: the CONSYS unload switches VCN33-WIFI, CONN, VCN28 and VCN18 off on
+  every path (read in source). Which loaded driver costs the difference is
+  not measured.
