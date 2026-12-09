@@ -11281,3 +11281,25 @@ fixed as a fallback.
   cause: the CONSYS unload switches VCN33-WIFI, CONN, VCN28 and VCN18 off on
   every path (read in source). Which loaded driver costs the difference is
   not measured.
+- **Draw by driver group on image 143** (boot `94113c70`, 2026-12-09,
+  owner-approved, cable out, lid open, idle inhibited): five deep suspends
+  started over Wi-Fi, each woken by the PCM timer after 600 s
+  (`timer_resleep` off). A script on the station read the fuel gauge just
+  before `systemctl suspend` and as soon as BOOTTIME moved, so each window
+  holds about 4 s awake (604 s wall, 600.4 s asleep).
+
+  | Run | Change | Δcharge (µAh) / wall (s) | Average |
+  | --- | --- | --- | --- |
+  | R0 | none (68 modules) | 9,129 / 605 | 54.3 mA |
+  | R1 | `pmic_modes=Y` | 9,112 / 604 | 54.3 mA |
+  | R2 | camera, sensors, touch, haptic, LED, decoder unloaded | 8,920 / 604 | 53.2 mA |
+  | R3 | R2 plus Bluetooth, FM and `rfcomm` unloaded | 9,039 / 604 | 53.9 mA |
+  | R4 | all reloaded | 9,050 / 604 | 53.9 mA |
+
+  Every run resumed with no error; the unloads and reloads logged nothing.
+  Analysis: none of these groups, and not the PMIC sleep modes, explains
+  the gap to D3's 41-45 mA; the spread is within about ±1 mA. The
+  overnight 60 mA is about 6 mA above these windows, which may be the 49
+  timer wakes (not measured separately). Still untested: the display, GPU
+  and audio drivers (held by the session), and D3's other differences
+  (CPUs 1-7 offline before suspend, the hand-staged vendor program).
