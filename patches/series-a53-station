@@ -1033,3 +1033,4 @@ proposals/0868-soc-mediatek-mt6797-spm-sleep-end-SODI-idle-periods-.patch
 proposals/0871-soc-mediatek-mt6797-spm-sleep-take-the-SODI-idle-sta.patch
 proposals/0873-soc-mediatek-mt6797-spm-sleep-sleep-again-in-place-a.patch
 proposals/0874-soc-mediatek-mt6797-spm-sleep-let-s2idle-freeze-the-.patch
+proposals/0878-soc-mediatek-mt6797-spm-sleep-wake-from-a-long-suspe.patch
