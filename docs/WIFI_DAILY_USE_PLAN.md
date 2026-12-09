@@ -386,7 +386,17 @@ Each one joins, gets DHCP and carries a 60 s transfer.
   boot `56315b76`, custodian) passed with no option set: after about 2.5 min associated, a lid suspend logged
   the skip (`WLAN stop=-125`), entered `deep`, slept 62.8 s, woke from the SPM and resumed; Wi-Fi rejoined and
   answered pings, with no `-110` and no restart (`suspend_stats` 1 passed, 0 failed). Card-32 runs image 143
-  as its daily image.
+  as its daily image. Every unload still powers CONN off (VCN28 and VCN18 off); "left running" only means the
+  firmware is not told to stop before that power cut, so it cannot explain a higher suspend draw.
+- 0877 (refuted): following the vendor's adapter stop, the WLAN stop cleared the host interrupt enable in
+  `WHLPCR` before the power-off command and set FW own only with nothing pending. Tested once on image 143
+  (boot `56315b76`, CONSYS `0b7322dd` loaded in place of the image's with `unload_wlan_stop=1`, custodian):
+  the interrupt clear succeeded, but the power-off command was refused (`-95`) because a deauth whose
+  completion never came had been retired with its page retained, which admits only removal commands. FW own
+  was never set. The next deep lid suspend hung. All three hangs followed a host write to `WHLPCR` just before
+  CONN was powered off (FW own twice, the interrupt clear once); none of the about nine passes did, since every
+  refused or skipped stop ends before any such write. That points at the write, not the firmware power-off,
+  but it is a correlation, not a proven cause. 0877 is dropped and the 0876 default stays.
 - **Polling.** The receive interrupt line never asserted, so make the poll
   adaptive: fast while traffic flows, backing off to the DTIM interval
   while idle. Before that, look once more for the interrupt route, the
