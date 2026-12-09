@@ -888,7 +888,6 @@ proposals/0870-wifi-mt6797-accept-the-configuration-while-a-restart.patch
 proposals/0872-wifi-mt6797-hold-the-WLAN-interrupt-on-a-quiet-link.patch
 proposals/0875-wifi-mt6797-wake-a-held-worker-for-a-command-wait.patch
 proposals/0876-soc-mediatek-mt6797-consys-leave-the-WLAN-firmware-r.patch
-proposals/0877-soc-mediatek-mt6797-consys-clear-the-host-interrupt-.patch
 proposals/0695-power-supply-bq25890-offer-the-guard-s-thresholds-on-.patch
 proposals/0696-pmdomain-mediatek-describe-the-MT6797-VDEC-domain.patch
 proposals/0697-clk-mediatek-mt6797-power-VDECSYS-through-runtime-PM.patch
