@@ -1,0 +1,141 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Wed, 9 Dec 2026 08:04:10 -0500
+Subject: [PATCH] soc: mediatek: mt6797-spm-sleep: wake from a long suspend by
+ the battery
+
+A mem suspend woke every timer_sec (at most 600 s) and, with
+timer_resleep, slept again in place before any device or user space
+ran. Those wakes check nothing, so they only cost charge: an overnight
+suspend took 49 of them.
+
+Before devices suspend, read the fuel gauge and estimate how long the
+battery lasts at sleep_ma (default 80 mA, against about 54 mA measured)
+before it reaches reserve_pct (default 5 %). The PCM timer then runs
+for that time, in periods of up to its 32-bit limit of about 36 hours,
+and the suspend wakes fully once it is spent so user space can check
+the battery, as the vendor kernel does with its fuel-gauge period.
+Without a battery reading the timer_sec periods stay as before.
+---
+ drivers/soc/mediatek/mt6797-spm-sleep.c | 65 +++++++++++++++++++++++--
+ 1 file changed, 61 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-spm-sleep.c b/drivers/soc/mediatek/mt6797-spm-sleep.c
+index 25c25b19d..383523238 100644
+--- a/drivers/soc/mediatek/mt6797-spm-sleep.c
++++ b/drivers/soc/mediatek/mt6797-spm-sleep.c
+@@ -39,6 +39,7 @@
+ #include <linux/of_platform.h>
+ #include <linux/of_reserved_mem.h>
+ #include <linux/platform_device.h>
++#include <linux/power_supply.h>
+ #include <linux/pm_qos.h>
+ #include <linux/pm_runtime.h>
+ #include <linux/psci.h>
+@@ -674,6 +675,20 @@ MODULE_PARM_DESC(timer_resleep, "Sleep again in place when only the PCM timer wo
+ 
+ static unsigned int resleeps;	/* timer-only periods slept again in this suspend */
+ 
++/* The PCM timer counts 32,768 Hz ticks in 32 bits: about 36 hours */
++#define SPM_TIMER_MAX_S		(U32_MAX / 32768)
++
++static unsigned int reserve_pct = 5;
++module_param(reserve_pct, uint, 0644);
++MODULE_PARM_DESC(reserve_pct, "Battery percent a suspend keeps: it wakes fully before the estimate reaches it");
++
++static unsigned int sleep_ma = 80;
++module_param(sleep_ma, uint, 0644);
++MODULE_PARM_DESC(sleep_ma, "Suspend current assumed for that estimate, in mA");
++
++/* Seconds a suspend may sleep before it wakes fully, or 0: timer_sec periods */
++static u64 battery_s;
++
+ static bool pmic_modes;
+ module_param(pmic_modes, bool, 0644);
+ MODULE_PARM_DESC(pmic_modes, "Set the static PMIC sleep modes for each suspend");
+@@ -1791,29 +1806,70 @@ static void sodi_obs_start(void)
+ 
+ static int spm_enter(suspend_state_t state)
+ {
++	u64 left;
++
+ 	if (state != PM_SUSPEND_MEM)
+ 		return -EINVAL;
+ 	if (!spm_off(CONN_PWR_CON))
+ 		return -EBUSY;
+ 	resleeps = 0;
++	left = battery_s;
+ 	for (;;) {
++		u32 period = left ? min_t(u64, left, SPM_TIMER_MAX_S) : timer_sec;
+ 		int ret;
+ 
+-		s.sleep.ticks = timer_sec * 32768;
++		s.sleep.ticks = period * 32768;
+ 		ret = spm_run(&s.sleep);
+ 		/*
+-		 * The program always arms the PCM timer, so a long suspend
+-		 * returns at least every timer_sec. When nothing but that
++		 * The program always arms the PCM timer. When nothing but that
+ 		 * timer ended the period and no wakeup event is pending, run
+-		 * the program again, before any device resumes.
++		 * the program again, before any device resumes, until the
++		 * battery estimate is spent: then wake fully so user space can
++		 * check the battery.
+ 		 */
+ 		if (ret || !timer_resleep || s.wake.r12 != SPM_R12_PCM_TIMER ||
+ 		    pm_wakeup_pending())
+ 			return ret;
++		if (left) {
++			left -= period;
++			if (!left)
++				return 0;
++		}
+ 		resleeps++;
+ 	}
+ }
+ 
++/*
++ * Before devices suspend: from the fuel gauge, how long the battery lasts at
++ * sleep_ma before it reaches reserve_pct. Without a reading, sleep in
++ * timer_sec periods as before.
++ */
++static int spm_begin(suspend_state_t state)
++{
++	union power_supply_propval now, full;
++	struct power_supply *psy;
++	s64 spare;
++
++	battery_s = 0;
++	if (!sleep_ma)
++		return 0;
++	psy = power_supply_get_by_name("battery");
++	if (!psy)
++		return 0;
++	if (!power_supply_get_property(psy, POWER_SUPPLY_PROP_CHARGE_NOW, &now) &&
++	    !power_supply_get_property(psy, POWER_SUPPLY_PROP_CHARGE_FULL, &full) &&
++	    full.intval > 0) {
++		/* microamp-hours over microamps, in seconds; at least one period */
++		spare = now.intval - (s64)full.intval * min(reserve_pct, 100U) / 100;
++		battery_s = spare > 0 ? div_u64((u64)spare * 3600, sleep_ma * 1000) : 0;
++		battery_s = max_t(u64, battery_s, timer_sec);
++		dev_info(&s.pdev->dev, "suspend: battery wake after %llu s (charge %d uAh)\n",
++			 battery_s, now.intval);
++	}
++	power_supply_put(psy);
++	return 0;
++}
++
+ static int spm_valid(suspend_state_t state)
+ {
+ 	return state == PM_SUSPEND_MEM;
+@@ -2657,6 +2713,7 @@ static void sodi_idle_unregister(void)
+ 
+ static const struct platform_suspend_ops spm_suspend_ops = {
+ 	.valid = spm_valid,
++	.begin = spm_begin,
+ 	.prepare = spm_prepare,
+ 	.enter = spm_enter,
+ 	.finish = spm_finish,
+-- 
+2.43.0
+
