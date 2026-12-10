@@ -213,9 +213,10 @@ current meanwhile.
 
 
 Upstream `bq25890_charger` matches the silicon and most of the vendor register
-configuration, but mainline has no MT6351 ADC, gauge, BC1.1, charger-detect or
-board-NTC consumer, and the current Gemini DT has no charger, gauge, host
-AUXADC or VBUS nodes. Reproducing only the register configuration would omit
+configuration, but upstream Linux has no MT6351 ADC, gauge, BC1.1, charger-detect
+or board-NTC consumer, and no upstream DT describes the Gemini's charger, gauge,
+host AUXADC or VBUS. The station's local patches above supply these. Reproducing
+only the register configuration would omit
 the NTC window, the PCB limiter and the `.tp` gates; reproducing only a generic
 driver would omit charge-enable policy and the BC1.1 result entirely.
 
