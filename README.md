@@ -32,37 +32,38 @@ MediaTek BootROM
   -> ordinary distribution userspace
 ```
 
-## Current status
+## Current status (2026-12-10)
 
-The named Gemini runs a Linux 7.1.3 development station from RAM, through the
-retained LK and non-primary `boot2`, with the owner holding the side key to select
-it. Everything below is one unit on a local patch series. Nothing has been submitted
-upstream, it isn't a daily driver, and a build isn't support.
+The named Gemini boots a Linux 7.1.3 image from the non-primary `boot2`, through the
+retained LK, with the owner holding the side key to select it. Since late November
+that image hands over to a persistent [Arch Linux ARM root](experiments/2026-11-06-gemini-arch-root/README.md)
+on a microSD card, with systemd, iwd, the Umbriel compositor and the Noctalia shell, and
+it had its first full `pacman` upgrade on 2026-12-09. Everything below is
+one unit on a local patch series. Nothing has been submitted upstream, and a build
+isn't support.
 
-- **In use on the station:** the console on the native display at a measured 54 Hz,
-  the keyboard, the lid, USB SSH, eight A53 CPUs, restart, writes to `boot2` from the
-  running system with full readback, speakers and headphones at 48 kHz, and Wi-Fi as
-  WPA2-PSK on the owner's network.
+- **Loaded at boot on the card:** the native display at a measured 54 Hz with the Mali-T880
+  through Panfrost, the keyboard and lid, touch, USB SSH, speakers, headphones and the
+  microphone through PipeWire, Wi-Fi as WPA2-PSK on the owner's network, Bluetooth, the
+  IMU, light and proximity sensors, the front camera, hardware video decode, the indicator LEDs, the
+  vibration motor, microSD at UHS SDR104, and A53 cpufreq with voltage scaling and the CCI.
+- **Power:** a lid close or 10 idle minutes on battery suspends through the vendor's SPM
+  program, at about 54-60 mA against about 96 mA awake and idle. CPU0 has an idle
+  state below WFI (SODI), but it stays masked, because a suspend after SODI residency hung
+  in four of five tries ([deep-suspend record](experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)).
+  The two A72s are off at boot after power losses on battery boots.
 - **Protection in the kernel:** a charge guard, which stops at capacity 80 %, 50 °C
-  and 0 °C, and thermal trips. None of the trips has fired, the guard has been shown
-  by moved limits and emulation rather than a real charge or a real hot or cold
-  battery, and charging isn't limited while powered off.
-- **Modules loaded by hand, mostly on one boot:** the touchscreen, the Mali-T880
-  through Panfrost, Bluetooth A2DP, the IMU and light and proximity sensors, the front
-  camera through a test tool with its DMA bypassing the M4U, the AW9120 indicator
-  LEDs, and the two A72 CPUs on an opt-in profile.
-- **Partly there:** GNSS tracks two live satellites from a userspace host, with no
-  position on mainline yet.
-  microSD works on the station after v1 at UHS SDR104, with hotplug, exFAT and
-  a verified write; the eMMC reads at HS400, about 250 MB/s
-  ([record](experiments/2026-11-05-gemini-microsd/README.md#t9-result-2026-11-06)).
-- **Not started or not shown:** suspend, cpuidle and cpufreq, which decide battery
-  life and heat; USB host; the modem.
+  and 0 °C, and thermal trips. None of the trips has fired, and charging isn't limited
+  while powered off.
+- **Partly there:** GNSS tracks live satellites from a userspace host, with no position on
+  mainline yet. USB host works on the right port only.
+- **Not started:** the modem, and upstream submission.
 
-**[v1](docs/RELEASE_READINESS.md) is all of the above, with that limited testing,** still without
-cpufreq or power governors. People can start experimenting with it, at their own risk. The public
-image now carries all of it, with most parts loaded by hand. It's tagged `v1`, and that image booted once, and every
-group but the radios [loaded](experiments/2026-10-30-mainline-dev-station/README.md#v1-candidate-boot-2026-11-05) with taint 0. There's no first-install tool, as the [testing guide](docs/TESTING_GUIDE.md) says.
+**[v1](docs/RELEASE_READINESS.md), tagged on 2026-11-05, is far behind the daily system.** It
+is a RAM root with most parts loaded by hand and no suspend or cpufreq. It booted once,
+and every group but the radios [loaded](experiments/2026-10-30-mainline-dev-station/README.md#v1-candidate-boot-2026-11-05)
+with taint 0. There's no first-install tool, as the [testing guide](docs/TESTING_GUIDE.md) says,
+and no newer release.
 
 The [hardware support matrix](docs/HARDWARE_SUPPORT.md) owns current capability
 claims and their limits. Exact candidates and negative results live in

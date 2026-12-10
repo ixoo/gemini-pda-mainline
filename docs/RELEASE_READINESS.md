@@ -98,6 +98,13 @@ Phase A's profile is `mt6797-a53-release`, from
 breaks and what stays open. It has [booted once](../experiments/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04).
 The list below is the station it departs from.
 
+**It has fallen behind the station (2026-12-10).** It uses the station's patch series, so it
+gets the same patches, but not seven config fragments the station's live profile,
+`mt6797-a53-station-dvfs`, added after v1: `station-vdec`, `station-fm`, `station-usb`,
+`station-cpufreq`, `station-perf`, `station-dvfs` and `station-spm-sleep`. Without them a
+release build has no video decode, FM, USB host, cpufreq, voltage scaling or deep suspend.
+Which of them the next release takes, `station-perf` likely excepted, is an owner decision.
+
 - Forced command line today: `initcall_debug`, `nokaslr`, `earlycon`,
   `clk_ignore_unused`, `console=ttyS0` only, and a test-named USB identity with a fixed
   address.

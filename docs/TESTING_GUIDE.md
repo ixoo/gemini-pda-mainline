@@ -29,7 +29,7 @@ use a Gemini you depend on.
 
 The image runs from RAM and keeps nothing across a reboot. It's selected by hand for
 one boot at a time, so Gemian stays the default. [Release
-readiness](RELEASE_READINESS.md#proposed-v1-scope) has the full scope and the
+readiness](RELEASE_READINESS.md#v1-scope) has the full scope and the
 list of what's missing.
 
 In this image the console stays on the loader's
