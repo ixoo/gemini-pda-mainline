@@ -5,9 +5,11 @@ left follows the state ("Discharging · 3h 20m"), and the charge rate, the tempe
 battery health share one line, so the separate Battery Health card goes. Applies after
 gemini-battery-temp.patch. Gemini-only, not part of the upstream temperature change.
 
+diff --git a/src/shell/control_center/tabs/power_tab.cpp b/src/shell/control_center/tabs/power_tab.cpp
+index 5ea8f51..0cf91c8 100644
 --- a/src/shell/control_center/tabs/power_tab.cpp
 +++ b/src/shell/control_center/tabs/power_tab.cpp
-@@ -142,7 +142,6 @@
+@@ -142,7 +142,6 @@ std::unique_ptr<Flex> PowerTab::create() {
    buildStatusCard(*content, scale);
    buildProfilesCard(*content, scale);
    buildChargingCard(*content, scale);
@@ -15,7 +17,7 @@ gemini-battery-temp.patch. Gemini-only, not part of the upstream temperature cha
    buildPeripheralsCard(*content, scale);
  
    m_root->addChild(std::move(scroll));
-@@ -223,53 +222,31 @@
+@@ -223,53 +222,31 @@ void PowerTab::buildStatusCard(Flex& root, float scale) {
        })
    );
  
@@ -93,7 +95,7 @@ gemini-battery-temp.patch. Gemini-only, not part of the upstream temperature cha
  
    root.addChild(std::move(card));
  }
-@@ -665,9 +642,6 @@
+@@ -667,9 +644,6 @@ void PowerTab::syncBatteryStatus() {
    if (m_percentLabel != nullptr) {
      m_percentLabel->setText(std::format("{:.0F}%", state.percentage));
    }
@@ -103,7 +105,7 @@ gemini-battery-temp.patch. Gemini-only, not part of the upstream temperature cha
    if (m_levelBar != nullptr) {
      m_levelBar->setProgress(static_cast<float>(std::clamp(state.percentage / 100.0, 0.0, 1.0)));
      const bool low = state.state == BatteryState::Discharging && state.percentage <= 20.0;
-@@ -676,17 +650,12 @@
+@@ -678,17 +652,12 @@ void PowerTab::syncBatteryStatus() {
  
    const bool charging = state.state == BatteryState::Charging || state.state == BatteryState::PendingCharge;
    const std::int64_t seconds = charging ? state.timeToFull : state.timeToEmpty;

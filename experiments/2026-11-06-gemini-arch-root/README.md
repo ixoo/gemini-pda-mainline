@@ -2910,3 +2910,41 @@ which an unlock already uses: completed actions are undone and the screen-off an
 countdowns restart. Owner's choice: build it with the pending `-Syu`, so the package links
 against the same libraries as the upgraded root. Not built yet: the four patches apply in
 order to a fresh 5.4.1 tree; no compile, no device test.
+
+#### The root's first full upgrade, and Noctalia 5.7.0 (noctalia 5.7.0-1.1, owner, 2026-12-09)
+
+The owner asked for the pending `-Syu` on card-32 (boot `ab49b33c`, image 145). By then Arch
+Linux ARM carried Noctalia 5.7.0, which a plain upgrade would have put over the patched 5.4.1.
+5.7.0 still restarts idle countdowns only on input, so the package moves to 5.7.0 with the
+same four patches. Three apply unchanged. In `gemini-battery-temp.patch`, 5.7.0 keeps the
+default state in `next.state`, so the temperature line moved there. The section above
+otherwise holds for 5.7.0-1.1.
+
+Build: a chroot from the Arch Linux ARM tarball holding the station's explicit packages,
+upgraded on 2026-12-09, built Noctalia 5.7.0-1.1 (`3c6ae08b…`), Umbriel `94ab596-8`
+(`2bce220b…`) and `libva-v4l2-request-mt6797` 1.2.20260715-5 (`955257d6…`), same versions
+relinked. Its sync databases went to the station, so the station installed the set the
+packages were built against. Noctalia 5.7.0 validates the station's config and
+gemini-base's two Noctalia files.
+
+On the station: 140 packages, 319 MiB downloaded into `/tmp` (RAM), sleep inhibited. Noctalia
+held back from `-Su` and installed from the build afterwards.
+
+- **The 4 GB root filled during the upgrade.** It had 326 MB free on a 1.5 TB card, and
+  pacman's space check passed. The transaction stopped at `qt6-webengine` after 121 packages
+  were in place, with that package's files half written and its database entry empty. Recovery:
+  perf's build-id cache in `/root/.debug` (345 MB) and the pacman cache (110 MB) were copied off
+  the card with a matching checksum, then deleted; `-Su` finished the last 16 packages;
+  `qt6-webengine` was reinstalled with `--overwrite` and without the space check, which counted
+  the whole package as new. Afterwards `pacman -Dk` and `pacman -Qk` (as root) report no
+  errors or missing files, and no unit failed. The root has about 100 MB free: the
+  partition needs growing before the next upgrade.
+- **Umbriel is now in Arch Linux ARM's `aur` repository (1.0.0-1).** `-Su` installed it, with
+  `xdg-desktop-portal-umbriel`; the rebuilt project Umbriel then replaced it, and the
+  orphaned portal, `xdg-desktop-portal` and fuse3 were removed. `pacman -Qu` lists Umbriel
+  1.0.0, so the next upgrade replaces the project's build unless it is held or moved to 1.0.0.
+- `bluez` brought a new `main.conf` with comments only; it is merged with the project's
+  `AutoEnable=false`.
+
+Not tested yet: a restart onto the upgraded root, Noctalia 5.7.0 running, and a timer wake
+going back to sleep.

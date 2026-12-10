@@ -1,6 +1,6 @@
 Noctalia names an ARM processor (gemini-pda-mainline, MIT).
 
-Noctalia 5.4.1 reads the CPU name only from /proc/cpuinfo's "model name", which arm64
+Noctalia reads the CPU name only from /proc/cpuinfo's "model name", which arm64
 kernels never print, so its System panel says "Unknown CPU" on the Gemini PDA (owner,
 2026-11-10). Fall back the way lscpu and fastfetch describe ARM processors: the SoC from
 /sys/devices/soc0/machine or the device tree's last "compatible" entry, and the online
@@ -8,7 +8,7 @@ cores decoded from their implementer and part numbers. On the Gemini this reads
 "MediaTek MT6797 (8× Cortex-A53)". A "model name", where the kernel prints one, still wins.
 
 diff --git a/src/system/hardware_info.cpp b/src/system/hardware_info.cpp
-index f1f508f28..5457dd602 100644
+index 6739e5c..f66ab2e 100644
 --- a/src/system/hardware_info.cpp
 +++ b/src/system/hardware_info.cpp
 @@ -18,11 +18,129 @@
