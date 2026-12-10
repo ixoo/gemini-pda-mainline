@@ -11361,3 +11361,14 @@ fixed as a fallback.
   the station stayed awake with the screen on until a key press. With 0878
   a battery-period wake on its own therefore does not lead back to a
   suspend.
+- **0879 on the station** (image 145, boot2 `a3aa6824…`, image 144 with
+  only `mt6797-spm-sleep.ko` changed to `e5e70edb…`; boot `ab49b33c`,
+  2026-12-09, owner-approved, cable out). Same setup as the capture above
+  (SODI enabled through sysfs for this boot, 15 s battery period, watchdog
+  hook, console kept): four natural-idle rounds, 8,946 SODI entries in all,
+  and four idle suspends, each returned by the PCM timer (`returned=1
+  backstop=0 r12=0x1`). The backstop never fired and nothing hung. With
+  the two hangs in four earlier idle suspends, this does not yet show
+  whether 0879 recovers a hang; it shows the backstop leaves normal
+  suspends alone. SODI disabled and the hook removed afterwards;
+  `gemini-sodi` stays masked.
