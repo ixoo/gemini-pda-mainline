@@ -12,7 +12,7 @@ This file states the order of work and nothing else. The
 candidates, and [`docs/hardware/`](hardware/README.md) owns durable facts. Keep
 this file under 200 lines; move anything else to an experiment record.
 
-The order below was rewritten on 2026-11-04 from the
+The order below was rewritten on 2026-11-04, and its state on 2026-12-10, from the
 [release readiness audit](RELEASE_READINESS.md) and the follow-ups in each record.
 The owner can reorder it, and any step named as an owner decision waits for one. The
 [version it replaces](https://github.com/ixoo/gemini-pda-mainline/blob/754af5b7/docs/ROADMAP.md),
@@ -22,25 +22,26 @@ reviews behind the earlier order are the
 [2026-10-05 consolidation](../experiments/2026-10-05-repository-consolidation/README.md),
 which also keeps the [earlier roadmap](../experiments/2026-10-05-repository-consolidation/ROADMAP_2026-10-04.md).
 
-## Where we stand (2026-11-04)
+## Where we stand (2026-12-10)
 
-- **Working method.** The [station](../experiments/2026-10-30-mainline-dev-station/README.md)
-  is the working system: a RAM root on `boot2`, written from itself with full readback,
-  then a power-off and the owner's selection. New drivers iterate as modules.
-- **Boots to a usable shell on one unit.** Native console, keyboard, lid, USB SSH, speakers
-  and headphones, the charge guard and the thermal trips are all at boot on the station.
-  Wi-Fi starts by itself and joins as WPA2-PSK.
-- **Modules loaded by hand.** Touch, Panfrost, A72s, Bluetooth A2DP, sensors, front camera,
-  LEDs and the GNSS host. [The matrix](HARDWARE_SUPPORT.md) has each one's limits.
-- **Release.** The owner declared [v1](RELEASE_READINESS.md): everything working so far, with limited testing, at the user's own risk. Profile `mt6797-a53-release` and a public RAM root have
-  [booted once](../experiments/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04).
-  No one else can install or build it yet.
-- **Not started.** Suspend and cpuidle. No upstream submission.
-- **Started.** cpufreq for the A53 clusters at the firmware's voltage: schedutil and CPU
-  cooling [pass on one boot](../experiments/2026-11-07-mt6797-a53-cpufreq/README.md#attempt-a3-2026-11-07)
-  from modules loaded by hand. Voltage scaling to the full vendor range, the CCI and a
-  boot gate are [built and compile-checked](../experiments/2026-11-08-mt6797-a53-dvfs/README.md),
-  not run.
+- **Working method.** The station's kernel runs from `boot2`, written from the running
+  system with full readback, then a power-off and the owner's selection. Since late
+  November it hands over to a persistent [Arch Linux ARM root](../experiments/2026-11-06-gemini-arch-root/README.md)
+  on microSD (card-32), which is the daily system. New drivers still iterate as modules.
+- **Loaded at boot on the card.** Display, GPU, keyboard, lid, touch, USB SSH, audio through
+  PipeWire, Wi-Fi as WPA2-PSK, Bluetooth, sensors, front camera, video decode, LEDs and
+  A53 cpufreq with voltage scaling and the CCI. [The matrix](HARDWARE_SUPPORT.md) has each
+  one's limits.
+- **Power.** Deep suspend through the vendor's SPM program is the daily suspend, at about
+  54-60 mA. A CPU0 idle state below WFI (SODI) works but is masked: a suspend after SODI
+  residency hung in four of five tries, and the 0879 backstop is unproven
+  ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s are off at
+  boot after power losses on battery boots of image 138.
+- **Release.** [v1](RELEASE_READINESS.md), declared on 2026-11-04, is a RAM root from
+  before suspend and cpufreq. It [booted once](../experiments/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04).
+  No one else can install or build it yet, and the release profile has fallen behind the
+  station's.
+- **Not started.** Upstream submission and the modem.
 
 ## Current order of work
 
@@ -50,29 +51,27 @@ budgets and stop conditions under the [safety rules](SAFETY.md).
 
 ### 1. After v1
 
-The owner shipped v1 on 2026-11-04 as it stands. Its [known gaps](RELEASE_READINESS.md#known-gaps-in-v1)
-come next as tester need shows: first the first install and a published kernel package. Those
-that change boot files go in one image. The persistent root has an agreed
-[design](../experiments/2026-11-06-gemini-arch-root/README.md): Arch Linux ARM, systemd-native,
-iwd and sway, developed on microSD first, with its first steps in order.
-
-Owner decisions there: Gemian's root read-only or one dedicated directory, the country protocol,
-how the optional modules are offered, and a second unit.
+v1 (2026-11-04) is a RAM root; the daily system is now the [Arch Linux ARM root](../experiments/2026-11-06-gemini-arch-root/README.md)
+on microSD. A second release would build on that root: a release profile caught up with the
+station's, a published kernel package, and a first install. Its [known gaps](RELEASE_READINESS.md#known-gaps-in-v1)
+come as tester need shows. Owner decisions there: what the next release takes from the
+station, the country protocol, and a second unit.
 
 ### 2. Power
 
-cpufreq and power governors are the important gap the owner named. Suspend, cpuidle
-and cpufreq decide battery life and heat. Only A53 cpufreq has started: the
-[A53 cpufreq experiment](../experiments/2026-11-07-mt6797-a53-cpufreq/README.md) scales both
-clusters at the firmware's 1.00 V with schedutil and CPU cooling, and passed on one boot from
-modules loaded by hand. Loading it at boot after a longer run under heat, then voltage
-scaling, CCI and the A72s follow it.
-[Power accounting](../experiments/2026-11-01-gemini-power-accounting/README.md) is a design
-proposal only. The [CPU clusters document](hardware/mt6797-cpu-clusters.md#61-can-a-standard-linux-governor-drive-cpu-frequency)
-holds the defensible order for frequency scaling, starting with the A53s. The
-[power-management assessment](../experiments/2026-11-06-gemini-power-management/README.md)
-holds the per-driver suspend and runtime-PM state and the ordered plan for s2idle,
-wake sources and cpuidle, starting with read-only measurements.
+Suspend, cpuidle and cpufreq decide battery life and heat, and each now runs on the card.
+What is left, in order:
+
+- **The hang after SODI.** Find what SODI residency leaves behind that stops the next deep
+  suspend from returning, prove or replace the 0879 backstop, then unmask SODI
+  ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)).
+- **The suspended draw.** About 54 mA in deep windows against 41-45 mA on the stripped D3
+  configuration; the gap is not traced to a driver yet.
+- **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144.
+- **The A72s at boot**: the all-cores gap retest before the flag goes back on
+  ([all-cores record](../experiments/2026-11-01-mt6797-all-cores/README.md)).
+- [Power accounting](../experiments/2026-11-01-gemini-power-accounting/README.md) remains a
+  design proposal only.
 
 ### 3. Small device checks already written down
 
@@ -82,14 +81,10 @@ None of these needs new design. They go with the next convenient boot.
   default trigger on the next image, step 9, and two open questions.
 - [Bluetooth T15](../experiments/2026-11-02-gemini-bluetooth/README.md#t15-prepared-where-the-signal-goes-on-a-walk):
   where the signal goes on a walk, with the owner's phone as the control.
-- [pstore T2](../experiments/2026-11-03-gemini-pstore-retention/README.md#t2-does-the-key-restart-keep-this-ram):
-  whether the key restart keeps RAM.
 - [Keys](../experiments/2026-11-03-gemini-pmic-keys/README.md#analysis): whether Esc reaches the
   console as a key.
 - [Display](../experiments/2026-11-02-gemini-native-display/README.md#after-the-review-fixes):
   the lid on the current image, a bind behind a closed lid, and the battery run.
-- [Wi-Fi baseline on a booted image](../experiments/2026-11-01-mt6797-wifi-booted-baseline/README.md):
-  written, and the owner said "Not now".
 
 ### 4. Each subsystem's next step
 
@@ -97,9 +92,9 @@ Independent of each other, in no fixed order. Each record owns the detail.
 
 | Subsystem | Next, from its record |
 | --- | --- |
-| [A72](../experiments/2026-11-01-mt6797-all-cores/README.md#follow-up-full-support-before-loading-by-default) | Full support, then loading by default: ten cores beside A53 cpufreq, down and up, idle cost, cpufreq and voltage, cooling, capacity, a soak under heat, suspend |
+| [A72](../experiments/2026-11-01-mt6797-all-cores/README.md#follow-up-full-support-before-loading-by-default) | Off at boot after power losses on battery boots of image 138; the all-cores gap retest before it goes back on |
 | [GPU](../experiments/2026-11-02-mali-t880-first-job/README.md#follow-up) | A cap under real heat; VGPU and the LDOs off at idle; clocks above 520 MHz are a separate decision |
-| [Display](hardware/display-panel.md) | Linux's own panel init; a compositor on Panfrost; the [review items](../experiments/2026-11-02-gemini-native-display/README.md#what-stands-before-upstream) |
+| [Display](hardware/display-panel.md) | Linux's own panel init; the [review items](../experiments/2026-11-02-gemini-native-display/README.md#what-stands-before-upstream) |
 | [Camera](../experiments/2026-11-04-gemini-camera-receiver/README.md#what-this-does-not-show) | An application; an SMI driver; M4U in place of the bypass; ruling out stray writes |
 | [Audio](hardware/mt6351-accdet.md) | Headset classification and buttons; the earpiece; other rates |
 | [Touch](../experiments/2026-11-02-gemini-touchscreen-module/README.md#follow-up) | Positions on screen, a panel power cycle, suspend |
@@ -129,9 +124,8 @@ Owner action throughout: real authorship, a truthful DCO and the choice of targe
 ## Phase B: usable Wi-Fi
 
 The ordered path from the station's Wi-Fi to daily use by any owner is the
-[daily-use plan](WIFI_DAILY_USE_PLAN.md). Phases 1 and 2 passed and phase 3 is part done. The
-owner parked that testing on 2026-11-01, apart from the baseline above. What remains
-is 2.4 GHz transmit, security modes beyond WPA2-PSK, rekey, the idle disconnect, power saving
+[daily-use plan](WIFI_DAILY_USE_PLAN.md). Phases 1 and 2 passed and phase 3 is part done;
+phase 5's interrupt holdoff (0872) and firmware-left-running unload (0876) are on the card. What remains is 2.4 GHz transmit, security modes beyond WPA2-PSK, rekey, the idle disconnect, power saving
 and `ip link down`.
 
 ## Rules of the road
@@ -177,11 +171,11 @@ The right-hand column is how far each has got, read from the matrix. It isn't an
 | M0: lab | Tested recovery, exact provenance, enforced safe tooling, automated checks | In daily use |
 | M1: boot | Ten attributable cold boots; RAM, topology, timers, interrupts, PSCI, watchdog checked; loader mutations documented | Cold boots not run |
 | M2: headless system | Safe PMIC, RTC, restart, power-off; bounded storage; USB administration; Wi-Fi association and traffic; charger telemetry | Each shown on one unit |
-| M3: input and ports | Keyboard incl. wake and LEDs; lid; microSD hotplug; both USB ports and roles | Keyboard, lid, LED module, microSD hotplug; no USB host |
-| M4: local interaction | Native DRM, panel, backlight, repeated modesets, calibrated multitouch | Native console; touch uncalibrated; panel adopted from the loader |
-| M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | Charge guard and armed trips only |
+| M3: input and ports | Keyboard incl. wake and LEDs; lid; microSD hotplug; both USB ports and roles | Keyboard with wake, lid, LEDs, microSD hotplug; USB host on the right port only |
+| M4: local interaction | Native DRM, panel, backlight, repeated modesets, calibrated multitouch | A Wayland desktop on Panfrost with touch at boot; panel adopted from the loader |
+| M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI masked; A72s off |
 | M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM has no result |
-| M7: distribution | Released host support, standard artifacts, maintained loader path, distro packaging, tested updates | Not started |
+| M7: distribution | Released host support, standard artifacts, maintained loader path, distro packaging, tested updates | Arch Linux ARM root with this project's packages and one full upgrade, on one unit |
 | Full variant coverage | Cellular and cameras on equipped variants, or explicit feasibility and rights blockers | Front camera from modules; no modem |
 
 Issue seeds #1–#30 on GitHub, untouched since July, were closed on 2026-10-05
