@@ -176,7 +176,10 @@ without a matching `pcm_sodi.bin` the module loads with SODI off
 Neither `firmware-get` nor `gemian-firmware` copies them. The cpuidle record
 places them at `/lib/firmware/mediatek/mt6797/` on the RAM root and at
 `/usr/lib/firmware/mediatek/mt6797/` on the card root, staged for its tests.
-How they reach card-32's root for daily use is not documented here.
+On card-32 they are still those hand-staged copies: both files are at
+`/usr/lib/firmware/mediatek/mt6797/`, dated 2026-11-16, with the SHA-256 values
+above, and no package owns them (read on boot `5c29d61f`, 2026-12-10). A new card
+needs them copied the same way until `gemian-firmware` or a package carries them.
 
 The connectivity loader first received normal `request_firmware` failures and
 then Android `ueventd` supplied files from `/system/vendor/firmware`. The NVT

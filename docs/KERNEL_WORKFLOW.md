@@ -145,6 +145,18 @@ and remove it after the comparison.
 The default `full` profile uses `configs/gemini.fragment`. Put reusable board
 options there with the patch that requires them.
 
+`full` is the manifest's default and its invariant test requires it, but it is the
+whole canonical `patches/series`, about 1,450 patches, and no recent image comes from
+it. It stays as the canonical-series check, not a build to boot. The station's live
+profile is `mt6797-a53-station-dvfs`, and the release's is `mt6797-a53-release`; name
+one with `KERNEL_PROFILE` for any real build.
+
+Patch numbers under `patches/proposals/` are not unique. The early stacks each counted
+from `0001`, so `0001` to `0013` have a power-domain and a Wi-Fi set, and a few later
+numbers (0088, 0092, 0096, 0099, 0109, 0112, 0577) were reused. Series files, receipts
+and evidence name these files, so they keep their names. A new proposal takes the next
+number above the highest in use.
+
 Experiment-only policy belongs in a focused fragment and a named manifest
 profile. Examples include probe-minimal handoff, USB gadget diagnostics,
 observability, framebuffer rotation, keyboard, SMP-8, DVFSP/I2C6 ownership,
