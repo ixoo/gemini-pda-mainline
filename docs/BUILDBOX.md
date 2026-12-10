@@ -431,7 +431,7 @@ That lane permits only the thirteen `struct` tag renames across the public
 record, registry, provider, and KUnit source. It preserves the existing
 lifecycle enum and changes no behavior.
 
-After canonical admission, compile and fetch the isolated focused profile with:
+After canonical admission, compile and fetch the isolated focused profile with the commands below. That profile was retired on 2026-12-10; the same commands work with any current profile, such as `mt6797-a53-station-dvfs`.
 
 ```sh
 KERNEL_PROFILE=mt6797-a53-c1-compile ./scripts/build-kernel --backend buildbox

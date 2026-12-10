@@ -29,8 +29,6 @@ Commands:
   status                Show VM status
   kernel COMMAND...     Run the pinned-kernel workflow (prepare/configure/build)
   build-kernel          Prepare, configure, build, and package the kernel
-  build-handoff-kernel  Build the built-in-only LK handoff kernel profile
-  build-usbdiag-kernel  Build the minimal left-port USB diagnostic profile
   validate-kernel [DIR] Verify a packaged kernel artifact and its provenance
   export-artifacts [DIR]
                         Copy ~/artifacts to a new host directory
@@ -369,32 +367,6 @@ case "${COMMAND}" in
       exec limactl shell --workdir=/mnt/gemini-pda-mainline "${INSTANCE}" -- \
         ./scripts/kernel build
     fi
-    ;;
-  build-handoff-kernel)
-    require_lima
-    [[ "$#" -eq 0 ]] || die "build-handoff-kernel does not accept arguments"
-    start_vm
-    build_env=("KERNEL_PROFILE=handoff")
-    for variable in BUILD_MODULES KERNEL_JOBS; do
-      if [[ -n "${!variable:-}" ]]; then
-        build_env+=("${variable}=${!variable}")
-      fi
-    done
-    exec limactl shell --workdir=/mnt/gemini-pda-mainline "${INSTANCE}" -- \
-      env "${build_env[@]}" ./scripts/kernel build
-    ;;
-  build-usbdiag-kernel)
-    require_lima
-    [[ "$#" -eq 0 ]] || die "build-usbdiag-kernel does not accept arguments"
-    start_vm
-    build_env=("KERNEL_PROFILE=usbdiag")
-    for variable in BUILD_MODULES KERNEL_JOBS; do
-      if [[ -n "${!variable:-}" ]]; then
-        build_env+=("${variable}=${!variable}")
-      fi
-    done
-    exec limactl shell --workdir=/mnt/gemini-pda-mainline "${INSTANCE}" -- \
-      env "${build_env[@]}" ./scripts/kernel build
     ;;
   validate-kernel)
     require_lima

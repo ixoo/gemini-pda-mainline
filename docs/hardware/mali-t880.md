@@ -347,7 +347,7 @@ The current `gemini.fragment` already enables `COMMON_CLK_MT6797_MFGSYS` and
 profile includes `gemini-handoff.fragment`, which disables DRM. A GPU bring-up
 therefore needs a named GPU profile, not the A53 baseline.
 
-The offline profile `mt6797-a53-gpu-bringup` now exists:
+The offline profile `mt6797-a53-gpu-bringup` existed until 2026-12-10, when it was retired after the GPU moved into the station's `gemini-a53-station-gpu.fragment`. At commit [3fe328e0a](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/kernel/manifest.json) it had:
 
 - `configs/gemini-a53-gpu-bringup.fragment`
 - `patches/series-a53-gpu-bringup` (A53 foundation plus `gpu/0001`)

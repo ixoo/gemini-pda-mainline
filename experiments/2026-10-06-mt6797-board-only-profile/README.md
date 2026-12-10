@@ -84,7 +84,7 @@ booted. Further board work is deferred behind the Wi-Fi driver.
 
 ### Profile `mt6797-a53-board-services-compile`
 
-- **Series.** [series-a53-board-services-compile](../../patches/series-a53-board-services-compile),
+- **Series.** [series-a53-board-services-compile](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/patches/series-a53-board-services-compile),
   107 patches in canonical order: the 93 board-only patches plus 14 existing
   ones. Canonical positions 594, 596 and 602 cover PMIC probe mask failure,
   IRQ-domain lifetime (the C1-adapted version) and runtime IRQ transport

@@ -55,8 +55,8 @@ Two fragments, each added to a named profile cloned from
 
 | Profile | Adds |
 | --- | --- |
-| `mt6797-a53-station-dvfs-rcu-lazy` | [`gemini-a53-station-rcu-lazy.fragment`](../../configs/gemini-a53-station-rcu-lazy.fragment): `RCU_EXPERT`, `RCU_NOCB_CPU`, `RCU_NOCB_CPU_DEFAULT_ALL`, `RCU_LAZY`, lazy on by default |
-| `mt6797-a53-station-dvfs-rcu-lazy-hz100` | the same plus [`gemini-a53-station-hz100.fragment`](../../configs/gemini-a53-station-hz100.fragment): `HZ_100` |
+| `mt6797-a53-station-dvfs-rcu-lazy` | [`gemini-a53-station-rcu-lazy.fragment`](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/configs/gemini-a53-station-rcu-lazy.fragment): `RCU_EXPERT`, `RCU_NOCB_CPU`, `RCU_NOCB_CPU_DEFAULT_ALL`, `RCU_LAZY`, lazy on by default |
+| `mt6797-a53-station-dvfs-rcu-lazy-hz100` | the same plus [`gemini-a53-station-hz100.fragment`](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/configs/gemini-a53-station-hz100.fragment): `HZ_100` |
 
 - `RCU_NOCB_CPU_DEFAULT_ALL` stands in for `rcu_nocbs=all`, so the
   `CONFIG_CMDLINE` that the station RAM root and the card share does not
@@ -259,7 +259,7 @@ polling round up to 10 ms jiffies instead of 4 ms.
 
 **Decision, by the rule:** the three checks match, so **`HZ_100` is folded
 in**: `gemini-a53-station.fragment` and `configs/gemini.fragment` now set it.
-The `-hz100` profile stays for the record. The download check is the weakest
+The `-hz100` profile stays for the record. (Both test profiles were retired from the manifest on 2026-12-10; their fragments are linked above at commit `3fe328e0a`.) The download check is the weakest
 of the three (no same-configuration baseline); a regression in a later Wi-Fi
 record that tracks jiffy timeouts would reopen it.
 
