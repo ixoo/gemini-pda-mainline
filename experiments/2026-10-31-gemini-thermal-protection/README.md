@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-10-31-gemini-thermal-protection` |
-| Status | `running`: steps 1-3 run from boot; the SoC and battery backstops are in the kernel (station 12) |
+| Status | `completed`: steps 1-3 run from boot; the SoC (110 °C power-off, 117 °C hardware reset) and battery (60 °C) backstops are in the kernel (station 12, boot `7750236b…`); no trip and no reset has been exercised |
 | Subsystem | SoC thermal controller, TOPRGU, BQ25896, MT6351 |
 | Device variant | named Gemini PDA (MT6797X), development station |
 | Date(s) | 2026-10-31 |

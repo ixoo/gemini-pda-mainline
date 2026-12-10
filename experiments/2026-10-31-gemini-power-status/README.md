@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-10-31-gemini-power-status` |
-| Status | `running`: S1 power and charge state and S1b live ADC readings work, plugged and unplugged |
+| Status | `completed`: S1 power and charge state and S1b live ADC readings work, plugged and unplugged; S2 and C2b were not done here, and charging moved to the [kernel charge guard](../2026-11-02-gemini-kernel-charge-guard/README.md) |
 | Subsystem | BQ25896 charger (I2C0 `0x6b`), MT6351 PMIC |
 | Device variant | named Gemini PDA (MT6797X), development station |
 | Date(s) | 2026-10-31 |

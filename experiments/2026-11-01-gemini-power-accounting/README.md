@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-01-gemini-power-accounting` |
-| Status | `planned`: design proposal only; no build, device access or measurement |
+| Status | `parked`: design proposal only ([DESIGN.md](DESIGN.md)); no build, device access or measurement, and none scheduled |
 | Subsystem | MT6351 fuel gauge, MT6351 AUXADC, BQ25896 power path, Mali-T880/Panfrost, cgroup accounting |
 | Device variant | named Gemini PDA (MT6797X), development station |
 | Date(s) | 2026-11-01 |

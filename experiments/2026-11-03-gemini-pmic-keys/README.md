@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-03-gemini-pmic-keys` |
-| Status | `running`: both keys report on boot `fcb98505`; whether Esc reaches the console is awaiting the owner |
+| Status | `completed`: both keys report on the PMIC keys device (boot `fcb98505`) and the long-press reset on Esc works (boot `c08abf6b`); whether Esc reaches the console as a key was not recorded, and suspend wake from either key is untested |
 | Subsystem | input: `mtk-pmic-keys` on the MT6351 |
 | Device variant | named Gemini PDA (MT6797X), boot2 station |
 | Date(s) | 2026-11-03 |

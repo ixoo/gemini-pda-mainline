@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-08-cpu-power-test-plan` |
-| Status | `running`: Phase 0 ran on 2026-11-08 (V0 passed, C0 attempt 2 completed); Phase 1 waits for image D1 and the owner's approval |
+| Status | `completed`: Phases 0-2 ran: V0 passed and C0 attempt 2 completed (2026-11-08); S1 measured; V1-V9 and V9p passed, weighted V9p passed; V11 passed (cpufreq with voltage scaling and the CCI load at boot, station-work-97, 2026-11-10); W3b showed the GIC mask (0688) lets a charger plug-in wake `mem` suspend; Phase 3 (A72 frequency) was never written here; later work is in the [cpuidle](../2026-11-07-mt6797-cpuidle/README.md) and [DVFS](../2026-11-08-mt6797-a53-dvfs/README.md) records |
 | Subsystem | A53 DVFS and CCI, A72, cpuidle hotplug policy, s2idle sleep hooks, SPM mem suspend |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-08 |
@@ -1029,11 +1029,21 @@ The evidence is private in `artifacts/station-work-97/w3b/`.
 
 ## Analysis
 
-None yet.
+The plan served its purpose as a running order: each test's result is in the
+record it names. Phases 0-2 found and fixed the V4 BUG (0673, 0674), the CCI
+rate and sampling races, the thermal-allocator tuning (weighted V9p, 0687),
+the display relighting itself after a resume (the supposed awake
+regression), the module unload order (mac, consys, wlan-core) and the
+charger plug-in wake under `mem` (0688). The composer gap named in the
+follow-up was closed for V11, since its status line lists every module.
 
 ## Conclusion
 
-Pending.
+`completed` as a plan through Phase 2 (2026-11-08 to 2026-11-11). A53 cpufreq
+with voltage scaling, the CCI and `power_allocator` loads at boot behind
+`cpufreq-at-boot` (V11), and `mem` suspend through the vendor program works.
+Phase 3 (A72 frequency, voltage and cooling) was not written in this plan,
+and V10 (energy model) did not run.
 
 ## Follow-up
 

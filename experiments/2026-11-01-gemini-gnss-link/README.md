@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-01-gemini-gnss-link` |
-| Status | `running`: T5 ran at a window, not outdoors: mainline tracked two live satellites and received navigation data, too few for a position; open sky is untested. Earlier: `parked`: T1 passed; T3's start caused a firmware exception, inferred to be because the engine needs `MNL.bin`; the owner states that image does not exist; the receiver has produced no data |
+| Status | `parked`: T5 ran at a window, not outdoors: mainline tracked two live satellites and received navigation data, too few for a position; a position needs a new owner-approved open-sky run, not scheduled; the userland is in the [GNSS daemon record](../2026-11-10-gemini-gnss-daemon/README.md). Earlier: T1 passed; T3's start caused a firmware exception; T4 booted the DSP through `/dev/gnss0` |
 | Subsystem | MT6797 CONSYS STP link, `drivers/gnss` |
 | Device variant | Gemini PDA (MT6797X), boot2 station |
 | Date(s) | 2026-11-01 |

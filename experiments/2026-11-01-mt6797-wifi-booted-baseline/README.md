@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-01-mt6797-wifi-booted-baseline` |
-| Status | `planned`: protocol written and requested; the owner said "Not now" to running it |
+| Status | `parked`: protocol written and requested; the owner said "Not now" to running it, and it was not run |
 | Subsystem | Wi-Fi: `mac`, CONSYS |
 | Device variant | named Gemini PDA (MT6797X), boot2 station |
 | Date(s) | 2026-11-01 |
