@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-10-gemini-gnss-daemon` |
-| Status | `running`: the daemon feeds gpsd and GeoClue with standard NMEA, and Noctalia switches it on and off; it passes offline tests against retained captures, with real gpsd and GeoClue in the dev VM; it has not run on the device |
+| Status | `parked`: the daemon feeds gpsd and GeoClue with standard NMEA, and Noctalia switches it on and off; it passes offline tests against retained captures, with real gpsd and GeoClue in the dev VM, and is packaged on the card root but not enabled; it has not run on the device, which needs an owner-approved open-sky run, not scheduled |
 | Subsystem | GNSS userspace, `gnss-mt6797`, gpsd |
 | Device variant | Gemini PDA (MT6797X), Arch card root |
 | Date(s) | 2026-11-10 |

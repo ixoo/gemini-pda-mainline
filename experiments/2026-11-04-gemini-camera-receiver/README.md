@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-04-gemini-camera-receiver` |
-| Status | `running`: the front camera streams through libcamera to the panel, mirrored by default; auto exposure in bright light, colour accuracy and upstreaming remain open |
+| Status | `completed`: the front camera streams through libcamera to the panel (L2, 150 of 150 frames, owner "reviewed and ok"), mirrored by default; auto exposure in bright light (offered, not run), colour accuracy and upstreaming remain open |
 | Subsystem | SENINF second interface, MIPI RX analog, CSI-2, Hi-556 streaming |
 | Device variant | Planet Computers Gemini PDA, MT6797X, boot2 station |
 | Date(s) | 2026-11-04 |

@@ -3100,7 +3100,7 @@ private.
   HS200 alone still has silent read errors ([T8 result](#t8-result-2026-11-06)), so
   a board without HS400 should not rely on it.
 - The card stops answering during long screen-off idle, and the reset can't recover
-  it ([the card hangs in idle](#the-card-hangs-in-screen-off-idle-2026-11-12-13)):
+  it ([the card hangs in idle](#the-card-hangs-in-screen-off-idle-2026-11-12--13)):
   S2 and the at-fault reads come first
   ([vendor comparison](#the-card-hang-vendor-comparison-and-a-real-power-cycle-2026-11-13)).
   The recovery change (0758/0759) needs R1.

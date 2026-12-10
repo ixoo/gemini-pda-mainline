@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-08-mt6797-a53-dvfs` |
-| Status | `running`: V0-V3 passed on the station; V4 stopped on a kernel BUG (required OPPs, 2026-11-08), nothing written; fixed in `0673`/`0674`, which need a new image; boot gate stays off |
+| Status | `completed`: V0-V9 and V9p passed (2026-11-09), weighted V9p passed with 0687 (2026-11-10), V11 passed: cpufreq with voltage scaling and the CCI load at boot behind `cpufreq-at-boot` ([test plan](../2026-11-08-cpu-power-test-plan/README.md#station-work-97-v11-0684-w1-w3-2026-11-10)); V12 (switch cost under video) and V13 (blanked wakeups) ran; I2C6 lost after s2idle fixed by 0793 (4 of 4); V10 (energy model) not run |
 | Subsystem | DA9214 BUCKA/BUCKB, VSRAM_L LDO, MCUMIXED PLLs incl. CCI, cpufreq-dt, mtk-cci-devfreq, energy model |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-08 |
@@ -1078,4 +1078,12 @@ Expected rates:
 
 ## Conclusion
 
-Pending.
+`confirmed` for this unit on the station images through station-work-97
+and later: CPU0-3 run 221-1547 MHz and CPU4-7 325-2002 MHz with VPROC1 and
+VSRAM_L set per point in the vendor's order, the CCI follows the faster
+cluster, and no traced phase broke the coupler rule (V7-V9p, 0 violations).
+`power_allocator` holds the SoC under load (V9p), and the stack loads at
+boot behind `cpufreq-at-boot` (V11). Uncapped schedutil already sits at
+221 MHz almost all the time while blanked, and a 481 MHz cap saves nothing
+measurable (V13). Not done: V10's energy model on this unit; the A72s are
+outside this record.

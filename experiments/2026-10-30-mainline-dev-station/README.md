@@ -5,15 +5,16 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-10-30-mainline-dev-station` |
-| Status | `running`: station, lid, brightness, blanking and Wi-Fi load work; unload works, re-attach is refused by the HIF's one-time configuration window (boot `caac239d…`, 2026-10-30) |
+| Status | `completed`: the station boots and stays up as a development machine with all six hypothesis items (boot `eda50de3…`); lid, brightness, blanking and Wi-Fi load work; `mac` unload and reload work on one firmware start with 0340 (station 5, boot `8fe8a9cc…`), and firmware restarts are in the [restart record](../2026-10-30-mt6797-consys-restart/README.md); the release image booted (2026-11-04), the v1 candidate passed every stage and was tagged (2026-11-05); the persistent-root handover continued in the [Arch root record](../2026-11-06-gemini-arch-root/README.md) |
 | Subsystem | development method; RAM root; eMMC data mount; kernel modules |
 | Device variant | named Gemini PDA (MT6797X), boot2 |
-| Date(s) | 2026-10-30 |
+| Date(s) | 2026-10-30 to 2026-11-07 |
 | Investigator(s) | project custodian |
 | Tracking issue | none |
 
-Note, 2026-11-04: the Status line dates from 2026-10-30. Later sections supersede it, up to
-the [first boot of the release image](#first-boot-of-the-release-image-2026-11-04).
+Note, 2026-12-10: the Status line was brought up to date with the later sections, up to the
+[persistent root handover](#persistent-root-handover-2026-11-06). The first re-attach on boot
+`caac239d…` was refused by the HIF's one-time configuration rules; 0340 fixed that.
 
 ## Question or hypothesis
 
@@ -780,6 +781,19 @@ all six items.
   and ignores the keyboard, and opening it restores both. This is a polled
   lid; EINT5 is still unresolved.
 
+Later sections, summarised (2026-12-10):
+- `mac` loads on the station; the first re-attach was refused by the
+  built-in HIF's boot-wide rules, and 0340 made unload and reload work on
+  one firmware start (station 5). Firmware stop and restart within one boot
+  is in the [restart record](../2026-10-30-mt6797-consys-restart/README.md).
+- The [release image](#first-boot-of-the-release-image-2026-11-04) reached
+  USB SSH with only public userspace on one boot (2026-11-04).
+- The [v1 candidate](#v1-candidate-boot-2026-11-05) loaded every group at
+  taint 0 on the release config and was tagged `v1` (2026-11-05).
+- The [persistent root handover](#persistent-root-handover-2026-11-06) was
+  tested here only in the dev VM; its device runs are in the
+  [Arch root record](../2026-11-06-gemini-arch-root/README.md).
+
 ## Lid boot readings (predeclared)
 
 | Observation | Reading |
@@ -791,8 +805,9 @@ all six items.
 
 ## Follow-up
 
-If it holds: load `mac` on the station; then module unload and reload
-(a detach in 0338's place); then the methodology change.
+Done: `mac` loaded on the station, then module unload and reload (0339,
+0340; station 5). The methodology change and the later station work are in
+the sections below and in the records they link.
 
 ## Lid interrupt (station 21, owner request)
 

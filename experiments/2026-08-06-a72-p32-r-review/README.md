@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-08-06-a72-p32-r-review` |
-| Status | `open` (P32A/P32X/P32R source slices and dedicated Buildbox package audited; device gates remain closed) |
+| Status | `completed`: P32A/P32X/P32R source slices and the dedicated `a72-p32-rollback` Buildbox package audited and validated (was `open`); this closes only the source and compile gate; no device action was authorized here and the device gates were never opened in this record |
 | Subsystem | P32A/D/F/X/R rollback ownership and terminal ledger handoff |
 | Device variant | Planet Gemini PDA, MT6797; no live-device action |
 | Date | 2026-08-06 America/New_York |

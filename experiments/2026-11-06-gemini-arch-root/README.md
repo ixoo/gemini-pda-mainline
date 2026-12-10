@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-06-gemini-arch-root` |
-| Status | running: design agreed with the owner on 2026-11-06; steps 1 to 3 done in the VM and on Buildbox; R1 (2026-11-07) handed over to the card and ran systemd, then stopped in the stock first-boot prompt on the serial console; R2 reached sway on the panel, then hit the stop rule: `nvdata`'s hash changed, cause unknown, card boots stopped; the owner chose to continue; R3 got iwd up but no join (the driver refuses iwd's key order), no bar, and no Gemini keymap in sway; R4 joined with iwd, but the setup console's keymap differed from sway's |
+| Status | `running`: steps 1 to 3 and R1-R5 (2026-11-06 to 2026-11-07) established the handover to a persistent Arch root; since then card-32 is the station's daily persistent Arch root, with gemini-base up to 76, Noctalia 5.7.0-1.1 and Umbriel `94ab596-8` installed (Umbriel 1.0.0-1.1 built, not installed), the root grown to 32 GiB and the first full `-Syu` done on 2026-12-09; earlier stops (R1 console prompt, R2 `nvdata` hash change, R3/R4 Wi-Fi and keymap) are in the observations |
 | Subsystem | Root filesystem, boot handover, userland |
 | Device variant | The project's development Gemini PDA |
-| Date(s) | 2026-11-06 to 2026-11-07 |
+| Date(s) | 2026-11-06 to 2026-12-10 |
 | Investigator(s) | Julien Etienne (owner decisions), Claude (design) |
 | Tracking issue | [Roadmap step 1](../../docs/ROADMAP.md#1-after-v1), [v1 gaps 1, 4, 6, 10](../../docs/RELEASE_READINESS.md#known-gaps-in-v1) |
 
@@ -2420,11 +2420,33 @@ on a device: it needs a station image built at or after `77541707`.
 
 ## Analysis
 
-Not started.
+- The handover works as designed: stage 1 of the station's boot image keeps
+  the eMMC read-only and hands over to a card root run by systemd (R1), and
+  every later card boot did the same. The boot image still supplies the
+  kernel and `/usr/lib/modules`, so kernel and module changes come with a
+  new boot2 image, not with `pacman`.
+- R2's `nvdata` hash change stopped card boots until the owner chose to
+  continue. The later changes were traced to a charging start of Gemian's
+  kernel after a power-off with the cable in (inference, fitting the owner's
+  observation); neither the station's nor the card's Linux writes `nvdata`,
+  and the card root never mounts it.
+- Userland moved from sway to niri, then to Umbriel and Noctalia
+  (2026-11-08). Project behaviour lives in `gemini-base` and in patched
+  Umbriel, Noctalia and `libva-v4l2-request` packages; most entries below
+  record a package built in a chroot over card-32's image and then a
+  custodian check on the device, and several stay "not on the device".
+- The first full `-Syu` (2026-12-09) showed that pacman's free-space check
+  does not protect a nearly full 4 GiB root; the root was grown to 32 GiB
+  online. A plain upgrade now also replaces the project's Umbriel unless it
+  is held or moved to 1.0.0.
 
 ## Conclusion
 
-Not started.
+`confirmed` for this unit with the station's boot images on boot2: a
+persistent, systemd-native Arch Linux ARM root on microSD works as the
+station's daily system, joins Wi-Fi with iwd, updates with `pacman` and runs
+a Wayland session on the panel, with no eMMC partition written by the root.
+Umbriel 1.0.0-1.1 is built but not installed or tested on the device.
 
 ## Follow-up
 
@@ -2435,6 +2457,12 @@ Not started.
 - The left Type-C chip's sink mode belongs in the kernel, with the usb-c work.
 - The [support matrix](../../docs/HARDWARE_SUPPORT.md) changes only once step 4
   has a result.
+- Umbriel 1.0.0-1.1 on the device, with the owner (keyboard groups and Fn
+  layer, cheatsheet, video colour, idle frame tick, fullscreen column).
+
+## Daily-use log
+
+Dated package and configuration changes on card-32, newest last.
 
 #### qutebrowser decodes video in hardware (gemini-base 60, owner, 2026-11-12)
 
@@ -2768,7 +2796,7 @@ Built in an Arch chroot over card-32's image: `gemini-base-70` (`11be2595…`). 
 
 The owner wants every energy saving in for a trip ("I want all the energy savings in"), and the
 cpuidle session's SODI idle state is approved for daily use. Its risks and the path are in that
-experiment's "Daily use" section. gemini-base:
+experiment's "Daily use" section (now in the [SODI record](../2026-11-13-mt6797-sodi-idle/README.md#daily-use-the-path-its-risks-and-a-soak-proposed-2026-11-24)). gemini-base:
 
 - loads `mt6797-spm-sleep` from `modules-load.d`. With 0871 it needs no options. It makes
   "deep" the kernel's default sleep, so `sleep.conf`'s `MemorySleepMode=s2idle` stays.
@@ -2866,7 +2894,8 @@ This corrects the gemini-base 73 entry. The "suspend stall" was a log artifact: 
 kernel lines when it reads them. The real defect is that s2idle never froze timekeeping on this
 station, since there is no `->enter_s2idle` state and CPUs 1-7 have no cpuidle driver. So every
 suspend drew about idle power. See the cpuidle record's 2026-12-07 correction ("The suspend
-stall was a log artifact; s2idle never froze"). The deep SPM `mem` path slept for real on
+stall was a log artifact; s2idle never froze", now in the
+[deep suspend record](../2026-11-30-mt6797-deep-suspend-daily/README.md#observations)). The deep SPM `mem` path slept for real on
 image 140, and on image 141 0873 sleeps again in place after a timer-only wake.
 
 - `sleep.conf`: `MemorySleepMode=deep`. This needs image 141 or later.

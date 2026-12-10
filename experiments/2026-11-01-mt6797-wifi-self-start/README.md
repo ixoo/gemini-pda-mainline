@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-01-mt6797-wifi-self-start` |
-| Status | `running`: Wi-Fi starts by itself and follows the US country (stations 25-27); station 28 passes from a clean boot: self-start, US country, join and 26 reconnects |
+| Status | `completed`: Wi-Fi starts by itself and follows the US country (stations 25-27); station 28 passes from a clean boot: self-start, US country, join and 26 reconnects; the 2.5 h hold was not repeated |
 | Subsystem | Wi-Fi: `mt6797-consys`, `mac`; station init |
 | Device variant | named Gemini PDA (MT6797X), boot2 station |
 | Date(s) | 2026-11-01 |

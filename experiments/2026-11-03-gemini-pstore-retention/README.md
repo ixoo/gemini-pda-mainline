@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-03-gemini-pstore-retention` |
-| Status | `running`: T1 passed on boot `7978f9ea`; the fix is live on boot `fccba04c`; T2 not run |
+| Status | `parked`: T1 passed on boot `7978f9ea` (a warm panic restart keeps the record; -28 is a false error); the fix is live on boot `fccba04c`; T2 (key restart) was never run and is not scheduled; a TOPRGU watchdog reset was later shown to keep the record ([deep suspend record](../2026-11-30-mt6797-deep-suspend-daily/README.md#observations)) |
 | Subsystem | `fs/pstore`, ramoops on the reserved `0x44410000` range |
 | Device variant | named Gemini PDA (MT6797X), boot2 station |
 | Date(s) | 2026-11-03 to 2026-11-04 |

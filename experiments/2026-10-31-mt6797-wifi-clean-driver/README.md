@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-10-31-mt6797-wifi-clean-driver` |
-| Status | `running`: the clean series 0390-0394 passed on station 24; the station 9 hold and reconnect counts remain |
+| Status | `completed`: 0389 and the clean series 0390-0394 passed (station 24); the station 9 repeat (26 reconnects, 2.5 h hold) was not run here, see the [booted baseline](../2026-11-01-mt6797-wifi-booted-baseline/README.md) |
 | Subsystem | Wi-Fi: `mt6797-consys`, `mt6797-wlan-core`, `mac` |
 | Device variant | named Gemini PDA (MT6797X), boot2 station |
 | Date(s) | 2026-10-31 |

@@ -634,7 +634,7 @@ self-refresh: its multimedia-state input (`r13` bit 10) stayed set. The display 
 RDMA's request follows its FIFO thresholds, an idle RDMA's FIFO is empty, and mainline
 never programs RDMA's SODI threshold register.
 
-D7d in the [cpuidle record](../2026-11-07-mt6797-cpuidle/README.md) confirmed it. On
+D7d in the [SODI record](../2026-11-13-mt6797-sodi-idle/README.md) confirmed it. On
 boot `0dc78e92`, masking only those two requests, and only while `mm_disp_ovl0`,
 `mm_disp_ovl0_2l`, `mm_disp_ovl1_2l` and `mm_disp_rdma0` read gated in MMSYS `CG_CON0`
 (`0x14000100` bits 15 and 17-19), cleared bit 10. DRAM self-refresh then ran in all 33

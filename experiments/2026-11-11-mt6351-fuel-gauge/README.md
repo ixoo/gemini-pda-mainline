@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-11-mt6351-fuel-gauge` |
-| Status | `running`: vendor study done; [0710](../../patches/proposals/0710-power-supply-mt6351-fuel-gauge-take-the-current-from.patch)-[0711](../../patches/proposals/0711-power-supply-mt6351-fuel-gauge-count-the-capacity-fr.patch) written and compiled, not on a device |
+| Status | `running`: vendor study done; 0710-0711 (counter current, counted capacity) are in `patches/series` and ran on the station from station-work-103 on, and on images 137-139 on card-32; learned capacity 3.85 Ah and resistance about 0.4 Ω; start-up OCV from the PMIC (0796) works after a rest but not with a cable in or soon after load (0853 skips it with a charger present, not seen on a device); counted charge kept over a short power-off (0858, V34 passes); V35, V36 and the long-rest check open |
 | Subsystem | MT6351 FGADC coulomb counter, `mt6351-fuel-gauge` battery supply |
 | Device variant | Planet Computers Gemini PDA, MT6797X |
-| Date(s) | 2026-11-11 |
+| Date(s) | 2026-11-11 to 2026-11-24 |
 | Investigator(s) | Gemini mainline project |
 | Owner request | "RE Gemian to understand how it got battery status … make it better and reliable" |
 
@@ -1306,6 +1306,10 @@ loss later, with no shutdown save, never restores an old value. Built in gemini-
 
 ### T2: the image with 0710-0711 (next built-in batch)
 
+*Superseded:* 0710-0711 have run on the station since station-work-103
+(see T4's "First run with 0710-0711") and the later sections; this
+predeclared read was not run as written.
+
 - **Hypothesis:** `current_now` follows the counter and capacity no longer jumps on unplugging.
 - **Procedure:**
   1. `echo 'module mt6351_fuel_gauge +p' > /sys/kernel/debug/dynamic_debug/control`, or
@@ -1332,3 +1336,36 @@ loss later, with no shutdown save, never restores an old value. Built in gemini-
 Read the same `0x0CA4`-`0x0CE6` range through the vendor PMIC sysfs access (read only), next to
 a `[kernel]AvgVbat` log line. It shows which FGADC fields LK→Gemian and LK→mainline leave
 differently.
+
+## Analysis
+
+What the record establishes, for this unit on the station and card-32:
+
+- **Current and counted capacity (0710, 0711).** On the first run the
+  logged current integrated to 70.8 mAh over 619 s, matching the 2 points
+  reported; counting removes the jumps of the voltage-based capacity. The
+  starting point is only as good as the first OCV reading.
+- **Resistance about 0.4 Ω,** not the DT's 0.165 Ω (station-work-110);
+  T10's and image 137's all-core loads gave 0.33-0.40 Ω. The driver learns
+  it from rested readings, and 0823 counts the start-up OCV as one
+  (compiled; its learning on the device is not recorded here).
+- **Learned capacity 3.85 Ah.** The first calibration pair estimated
+  3849 mAh, about 90% of the design value; the owner had it written on
+  image 137 (`charge_full` 3579618, 0.93 × Q).
+- **Start-up OCV (0796).** The PMIC's start-up sample removed the boot swing
+  after about 5 minutes off (image 131: 84% of the table, 90 shown, steady).
+  It is unreliable with a cable in (image 138: 1% and 35% false readings)
+  and soon after a load (55 to 19% after 2 minutes off). 0853 skips it with
+  a charger present; it is compiled, not shown on a device. A cable-out
+  power-on right after a cut would still sample low.
+- **Counted charge kept over a short power-off (0858, gemini-base 68).**
+  V34 on image 139 restored 1350732 µAh, 37.7% against 38-40% before the
+  power-off.
+
+## Conclusion
+
+`confirmed` in part: counter-based current, counted capacity, the learned
+capacity and resistance, and the short-power-off restore work on this unit.
+Open: 0853 on a device, V35 (cable in), V36 (more than 30 minutes off) and
+0796's long-rest check. The counter's absolute scale against a reference
+current is still unchecked.
