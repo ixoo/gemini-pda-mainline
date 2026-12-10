@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Wed, 9 Dec 2026 21:25:31 -0500
+Subject: [PATCH] soc: mediatek: mt6797-spm-sleep: a timer backstop for the
+ suspend program
+
+After the SODI idle state has run, a mem suspend sometimes never comes
+back: with the watchdog kept armed for the suspend, the console record
+ends at the CPU step, before any resume. The likeliest reading is that CPU0
+waited in its WFI loop for a PCM return that did not come; nothing
+else ends that wait. A backstop tests that reading and recovers if so.
+
+SODI periods already arm the CPU0 physical timer as a backstop, 100 ms
+after the PCM timer should end the period. Arm it for the suspend
+program too, SPM_SLEEP_BACKSTOP_S after its period. When it fires, the
+wait ends as for SODI: the wake status is read and logged with
+backstop=1, the PCM is reset and the suspend fails back to user space
+instead of hanging. Wakes before the PCM timer are unchanged.
+---
+ drivers/soc/mediatek/mt6797-spm-sleep.c | 24 ++++++++++++++++--------
+ 1 file changed, 16 insertions(+), 8 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-spm-sleep.c b/drivers/soc/mediatek/mt6797-spm-sleep.c
+index 383523238..130fa7245 100644
+--- a/drivers/soc/mediatek/mt6797-spm-sleep.c
++++ b/drivers/soc/mediatek/mt6797-spm-sleep.c
+@@ -677,6 +677,8 @@ static unsigned int resleeps;	/* timer-only periods slept again in this suspend
+ 
+ /* The PCM timer counts 32,768 Hz ticks in 32 bits: about 36 hours */
+ #define SPM_TIMER_MAX_S		(U32_MAX / 32768)
++/* How long after its timer a suspend program may take to return */
++#define SPM_SLEEP_BACKSTOP_S	2
+ 
+ static unsigned int reserve_pct = 5;
+ module_param(reserve_pct, uint, 0644);
+@@ -1259,6 +1261,8 @@ static int spm_run(const struct spm_scen *sc)
+ 	/* The vendor sets ACINACTM only when CPU0 stays powered */
+ 	bool late = (sc->cirq && READ_ONCE(sodi_acinactm_late)) || pdn;
+ 	bool crumbs = sc->cirq && READ_ONCE(sodi_crumbs);
++	/* CPU0's timer ends a wait whose program never returns */
++	bool backstop = sc->cirq || sc == &s.sleep;
+ 	u32 smi_saved = 0;
+ 	int i;
+ 
+@@ -1503,17 +1507,21 @@ static int spm_run(const struct spm_scen *sc)
+ 		       s.gicd + GICD_ISENABLER + 4 * (SPM_GIC_INTID / 32));
+ 
+ 	/*
+-	 * SODI: CPU0's physical timer is a backstop, 100 ms after the PCM timer
+-	 * should end the period, so a program that never returns leaves CPU0
+-	 * able to record its state instead of waiting for ever (D5i). Its PPI
+-	 * stays enabled through the GIC mask.
++	 * CPU0's physical timer is a backstop, 100 ms (SODI) or
++	 * SPM_SLEEP_BACKSTOP_S (suspend) after the PCM timer should end the
++	 * period, so a program that never returns leaves CPU0 able to record
++	 * its state instead of waiting for ever (D5i). Its PPI stays enabled
++	 * through the GIC mask. After SODI residency a suspend program has
++	 * been seen not to return.
+ 	 */
+-	if (sc->cirq) {
++	if (backstop) {
+ 		cntp_cval = read_sysreg(cntp_cval_el0);
+ 		cntp_ctl = read_sysreg(cntp_ctl_el0);
+ 		write_sysreg(__arch_counter_get_cntpct() +
+ 			     mul_u64_u64_div_u64(sc->ticks, arch_timer_get_cntfrq(), 32768) +
+-			     arch_timer_get_cntfrq() / 10, cntp_cval_el0);
++			     (sc->cirq ? arch_timer_get_cntfrq() / 10 :
++			      (u64)arch_timer_get_cntfrq() * SPM_SLEEP_BACKSTOP_S),
++			     cntp_cval_el0);
+ 		write_sysreg(ARCH_TIMER_CTRL_ENABLE, cntp_ctl_el0);
+ 		isb();
+ 	}
+@@ -1577,7 +1585,7 @@ static int spm_run(const struct spm_scen *sc)
+ 			s.im_resident = sc->im_ptr;
+ 			break;
+ 		}
+-		if (sc->cirq && (read_sysreg(cntp_ctl_el0) & ARCH_TIMER_CTRL_IT_STAT)) {
++		if (backstop && (read_sysreg(cntp_ctl_el0) & ARCH_TIMER_CTRL_IT_STAT)) {
+ 			s.wake.backstop = true;
+ 			break;
+ 		}
+@@ -1593,7 +1601,7 @@ static int spm_run(const struct spm_scen *sc)
+ 	if (crumbs)
+ 		dev_info(&s.pdev->dev, "sodi crumb %u: back, returned=%d loops=%u\n",
+ 			 sodi_crumb_n, s.wake.returned, i);
+-	if (sc->cirq) {
++	if (backstop) {
+ 		write_sysreg(cntp_ctl, cntp_ctl_el0);
+ 		write_sysreg(cntp_cval, cntp_cval_el0);
+ 		isb();
+-- 
+2.43.0
+
