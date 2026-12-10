@@ -11303,3 +11303,36 @@ fixed as a fallback.
   timer wakes (not measured separately). Still untested: the display, GPU
   and audio drivers (held by the session), and D3's other differences
   (CPUs 1-7 offline before suspend, the hand-staged vendor program).
+- **A hang after the draw test** (boot `94113c70`, image 143): the idle
+  auto-suspend that followed, 8 min after `cpus-dark` (screen off, CPUs
+  1-7 offline, SODI enabled), began a deep suspend at 2,432 s and never
+  returned; the journal ends at `PM: suspend entry`. Found about 20 h
+  later at 25 % (95 % before): about 120 mA average, so it hung partway
+  and then drew more. No pstore record. The WLAN stop was skipped, so no
+  HIF register write preceded this hang.
+- **0878 on the station** (image 144, boot2 `26496364…`, boot `7299efc7`,
+  2026-12-09, owner-approved): image 143 with only `mt6797-spm-sleep.ko`
+  changed (`953fbf60…`). With `reserve_pct=99` and `timer_sec=60` the
+  driver logged `suspend: battery wake after 60 s`, the PCM timer woke it
+  (`r12=0x1`) and the station woke fully, as designed. The next idle
+  auto-suspend (screen off and `cpus-dark` 8 min earlier) hung; neither
+  the lid nor the power key woke it.
+- **Which part of the idle path** (boots `9e520f02` and `1f882f0d`, cable
+  out, every suspend woken by the 60 s battery period):
+
+  | Before the deep suspend | Suspends | Came back |
+  | --- | --- | --- |
+  | Screen on, CPUs 0-7 online | 2 | 2 |
+  | Screen on, CPUs 1-7 offline, SODI disabled | 3 | 3 |
+  | Screen on, CPUs 1-7 offline, SODI enabled, 300 s idle (SODI entered 0 times) | 3 | 3 |
+  | Natural idle: screen off, `cpus-dark`, SODI enabled, 8 min, idle suspend | 1 | 0 |
+  | Natural idle as above with SODI disabled (`gemini-sodi` stopped) | 1 | 1 |
+
+  With the 94113c70 and 7299efc7 hangs, idle suspends after SODI
+  residency stand at 0 of 3; every suspend without SODI residency
+  returned (9 of 9 here, plus the draw test's 7 and the overnight lid
+  suspend). Analysis: the hang follows time in the SODI idle state before
+  a deep suspend; CPU hotplug and the panel being off are cleared by the
+  rows above. The single no-SODI natural idle is one run. Owner decision
+  (2026-12-09): `gemini-sodi` is masked on the station until the SODI to
+  deep-suspend handoff is fixed.
