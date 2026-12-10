@@ -1,26 +1,28 @@
 Noctalia shows the battery temperature in its Power tab (gemini-pda-mainline, MIT).
 
-UPower reports each battery's Temperature, but Noctalia 5.4.1 doesn't read it (owner,
+UPower reports each battery's Temperature, but Noctalia doesn't read it (owner,
 2026-11-11: "In the noctalia power panel, could we see the battery temperature?"). Read it
 with the other battery properties, and show it in the battery card under the charge rate,
 only when the device reports one. UPower's display device doesn't aggregate Temperature (it
 reads 0 there, 25.3 on the battery), so the state built from it takes the temperature from
 the system battery. The same change is drafted for upstream Noctalia.
 
+diff --git a/src/dbus/upower/upower_service.cpp b/src/dbus/upower/upower_service.cpp
+index 62a918e..c023c27 100644
 --- a/src/dbus/upower/upower_service.cpp
 +++ b/src/dbus/upower/upower_service.cpp
-@@ -487,6 +487,10 @@
-     next = readDeviceState(*m_displayDeviceProxy);
-     next.onBattery = getPropertyOr<bool>(*m_upowerProxy, kUpowerInterface, "OnBattery", false);
-     if (next.isPresent) {
+@@ -497,6 +497,10 @@ UPowerService::DefaultState UPowerService::readDefaultState() const {
+     next.state = readDeviceState(*m_displayDeviceProxy);
+     next.state.onBattery = getPropertyOr<bool>(*m_upowerProxy, kUpowerInterface, "OnBattery", false);
+     if (next.state.isPresent) {
 +      // UPower's display device does not aggregate Temperature.
 +      if (const auto* battery = defaultSystemBattery(); battery != nullptr) {
-+        next.temperature = battery->state.temperature;
++        next.state.temperature = battery->state.temperature;
 +      }
        return next;
      }
    }
-@@ -516,6 +520,7 @@
+@@ -532,6 +536,7 @@ UPowerState UPowerService::readDeviceState(sdbus::IProxy& proxy) const {
    next.timeToFull = getPropertyOr<std::int64_t>(proxy, kDeviceInterface, "TimeToFull", 0);
    next.energyRate = getPropertyOr<double>(proxy, kDeviceInterface, "EnergyRate", 0.0);
    next.energy = getPropertyOr<double>(proxy, kDeviceInterface, "Energy", 0.0);
@@ -28,9 +30,11 @@ the system battery. The same change is drafted for upstream Noctalia.
  
    // Fallback calculation for timeToEmpty / timeToFull if they are reported as 0 or less
    if (next.state == BatteryState::Discharging && next.timeToEmpty <= 0 && next.energyRate > 0.0 && next.energy > 0.0) {
+diff --git a/src/dbus/upower/upower_service.h b/src/dbus/upower/upower_service.h
+index 8d1eeb6..3be22de 100644
 --- a/src/dbus/upower/upower_service.h
 +++ b/src/dbus/upower/upower_service.h
-@@ -106,6 +106,7 @@
+@@ -106,6 +106,7 @@ struct UPowerState {
    std::int64_t timeToEmpty = 0; // seconds
    std::int64_t timeToFull = 0;  // seconds
    double energy = 0.0;          // Wh
@@ -38,9 +42,11 @@ the system battery. The same change is drafted for upstream Noctalia.
    bool isPresent = false;
    bool onBattery = false;
  
+diff --git a/src/shell/control_center/tabs/power_tab.cpp b/src/shell/control_center/tabs/power_tab.cpp
+index 56781d1..5ea8f51 100644
 --- a/src/shell/control_center/tabs/power_tab.cpp
 +++ b/src/shell/control_center/tabs/power_tab.cpp
-@@ -255,6 +255,22 @@
+@@ -255,6 +255,22 @@ void PowerTab::buildStatusCard(Flex& root, float scale) {
    );
    card->addChild(std::move(rateRow));
  
@@ -63,7 +69,7 @@ the system battery. The same change is drafted for upstream Noctalia.
    root.addChild(std::move(card));
  }
  
-@@ -406,6 +422,8 @@
+@@ -406,6 +422,8 @@ void PowerTab::onClose() {
    m_timeLabel = nullptr;
    m_rateRow = nullptr;
    m_rateLabel = nullptr;
@@ -72,7 +78,7 @@ the system battery. The same change is drafted for upstream Noctalia.
    m_chargingCard = nullptr;
    m_chargingList = nullptr;
    m_chargeLimitRows.clear();
-@@ -678,6 +696,14 @@
+@@ -680,6 +698,14 @@ void PowerTab::syncBatteryStatus() {
        m_rateLabel->setText(std::format("{:.1F} W", state.energyRate));
      }
    }
@@ -87,9 +93,11 @@ the system battery. The same change is drafted for upstream Noctalia.
  }
  
  void PowerTab::syncPowerProfiles() {
+diff --git a/src/shell/control_center/tabs/power_tab.h b/src/shell/control_center/tabs/power_tab.h
+index 2db1e08..f658a13 100644
 --- a/src/shell/control_center/tabs/power_tab.h
 +++ b/src/shell/control_center/tabs/power_tab.h
-@@ -79,6 +79,8 @@
+@@ -79,6 +79,8 @@ private:
    Label* m_timeLabel = nullptr;
    Flex* m_rateRow = nullptr;
    Label* m_rateLabel = nullptr;
