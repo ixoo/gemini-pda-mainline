@@ -2898,3 +2898,15 @@ On the device (owner-approved, image 143, boot `56315b76`): `pacman -U` succeede
 `pacman -Q` shows `gemini-base 76-1`. There was no `.pacnew`, and `/etc/iwd/main.conf` holds
 both thresholds. After `systemctl restart iwd`, wlan0 rejoined and answered pings. Not tested:
 a weak-signal event without a roam, since none was forced.
+
+#### Noctalia idles again after a resume (noctalia 5.4.1-1.4, owner, 2026-12-09)
+
+After a suspend that ends without input, such as the suspend driver's battery-period timer
+wake (0878), Noctalia 5.4.1 left its idle behaviors waiting for activity while the display
+came back lit, so the station stayed awake with the screen on until a key press (seen after
+every timer wake on boots `40530f56` and `ab49b33c`). `noctalia/gemini-idle-resume.patch`
+re-arms every behavior on resume with the IdleManager's own `recreateBehaviorNotifications()`,
+which an unlock already uses: completed actions are undone and the screen-off and suspend
+countdowns restart. Owner's choice: build it with the pending `-Syu`, so the package links
+against the same libraries as the upgraded root. Not built yet: the four patches apply in
+order to a fresh 5.4.1 tree; no compile, no device test.

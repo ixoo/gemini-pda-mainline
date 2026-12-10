@@ -1,0 +1,51 @@
+Noctalia re-arms its idle behaviors after a system resume (gemini-pda-mainline, MIT).
+
+Noctalia 5.4.1 restarts its idle countdowns only on input. A resume with no input, such
+as the suspend driver's battery-period timer wake (0878), therefore left screen-off and
+suspend waiting for activity while the display came back lit: the station stayed awake
+with the screen on until a key press (2026-12-09). On resume, re-arm every behavior with
+the IdleManager's own recreateBehaviorNotifications(), as an unlock already does, so the
+screen turns off and the device suspends again at the usual timeouts.
+
+diff --git a/src/app/application_services.cpp b/src/app/application_services.cpp
+index 9198a97..506d8fd 100644
+--- a/src/app/application_services.cpp
++++ b/src/app/application_services.cpp
+@@ -1168,6 +1168,7 @@ void Application::initSystemBusServices() {
+             (void)m_logindService->acquireSleepDelayInhibit();
+           }
+           kLog.info("system resumed; rechecking night light and auto theme schedules");
++          m_idleManager.onSystemResumed();
+           // Drivers may discard glyph textures while suspended without reporting a
+           // full graphics reset. Re-rasterize them before the resumed surfaces paint.
+           m_renderContext.invalidateGlyphTexturesNextFrame();
+diff --git a/src/idle/idle_manager.cpp b/src/idle/idle_manager.cpp
+index c66bcce..b331637 100644
+--- a/src/idle/idle_manager.cpp
++++ b/src/idle/idle_manager.cpp
+@@ -147,6 +147,12 @@ void IdleManager::setSessionLocked(bool locked) {
+   }
+ }
+ 
++void IdleManager::onSystemResumed() {
++  // A resume with no input, such as a timer wake, would leave completed behaviors waiting for
++  // activity that never comes while the display resumes lit, so nothing idles again. Re-arm them.
++  recreateBehaviorNotifications();
++}
++
+ double IdleManager::effectiveTimeoutSeconds(const IdleBehaviorConfig& config) const {
+   if (m_sessionLocked && std::isfinite(config.lockedTimeoutSeconds) && config.lockedTimeoutSeconds > 0.0) {
+     return config.lockedTimeoutSeconds;
+diff --git a/src/idle/idle_manager.h b/src/idle/idle_manager.h
+index 6e66c30..0f60a49 100644
+--- a/src/idle/idle_manager.h
++++ b/src/idle/idle_manager.h
+@@ -45,6 +45,8 @@ public:
+   void setScreenSaverInhibitLocks(std::int64_t locks);
+   /// Apply locked timeouts without resuming completed actions or resetting unchanged timers.
+   void setSessionLocked(bool locked);
++  /// After a system resume: restart every countdown and undo completed actions, as after an unlock.
++  void onSystemResumed();
+   /// Seconds the compositor has reported session-idle (1s heartbeat notification); 0 when active or inhibited.
+   /// Derived from elapsed monotonic time, so it stays accurate however rarely it is read.
+   [[nodiscard]] std::int64_t liveIdleSeconds() const noexcept;
