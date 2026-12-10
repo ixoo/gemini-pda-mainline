@@ -11,19 +11,19 @@ dmabuf with EGL_EXT_image_dma_buf_import's YUV colour-space and sample-range hin
 from the surface's representation. A buffer is re-imported only when its hints change.
 
 diff --git a/src/server/server.cpp b/src/server/server.cpp
-index aaee6dd..918e1f4 100644
+index e5c4883..285cbd9 100644
 --- a/src/server/server.cpp
 +++ b/src/server/server.cpp
-@@ -72,7 +72,7 @@ namespace umbriel {
+@@ -82,7 +82,7 @@ namespace umbriel {
      // Security-context clients only receive reviewed, ordinary application
      // protocols. New globals stay unavailable until they are classified here.
      // [[security_context_rule]] widens the set for matching clients.
--    constexpr std::array<std::string_view, 32> kAllowedSecurityContextGlobals{
-+    constexpr std::array<std::string_view, 33> kAllowedSecurityContextGlobals{
+-    constexpr std::array<std::string_view, 34> kAllowedSecurityContextGlobals{
++    constexpr std::array<std::string_view, 35> kAllowedSecurityContextGlobals{
          "wl_shm",
          "wl_drm",
          "zwp_linux_dmabuf_v1",
-@@ -88,6 +88,7 @@ namespace umbriel {
+@@ -99,6 +99,7 @@ namespace umbriel {
          "wp_content_type_manager_v1",
          "wl_output",
          "wp_color_manager_v1",
@@ -31,7 +31,7 @@ index aaee6dd..918e1f4 100644
          "xdg_wm_base",
          "xdg_toplevel_tag_manager_v1",
          "xdg_toplevel_drag_manager_v1",
-@@ -640,6 +641,10 @@ namespace umbriel {
+@@ -429,6 +430,10 @@ namespace umbriel {
        if (linuxDmabuf == nullptr) {
          throw std::runtime_error("failed to create linux-dmabuf global");
        }
@@ -43,7 +43,7 @@ index aaee6dd..918e1f4 100644
  
      const bool explicitSync = drmFd >= 0 && m_renderer->features.timeline && m_backend->features.timeline;
 diff --git a/src/wlr.h b/src/wlr.h
-index 1f15fdb..3aae601 100644
+index be01850..751a8ed 100644
 --- a/src/wlr.h
 +++ b/src/wlr.h
 @@ -23,6 +23,7 @@ extern "C" {
@@ -83,7 +83,7 @@ index 80fc017..7ef40c6 100644
   * Get DMA-BUF formats suitable for sampling usage.
   */
 diff --git a/umbrielfx/internal/render/fx_renderer/fx_renderer.h b/umbrielfx/internal/render/fx_renderer/fx_renderer.h
-index 3d64eae..5a1b10f 100644
+index 924d016..568f21e 100644
 --- a/umbrielfx/internal/render/fx_renderer/fx_renderer.h
 +++ b/umbrielfx/internal/render/fx_renderer/fx_renderer.h
 @@ -8,6 +8,7 @@
@@ -94,7 +94,7 @@ index 3d64eae..5a1b10f 100644
  #include <wlr/render/egl.h>
  #include <wlr/render/interface.h>
  #include <wlr/render/swapchain.h>
-@@ -42,6 +43,9 @@ GLuint fx_framebuffer_get_fbo(struct fx_framebuffer* buffer);
+@@ -62,6 +63,9 @@ GLuint fx_framebuffer_get_fbo(struct fx_framebuffer* buffer);
  // active texture unit and unbinds the target after importing its EGLImage.
  GLuint fx_framebuffer_get_texture(struct fx_framebuffer* buffer);
  
@@ -104,7 +104,7 @@ index 3d64eae..5a1b10f 100644
  /**
   * Attaches a stencil renderbuffer to the framebuffer on first use. Leaves the
   * framebuffer bound. Returns false when no stencil could be attached.
-@@ -80,6 +84,9 @@ struct fx_framebuffer {
+@@ -100,6 +104,9 @@ struct fx_framebuffer {
    bool capture_protected;
  
    EGLImageKHR image;
@@ -180,7 +180,7 @@ index a38e70a..f4063d1 100644
    attribs[atti++] = EGL_IMAGE_PRESERVED_KHR;
    attribs[atti++] = EGL_TRUE;
 diff --git a/umbrielfx/render/fx_renderer/fx_framebuffer.c b/umbrielfx/render/fx_renderer/fx_framebuffer.c
-index 4358081..c2ce0e9 100644
+index 47a9b20..a939be9 100644
 --- a/umbrielfx/render/fx_renderer/fx_framebuffer.c
 +++ b/umbrielfx/render/fx_renderer/fx_framebuffer.c
 @@ -54,6 +54,33 @@ GLuint fx_framebuffer_get_texture(struct fx_framebuffer* buffer) {
@@ -218,10 +218,10 @@ index 4358081..c2ce0e9 100644
    if (buffer->external_only) {
      wlr_log(WLR_ERROR, "DMA-BUF format is external-only");
 diff --git a/umbrielfx/render/fx_renderer/fx_pass.c b/umbrielfx/render/fx_renderer/fx_pass.c
-index cae9385..9429800 100644
+index 4350ad8..027693c 100644
 --- a/umbrielfx/render/fx_renderer/fx_pass.c
 +++ b/umbrielfx/render/fx_renderer/fx_pass.c
-@@ -1959,6 +1959,9 @@ void fx_render_pass_add_texture(struct fx_gles_render_pass* pass, const struct f
+@@ -2196,6 +2196,9 @@ void fx_render_pass_add_texture(struct fx_gles_render_pass* pass, const struct f
      // EGL_EXT_image_dma_buf_import_modifiers requires
      // GL_OES_EGL_image_external
      assert(renderer->exts.OES_egl_image_external);
@@ -232,10 +232,10 @@ index cae9385..9429800 100644
                         : (use_effects ? &renderer->shaders.tex_effects_ext : &renderer->shaders.tex_ext);
      break;
 diff --git a/umbrielfx/render/fx_renderer/fx_renderer.c b/umbrielfx/render/fx_renderer/fx_renderer.c
-index 9f0f98d..be2ecea 100644
+index 3607df3..b364d88 100644
 --- a/umbrielfx/render/fx_renderer/fx_renderer.c
 +++ b/umbrielfx/render/fx_renderer/fx_renderer.c
-@@ -593,7 +593,9 @@ struct wlr_renderer* fx_renderer_create_egl(struct wlr_egl* egl) {
+@@ -619,7 +619,9 @@ struct wlr_renderer* fx_renderer_create_egl(struct wlr_egl* egl) {
      return NULL;
    }
    wlr_renderer_init(&renderer->wlr_renderer, &renderer_impl, WLR_BUFFER_CAP_DMABUF);

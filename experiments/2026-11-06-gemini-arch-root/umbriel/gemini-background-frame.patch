@@ -24,9 +24,10 @@ Measured on a Gemini PDA (custodian census, 2026-11-13): 1198 timerfd arms in 12
 output off, all from this tick.
 
 diff --git a/src/server/server.cpp b/src/server/server.cpp
+index 285cbd9..62cd264 100644
 --- a/src/server/server.cpp
 +++ b/src/server/server.cpp
-@@ -1231,10 +1231,9 @@
+@@ -1047,10 +1047,9 @@ namespace umbriel {
      // (see kBackgroundFrameIntervalMs and Server::onBackgroundFrameTimer).
      m_backgroundFrameTimer =
          wl_event_loop_add_timer(wl_display_get_event_loop(m_display), onBackgroundFrameTimer, this);
@@ -41,9 +42,10 @@ diff --git a/src/server/server.cpp b/src/server/server.cpp
          wl_event_loop_add_timer(wl_display_get_event_loop(m_display), onBackgroundRenderTimer, this);
      setenv(
 diff --git a/src/server/server.h b/src/server/server.h
+index c3b21cd..b03111e 100644
 --- a/src/server/server.h
 +++ b/src/server/server.h
-@@ -594,6 +594,9 @@
+@@ -562,6 +562,9 @@ namespace umbriel {
      // Arms the background-render tick for the fastest refresh among hidden `background_render` windows, or disarms it
      // when there are none.
      void armBackgroundRenderTimer();
@@ -53,19 +55,20 @@ diff --git a/src/server/server.h b/src/server/server.h
      static int onStartupRulesTimer(void* data);
      static int onTerminateSignal(int signal, void* data);
      static void onLayerKeyboardFocusChange(wl_listener* listener, void* data);
-@@ -954,6 +957,7 @@
-     std::unordered_set<std::string> m_allowedInputNames;
-     std::unordered_set<std::string> m_deniedInputNames;
+@@ -845,6 +848,7 @@ namespace umbriel {
+     std::unique_ptr<GlobalShortcuts> m_globalShortcuts;
+     uint32_t m_inputCaptureCapabilities = 0;
      wl_event_source* m_backgroundFrameTimer = nullptr;
 +    bool m_backgroundFrameArmed = false;
      // Paces hidden `background_render` windows at their output's refresh rate; disarmed while none is hidden.
      wl_event_source* m_backgroundRenderTimer = nullptr;
      // One-shot refresh when dynamic startup rules expire.
 diff --git a/src/server/server_events.cpp b/src/server/server_events.cpp
+index 7da8fea..52308de 100644
 --- a/src/server/server_events.cpp
 +++ b/src/server/server_events.cpp
-@@ -1014,21 +1014,28 @@
-     }
+@@ -166,21 +166,28 @@ namespace umbriel {
+     return nullptr;
    }
  
 +  namespace {
@@ -101,7 +104,7 @@ diff --git a/src/server/server_events.cpp b/src/server/server_events.cpp
          continue;
        }
        view->forEachSurface(
-@@ -1039,12 +1046,20 @@
+@@ -191,12 +198,20 @@ namespace umbriel {
        );
      }
  
@@ -125,7 +128,7 @@ diff --git a/src/server/server_events.cpp b/src/server/server_events.cpp
    namespace {
      // A hidden background_render window's callback interval: its output's refresh period, or 60 Hz when the output
      // reports none (headless and nested outputs).
-@@ -1113,6 +1128,7 @@
+@@ -265,6 +280,7 @@ namespace umbriel {
        view->syncSuspendedState();
      }
      server->armBackgroundRenderTimer();
@@ -134,9 +137,10 @@ diff --git a/src/server/server_events.cpp b/src/server/server_events.cpp
  
    bool Server::viewRenderedOffscreen(const View& view) const {
 diff --git a/src/view/view.cpp b/src/view/view.cpp
+index ceb2a5b..6d04197 100644
 --- a/src/view/view.cpp
 +++ b/src/view/view.cpp
-@@ -231,6 +231,9 @@
+@@ -292,6 +292,9 @@ namespace umbriel {
        wl_signal_add(&m_toplevel->events.set_parent, &m_setParent);
        wl_signal_add(&m_toplevel->events.set_title, &m_setTitle);
        wl_signal_add(&m_toplevel->events.set_app_id, &m_setAppId);
@@ -146,32 +150,33 @@ diff --git a/src/view/view.cpp b/src/view/view.cpp
        // wlroots prepares the first capabilities event before exposing the toplevel. Adjust that pending event directly,
        // because the public setter schedules a configure and the surface is not initialized until its initial commit.
        m_toplevel->scheduled.wm_capabilities &= ~WLR_XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE;
-@@ -323,7 +326,7 @@
+@@ -404,7 +407,7 @@ namespace umbriel {
      for (wl_listener* listener :
           {&m_map, &m_unmap, &m_commit, &m_destroy, &m_requestMove, &m_requestResize, &m_requestMaximize,
            &m_requestMinimize, &m_requestFullscreen, &m_setParent, &m_setTitle, &m_setAppId, &m_xRequestConfigure,
--          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_setDecorations}) {
-+          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_setDecorations, &m_xdgConfigure}) {
+-          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_xSetIcon, &m_setDecorations}) {
++          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_xSetIcon, &m_setDecorations, &m_xdgConfigure}) {
        removeListener(*listener);
      }
      if (m_rootSurfaceDestroy.link.next != nullptr) {
-@@ -916,6 +919,12 @@
-   void View::onSetTitle(wl_listener* listener, void* /*data*/) {
-     View* self = wl_container_of(listener, self, m_setTitle);
+@@ -1279,6 +1282,12 @@ namespace umbriel {
      self->handleSetTitle();
-+  }
-+
+   }
+ 
 +  void View::onXdgConfigure(wl_listener* listener, void* /*data*/) {
 +    View* self = wl_container_of(listener, self, m_xdgConfigure);
 +    // The suspension sync re-arms the background-frame tick if this configure leaves a hidden view owing a commit.
 +    self->m_server->scheduleSuspensionSync();
-   }
- 
++  }
++
    void View::onSetAppId(wl_listener* listener, void* /*data*/) {
+     View* self = wl_container_of(listener, self, m_setAppId);
+     self->handleSetAppId();
 diff --git a/src/view/view.h b/src/view/view.h
+index 8f512a8..1335cd8 100644
 --- a/src/view/view.h
 +++ b/src/view/view.h
-@@ -598,6 +598,7 @@
+@@ -676,6 +676,7 @@ namespace umbriel {
      static void onDialogDestroy(wl_listener* listener, void* data);
      static void onSetTitle(wl_listener* listener, void* data);
      static void onSetAppId(wl_listener* listener, void* data);
@@ -179,7 +184,7 @@ diff --git a/src/view/view.h b/src/view/view.h
      static void onForeignActivate(wl_listener* listener, void* data);
      static void onForeignClose(wl_listener* listener, void* data);
      static void onForeignMinimize(wl_listener* listener, void* data);
-@@ -1131,6 +1132,7 @@
+@@ -1364,6 +1365,7 @@ namespace umbriel {
      wl_listener m_setParent{};
      wl_listener m_setTitle{};
      wl_listener m_setAppId{};
@@ -188,14 +193,15 @@ diff --git a/src/view/view.h b/src/view/view.h
      wl_listener m_foreignClose{};
      wl_listener m_foreignMinimize{};
 diff --git a/src/view/view_lifecycle.cpp b/src/view/view_lifecycle.cpp
+index 3dca00e..0204103 100644
 --- a/src/view/view_lifecycle.cpp
 +++ b/src/view/view_lifecycle.cpp
-@@ -1198,7 +1198,7 @@
+@@ -1339,7 +1339,7 @@ namespace umbriel {
      for (wl_listener* listener :
           {&m_map, &m_unmap, &m_commit, &m_destroy, &m_requestMove, &m_requestResize, &m_requestMaximize,
            &m_requestMinimize, &m_requestFullscreen, &m_setParent, &m_setTitle, &m_setAppId, &m_xRequestConfigure,
--          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_setDecorations}) {
-+          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_setDecorations, &m_xdgConfigure}) {
+-          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_xSetIcon, &m_setDecorations}) {
++          &m_xRequestActivate, &m_xSetHints, &m_xShapeChanged, &m_xSetIcon, &m_setDecorations, &m_xdgConfigure}) {
        removeListener(*listener);
      }
      m_sceneTree->node.data = nullptr;

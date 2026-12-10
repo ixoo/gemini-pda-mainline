@@ -7,10 +7,10 @@ Describe such an output as "Built-in display (DSI-1)" instead.
 
 ok
 diff --git a/src/output/output.cpp b/src/output/output.cpp
-index 3238e6f..d9077ac 100644
+index a8b74b5..d9a43bd 100644
 --- a/src/output/output.cpp
 +++ b/src/output/output.cpp
-@@ -156,6 +156,12 @@ namespace umbriel {
+@@ -200,6 +200,12 @@ namespace umbriel {
        : m_server(&server), m_output(output), m_defaultScale(output->scale),
          m_hdrStaticMetadata(hdrStaticMetadataForOutput(output)) {
      m_output->data = this;
