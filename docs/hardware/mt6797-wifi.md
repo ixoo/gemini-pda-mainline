@@ -195,6 +195,24 @@ were unproved at that point; [later records](../../experiments/2026-10-06-mt6797
 showed them.
 The experiment owns the exact candidate, boot identities and chronology.
 
+## Power behaviour on the station
+
+Observed on card-32 unless marked; chronology and limits in the
+[Wi-Fi daily-use plan](../WIFI_DAILY_USE_PLAN.md):
+
+- **Unload powers the rails off.** A CONSYS unload switches VCN33-WIFI, CONN,
+  VCN28 and VCN18 off on every path, whether or not the WLAN firmware was told
+  to stop first (read in source).
+- **The WLAN firmware is left running at unload by default** (0876). Two of two
+  deep SPM suspends right after a clean WLAN stop hung, while about nine after
+  a refused or skipped stop passed; the mechanism is not known. Since CONN is
+  powered off either way, this does not raise the suspend draw (inferred).
+- **Quiet-link interrupt hold** (0872). On a LAN, almost every idle WLAN
+  interrupt carried one broadcast frame, about 5 a second. 0872 masks the
+  interrupt after a pass that found only group frames and reads again
+  `irq_holdoff_ms` (1000) later: 86 against 953 WLAN interrupts over 181 s,
+  about eleven times fewer, with received frames within the noise.
+
 ## Coexistence with Bluetooth and LTE
 
 Wi-Fi does not get the 2.4 GHz medium to itself: the co-located Bluetooth

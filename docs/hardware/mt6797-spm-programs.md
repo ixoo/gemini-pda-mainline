@@ -6,12 +6,16 @@ project-written suspend program is feasible. The file format, how the kernel
 loads programs, the PMIC-wrapper tables, the flags and the wake sources are in
 [MT6797 SPM sleep](mt6797-spm-sleep.md). This page does not repeat them.
 
-None of this is mainline support. No SPM program has run on mainline.
+None of this is upstream support. On the mainline station the project's
+`mt6797-spm-sleep` module runs `pcm_suspend.bin` (`mem` suspend) and
+`pcm_sodi.bin` (SODI test periods and CPU0's idle state); see
+[MT6797 SPM sleep](mt6797-spm-sleep.md), the
+[cpuidle record](../../experiments/2026-11-07-mt6797-cpuidle/README.md) and the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md).
 
 | Field | Value |
 | --- | --- |
 | Device | Named Gemini PDA development unit (MT6797X) |
-| Last verified | 2026-11-08 (static analysis; no device access) |
+| Last verified | 2026-12-10 (static analysis 2026-11-08; mainline observations from the SODI record to 2026-11-24) |
 | Programs | The unit's nine files, hashes in [§3 of the sleep page](mt6797-spm-sleep.md#3-the-spm-program-files) |
 | Method | A private extended decoder, written for this pass and run in the RE VM, starting from the public [mt8173-pcm-tools](https://git.paulk.fr/mt8173-pcm/mt8173-pcm-tools.git) encodings. It was checked against the vendor driver's names for the SPM registers, the PCM register bits and the flags, the event-vector descriptors, the kernel's `PCM_REG_DATA_INI`/`pwr_ctrl` set-up and its wake-status reads |
 | Not published | Program bytes, disassembly listings and decoder output. They stay private because the programs are proprietary |
@@ -304,8 +308,10 @@ Screen-on idle. Observed differences from deep idle:
 
 ### 5.1 SODI with the CPU kept powered
 
-Mainline runs SODI with flag 0 set (CPU0 stays powered) and CG mode. The
-path the program then takes is observed, apart from what the waits wait for:
+Mainline first ran SODI with flag 0 set (CPU0 stays powered) and CG mode.
+Since 0854 the idle state clears flag 0 and powers CPU0 down through PSCI
+`CPU_SUSPEND` `0x1010000`, as the vendor does (D6a-D6h, D7a). With flag 0 set
+the path the program takes is observed, apart from what the waits wait for:
 
 1. Ungate `I2C_APPM`, soft-reset I2C6, start the PCM timer and set the wake
    masks.
@@ -326,7 +332,12 @@ path the program then takes is observed, apart from what the waits wait for:
 So in this mode the program never removes CPU0's power, but it does pause
 the bus masters and stop the ARM clocks and PLLs while CPU0 is expected to
 be in WFI. Whether the first wait guarantees that CPU0 is already in WFI is
-not known. The vendor never ran this mode outside FPGA bring-up. Its shipped
+not known. **Observed hazard:** in this mode the pause of one master, bit 25
+of `MAS_PAUSE_MASK_B` (named by no source), hangs the period with a
+probability that falls as CPU0's clock rises: at 221 MHz it hung at the first
+kick, without that bit 15 of 15 periods returned, and pinned at 1547 MHz
+227 periods passed with the stock masks (D5ap-D5aw in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). With CPU0
+powered down through PSCI the stock masks pass at 221 MHz (D6a). The vendor never ran this mode outside FPGA bring-up. Its shipped
 flow powers the CPU down through PSCI, which has the secure firmware turn the
 core's retention off and wait in WFI before the program touches the ARM
 clocks (§1 of the [sleep page](mt6797-spm-sleep.md#1-the-secure-firmwares-suspend-path)).
@@ -334,10 +345,21 @@ The vendor also masks the GIC and clones edge interrupts into SYS_CIRQ before
 it resets the PCM, so after the kick its CPU executes nothing but the WFI
 path.
 
-**Observed on mainline:** in every SODI period that returned, `SPM_SW_DEBUG`
-read 0, `SPM_PASR_DPD_0` read 0 and `PCM_EVENT_REG_STA` read the main-loop
-wait value, with the multimedia state bit set in `r13`. No resource handler
-ran, so DRAM self-refresh was never reached in a returned period.
+**Observed on mainline:** in the early SODI periods, `SPM_SW_DEBUG` read 0,
+`SPM_PASR_DPD_0` read 0 and `PCM_EVENT_REG_STA` read the main-loop wait
+value, with the multimedia state bit (`r13` bit 10) set. No resource handler
+ran, so DRAM self-refresh was never reached. The holder was the display pair:
+the display and display 1 requests (`DISP_REQ`, `DISP1_REQ`, source-mask
+bits 17 and 18) stay raised with the pipeline stopped. Masking only those
+two, while the display's DRAM readers read gated in MMSYS, cleared the bit
+and took DRAM into self-refresh in all 33 periods (D7d run A). 0859 lets the
+idle state mask the pair only when the display is provably stopped. In a
+soak of 647 power-down periods DRAM went into self-refresh in 645, 864 times
+in all, with the memory path intact (D7e); in the idle state, in 86% of
+3065 entries with 1 GiB of data unchanged (D7f). Retention near the 2 s
+period cap is not shown: Wi-Fi woke CPU0 about every 112 ms
+([SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). See also
+[the blanked display's DRAM request](../../experiments/2026-11-02-gemini-native-display/README.md#the-blanked-displays-dram-request).
 
 **For hang analysis:** the SPM latches state across a reset in
 `PCM_WDT_LATCH_0`-`4` (`0x10006190`-`0x198`, `0x1c4`, `0x1c8`) and

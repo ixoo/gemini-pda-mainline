@@ -16,7 +16,7 @@ in the [roadmap](../ROADMAP.md).
 | Field | Value |
 | --- | --- |
 | Device | Named Gemini PDA development unit (MT6797X) |
-| Last verified | 2026-10-31 |
+| Last verified | 2026-12-10 (sections 5.3 and 6; the rest 2026-10-31) |
 | Vendor baseline | Gemian Linux `3.18.41+`; the vendor's kernel source |
 | Loader baseline | Planet LK, the vendor's LK source; retained preloader/LK/TEE/SCP partition code |
 | Mainline baseline | Linux 7.1.3 plus the repository patch series |
@@ -582,8 +582,18 @@ that program; see the
 
 The vendor kernel additionally exposes `dpidle`, `soidle3`, `soidle`, `mcidle`
 and `slidle` through its own idle driver. These depend on SPM/PCM firmware.
-Mainline does not enable them; their PSCI suspend semantics and resume
-behavior are unproven on this board. The firmware's suspend path, the A53
+On the mainline station the project's `mt6797-spm-sleep` module registers one
+of them, SODI, as CPU0's cpuidle `state1`. It runs only with CPU0 the sole
+online CPU, loads the vendor's `pcm_sodi.bin` and powers CPU0 down through
+PSCI `CPU_SUSPEND` `0x1010000` (0854): 90% residency on a blank screen, 12-14
+mA saved with DRAM self-refresh (D7a, D7f in the
+[SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). The card root enabled it at boot from gemini-base 71
+and takes CPUs 1-7 offline once the screen is off; since 2026-12-09 it is
+masked on the station, because deep suspend after SODI residency hung
+([deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md#8-figures-the-vendor-material-implies)).
+`deep` (`mem`) suspend through the vendor's `pcm_suspend.bin` is the station's
+suspend from gemini-base 75. `dpidle`, `soidle3` and per-core states are not
+implemented. The firmware's suspend path, the A53
 retention it already applies in WFI, and the vendor's program loading and
 entry conditions are in [MT6797 SPM sleep](mt6797-spm-sleep.md). CPU hotplug
 is separate from idle: HPS
@@ -743,11 +753,13 @@ and [thermal management](mt6797-thermal-management.md#7-userspace-policy-android
 | CPU0-7 A53 serviceability | Online and accounting on the current baseline; not full CPU support (no cpufreq, idle, thermal, or coherency stress) | [A53 sweep](../../experiments/2026-07-18-cortex-a53-sweep-diagnostic/README.md) |
 | Three-cluster `cpu-map` | Implemented by canonical patch `0482`; live 4+4+2 topology and dual-A72 RAM integrity pass | [Topology result](../../experiments/2026-09-02-mainline-mt6797-cpu-map/README.md) |
 | CPU8/9 admission | Experimental, fail-closed by default; both cores online, exact affinity, accounting, CPU9 down/restore, and bounded RAM integrity demonstrated | [Lifecycle gate](../../experiments/2026-09-02-mainline-a72-hotplug-lifecycle-gate/README.md) |
-| CPU8/9 on the station | Opt-in `mt6797-a53-station-a72` profile: both online from a module on two boots, correct hashes over 25 min beside Wi-Fi and audio traffic, firmware's fixed 750 MHz. Not default, loaded by hand, all ten CPUs not loaded at once | [All ten cores](../../experiments/2026-11-01-mt6797-all-cores/README.md) |
+| CPU8/9 on the station | Opt-in `mt6797-a53-station-a72` profile: both online from a module on two boots, correct hashes over 25 min beside Wi-Fi and audio traffic, firmware's fixed 750 MHz. The init can load them at boot (`a72-at-boot`), capped by `battery-headroom`; the flag is off after three power losses within about a minute of three battery boots of image 138 (2026-11-23, an uncapped gap at boot, inferred), pending a retest with the fix | [All ten cores](../../experiments/2026-11-01-mt6797-all-cores/README.md) |
 | A72 frequency/thermal observation | Read-only observer proved LL 897 MHz, L 1274 MHz, B 750 MHz, CCI 629.5 MHz and ~53.5 C across one bounded run; the thermal comparison was later rejected on a separate boot | [Frequency pass](../../experiments/2026-09-04-mt6797-a72-frequency-observation/results/zero-divider-runtime-pass-20260904.txt), [thermal rejection](../../experiments/2026-09-04-mt6797-a72-frequency-observation/results/cold-rise-runtime-thermal-rejected.txt) |
 | CPU clock backend | Read-only MCUMIXED owner and protected-clock/BigiDVFS backends bind; no writable OPP or cpufreq | [Live resource map](mt6797-live-resource-map.md#cpu-dvfs-thermal-idle-and-suspend) |
 | DA921x | Two read-only providers bind; one same-value write/readback proved; no active rail or rollback | [DA921x boundary](da921x-i2c6-a72.md) |
-| Idle, suspend, cpufreq/OPP, CPU cooling | Not implemented. Thermal trips exist on the station, shown armed only | [Support matrix](../HARDWARE_SUPPORT.md) |
+| cpufreq | Station modules, not upstream: an LL/L clock provider and cpufreq-dt with schedutil over the vendor points up to the firmware's 1.00 V (passed on one boot, A3), and A72 frequency, voltage and cooling with `battery-headroom` caps (T4-T11). The station init loads them at boot when `cpufreq-at-boot` is set | [A53 cpufreq](../../experiments/2026-11-07-mt6797-a53-cpufreq/README.md), [all ten cores](../../experiments/2026-11-01-mt6797-all-cores/README.md) |
+| Idle and suspend | SODI as CPU0's cpuidle state (0854; at boot from gemini-base 71, masked on the station since 2026-12-09); `deep` suspend through the SPM as the station's suspend from gemini-base 75 | [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md), [deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md) |
+| Upstream-ready cpufreq/OPP, idle, CPU cooling | Not implemented. Thermal trips exist on the station | [Support matrix](../HARDWARE_SUPPORT.md) |
 
 Mainline deliberately does not copy the vendor HMP/HPS/PPM policy. The durable
 transferable items are the core/cluster topology, the firmware ownership split,
@@ -757,8 +769,14 @@ tables above.
 
 ### 6.1 Can a standard Linux governor drive CPU frequency?
 
-Not with the current package. The A53 runtime profiles explicitly disable
-`CONFIG_CPU_FREQ` and `CONFIG_CPU_IDLE`; the legacy `full` profile inherits
+On the station, yes, through the project's own modules: the
+`gemini-a53-station-cpufreq` and `gemini-a53-station-spm-sleep` fragments
+enable `CONFIG_CPU_FREQ` and `CONFIG_CPU_IDLE` (section 6). The analysis
+below predates those modules, which cover part of the table on the station
+(the all-ten-cores record has which); none of it is upstream. Other A53
+runtime profiles
+disable both;
+the legacy `full` profile inherits
 `CONFIG_CPU_FREQ=y` and `CONFIG_ARM_MEDIATEK_CPUFREQ=y` from arm64 defconfig,
 but the MT6797 has no matching CPU clock/OPP provider, so no policy appears.
 The governor is not the missing piece; the provider stack is.
@@ -828,7 +846,7 @@ from modules loaded by hand
 | External iDVFS enable/disable trigger | In-tree call sites are `#if 0`; the selected 721-file userspace corpus and device-tree init rules contain no `idvfs`/`dvt_test` reference | Read-only process and `/etc`/`/usr` inspection around one natural B transition |
 | Cycle-accurate PCM/iDVFS arbitration on B | Both layers can touch the B PLL/rail in one transition | Read-only trace of PCM status, iDVFS registers, BUCKB and SRAM-LDO |
 | Runtime HICA trajectory | State limits and rules are known; the historical sequence under load is not | Read-only load/TLP/state sampling |
-| cpufreq/OPP, idle, suspend, CPU cooling | No mainline policy exists | Separate measured provider and thermal acceptance gates |
+| cpufreq/OPP, idle, suspend, CPU cooling | Only the station's own modules exist (section 6); nothing upstream-ready | Separate measured provider and thermal acceptance gates |
 | General hotplug, coherency stress, longer A72 load | Only bounded experiments exist | New experiment admission; do not repeat identical artifacts |
 
 ## 8. Implementation constraints

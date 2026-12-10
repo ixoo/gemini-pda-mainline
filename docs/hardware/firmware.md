@@ -33,7 +33,7 @@ The sanitized per-file manifest is in the
 | Function | Files | Runtime evidence | Boundary |
 | --- | --- | --- | --- |
 | Touchscreen | `novatek_ts_fw.bin` | NVT driver requested it and reported a matching checksum; seven private extractions are byte-identical at 118,784 bytes (SHA-256 `4cab8b83dfabe89864521539fb4da9ee0fbea1737b03d5f0d3e159cd076f4f1c`) | Required by the vendor NVT path; redistribution/license unknown; keep out of Git and keep mainline firmware update disabled by default. See the [copy audit](../../experiments/2026-07-12-input-backlight-recovery/results/nvt-firmware-copy-audit-20260714.txt) |
-| MT6797 SPM | Nine `pcm_*.bin` files | Vendor kernel reported all nine SPM program versions | Power-management microcode; license unknown |
+| MT6797 SPM | Nine `pcm_*.bin` files | Vendor kernel reported all nine SPM program versions; the mainline station runs two of them ([below](#files-the-spm-sleep-module-loads)) | Power-management microcode; license unknown |
 | Connectivity | `WMT_SOC.cfg`, two `ROMv3_patch_*.bin` files | `wmt_launcher` is running; WMT status reports MT279 ROM E1, branch W1715MP, patch `20180307`, matching the ROMv3 header text | MT6797 CONSYS/WMT connectivity, BT, and GNSS/FLP patch/config; per-file load log and license remain unresolved |
 | Wi-Fi | `WIFI_RAM_CODE_6797` | Present; `mt-wifi` has observed platform ancestry. HIF-SDIO log messages do not establish an SDIO bus or exact image load | Retained MTKE structure validated; runtime load attribution and redistribution rights remain unresolved. See the [Wi-Fi contract](mt6797-wifi.md) |
 | FM | `fm_cust.cfg`, MT6631 coefficient and patch files | Vendor config is installed; kernel config and `/dev/fm` identify the MT6631 FM path | Coefficient/patch load and physical FM population remain unverified; license unknown |
@@ -158,6 +158,25 @@ Given a third argument, the record itself (on the station, stage 1's RAM copy at
 `/lib/firmware/mediatek/mt6797/WIFI.storage`), `gemian-firmware` also copies the device's Wi-Fi record into the card root as a regular
 `WIFI.storage`, mode 0600, so the card root never mounts `nvdata`. The record is checked by size
 (514 bytes) and against its source; it is never printed.
+
+### Files the SPM sleep module loads
+
+The project's `mt6797-spm-sleep` module requests two of the vendor's SPM
+programs through the kernel firmware loader, from `mediatek/mt6797/`, each
+checked against its SHA-256. A wrong or missing `pcm_suspend.bin` is refused;
+without a matching `pcm_sodi.bin` the module loads with SODI off
+([cpuidle record](../../experiments/2026-11-07-mt6797-cpuidle/README.md), [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md); program format in
+[MT6797 SPM sleep](mt6797-spm-sleep.md#3-the-spm-program-files)):
+
+| File | From (Gemian) | Bytes | SHA-256 | Use |
+| --- | --- | --- | --- | --- |
+| `pcm_suspend.bin` | `/vendor/firmware/pcm_suspend.bin` | 7,378 | `d6e8a0b8851e78e95891c995605ffbf210eade56583b14cf6b4a67e7d770f4e0` | `mem` suspend |
+| `pcm_sodi.bin` | `/vendor/firmware/pcm_sodi.bin` | 6,423 | `dda8cca1e110d57137afb8ef4957da758c19d38db45ea2bb30bc7133cc122ae4` | SODI periods and CPU0's idle state |
+
+Neither `firmware-get` nor `gemian-firmware` copies them. The cpuidle record
+places them at `/lib/firmware/mediatek/mt6797/` on the RAM root and at
+`/usr/lib/firmware/mediatek/mt6797/` on the card root, staged for its tests.
+How they reach card-32's root for daily use is not documented here.
 
 The connectivity loader first received normal `request_firmware` failures and
 then Android `ueventd` supplied files from `/system/vendor/firmware`. The NVT

@@ -67,6 +67,11 @@ DTB from one partition and a kernel from another, and a release between the
 header and body reads mixes two images (source, inferred). The project's
 procedure holds the key through the logo, which avoids this.
 
+The rule also holds after a TOPRGU watchdog reset: with the side key held by a
+clip, the reset came back on `boot2`, and the SPM's latch registers survived
+into it (observed, D5x in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). Without the key held, watchdog resets
+came back on `boot` (Gemian) (observed, D5t and D5v in the same record).
+
 ## Boot modes
 
 `atag,boot` carries the mode as its third 32-bit word, and

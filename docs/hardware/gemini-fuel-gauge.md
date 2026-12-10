@@ -2,8 +2,8 @@
 
 Scope: how the named MT6797X Gemini counts charge, where the state-of-charge
 model actually runs, and which calibration reaches the hardware. This is a
-source, datasheet, boot-chain and vendor-userspace study. The one runtime result is the
-local gauge in [section 7](#7-mainline-position), on the station.
+source, datasheet, boot-chain and vendor-userspace study. The runtime results are the
+local gauge's in [section 7](#7-mainline-position), on the station and card-32.
 
 Related: [Gemini charging](gemini-charging.md),
 [MT6351 PMIC auxiliary ADC](mt6351-pmic-adc.md), and the evidence records
@@ -151,8 +151,27 @@ Upstream Linux 7.1.3 has no MT6351 gauge driver; `drivers/power/supply`
 contains MT6360/MT6370 chargers only.
 
 The project's local `mt6351-fuel-gauge` (0367-0373) registers a `battery` supply on the
-station and [read correctly on station 13b](../../experiments/2026-10-31-gemini-fuel-gauge/README.md),
-with capacity uncalibrated. The kernel charge guard stops on that capacity.
+station and [read correctly on station 13b](../../experiments/2026-10-31-gemini-fuel-gauge/README.md).
+The kernel charge guard stops on its capacity. Since then
+([fuel-gauge record](../../experiments/2026-11-11-mt6351-fuel-gauge/README.md)):
+
+- **Start-up OCV.** 0796 seeds the first reading from the PMIC's start-up voltage sample
+  (`AUXADC_ADC21`) at probe; observed on image 131 with no swing after it. The sample is a
+  rested voltage only after a long enough power-off with the cable out: a cable-in power-on
+  read 1 % right after a cut-off and 35 % while charging, and a cable-out boot 2 minutes after
+  a load read 18 % against about 50 % (observed, image 138). 0853 skips the sample when the
+  PMIC reports a charger at probe (built; not shown on a device).
+- **Resistance.** About 0.40 Ω under sustained load, not the DT's 165 mΩ (observed during a
+  calibration discharge, and 0.33-0.40 Ω under an all-core load). It is the learned value's
+  seed; 0823 lets the start-up OCV count as a rested reading for learning it (built; not shown
+  on a device).
+- **Capacity.** The owner's calibration cycle estimated about 3.85 Ah (3849 mAh, about 90 % of
+  the design), and that value was written as the learned capacity on 2026-11-17. Learning
+  continues from it. gemini-base keeps the learned values across boots.
+- **Counted charge across a short power-off.** 0858 lets userspace write the counted charge
+  back; gemini-base saves it at a clean shutdown and restores it once within about 30 minutes,
+  refused with a charger present or after a charge while off. Observed on image 139: restored
+  after 99 s off, consistent with the level before.
 
 Under mainline, `FG_CURRENT_OUT` has disagreed with the counter by about a third,
 and on one boot both read near zero with `FG_OFFSET` 0. LK and the vendor kernel

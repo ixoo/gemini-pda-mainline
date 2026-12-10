@@ -70,7 +70,10 @@ live table query establish that the map was loaded while the expected input
 device was active. Physical F1–F10 and Page Up/Page Down behavior remains
 unconfirmed, not failed: those presses had no visible discriminator during the
 accepted session. The four vendor-unknown contacts, full modifier combinations,
-rollover, ghosting, autorepeat, LEDs, and wake behavior also remain open.
+rollover, ghosting, autorepeat and LEDs also remain open. One wake is shown: a key
+press ended an SPM SODI period with CPU0 powered down, through the expander's
+EINT cloned in SYS_CIRQ, and reached the keyboard driver after resume (one press,
+D6g in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). Waking from `mem` suspend by key is not recorded here.
 
 Media, brightness, phone, airplane-mode, launcher, voice-assistant, and Sym
 actions are userspace policy. They must not be guessed into the kernel matrix
@@ -152,8 +155,10 @@ Two limits matter:
   same way its charger node differs from the public one.
 - Upstream `pinctrl-aw9523` does implement a threaded per-pin IRQ chip
   (both-edge, shared parent INT), and `matrix-keypad` requests one IRQ per row
-  plus `enable_irq_wake`. The accepted Gemini path uses polling instead, so
-  neither the row-IRQ path nor its wake capability has been exercised.
+  plus `enable_irq_wake`. The first accepted Gemini path used polling; the
+  station has since moved to row interrupts through EINT10
+  ([EINT10 record](../../experiments/2026-10-31-keyboard-eint10/README.md)), and a key
+  has woken CPU0 from an SPM SODI period (D6g in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)).
 
 ## Timing, IRQ, and polling boundary
 
