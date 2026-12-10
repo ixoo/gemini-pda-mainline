@@ -302,7 +302,7 @@ def run_fixtures(root: Path) -> None:
         for script in ("test-manifest-series-invariant", "test-source-tree-integrity",
                        "test-validate-kernel-artifact-provenance", "test-check-repository",
                        "boot2-device-guard-test.py", "test-build-kernel-backend",
-                       "test-buildbox-preflight",
+                       "test-buildbox-preflight", "test-dev-vm-re-shell.sh",
                        "test-kernel-package-publication",
                        "test-kernel-source-contract.py", "test-kernel-source-archive.py",
                        "test-kernel-source-builder.py"):
