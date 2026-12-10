@@ -11336,3 +11336,28 @@ fixed as a fallback.
   rows above. The single no-SODI natural idle is one run. Owner decision
   (2026-12-09): `gemini-sodi` is masked on the station until the SODI to
   deep-suspend handoff is fixed.
+- **Where the hang stops** (boot `40530f56`, image 144, 2026-12-09,
+  owner-approved, cable out, natural idle, SODI enabled, 15 s battery
+  period). For this boot the TOPRGU watchdog was released from Linux by a
+  magic close and a temporary `systemd-sleep` hook armed it for 31 s
+  before each suspend and disarmed it after, with `console_suspend` off and
+  console log level 8, so a hang ends in a warm reset that keeps the
+  ramoops console record. A self-test first confirmed that a watchdog reset
+  keeps the record (read back through Gemian). Round 1: SODI entered 2,081
+  times, then the idle suspend returned on its timer. Round 2: the idle
+  suspend hung and the watchdog reset the station. The record ends at
+  `Disabling non-boot CPUs ...` with CPUs 1-7 already offline from
+  `cpus-dark`; every device had suspended and the driver had logged its 15 s
+  battery period. In a returning suspend nothing is printed between that
+  line and `Enabling non-boot CPUs ...`. Analysis: the hang lies between
+  the CPU step and the resume, that is in `syscore_suspend`, the program
+  run in `spm_enter` or `syscore_resume`; the most likely reading is that
+  the deep program did not return after SODI residency, since the suspend
+  scenario, unlike a SODI period, has no CPU0 timer backstop. Not yet
+  shown which. The hook was removed and `gemini-sodi` masked again
+  afterwards.
+- **A timer wake stays awake** (same boot): after round 1's timer wake the
+  session lit the screen and its idle behaviours did not fire again, so
+  the station stayed awake with the screen on until a key press. With 0878
+  a battery-period wake on its own therefore does not lead back to a
+  suspend.
