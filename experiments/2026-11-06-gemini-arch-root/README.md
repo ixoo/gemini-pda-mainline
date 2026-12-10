@@ -2937,8 +2937,13 @@ held back from `-Su` and installed from the build afterwards.
   the card with a matching checksum, then deleted; `-Su` finished the last 16 packages;
   `qt6-webengine` was reinstalled with `--overwrite` and without the space check, which counted
   the whole package as new. Afterwards `pacman -Dk` and `pacman -Qk` (as root) report no
-  errors or missing files, and no unit failed. The root has about 100 MB free: the
-  partition needs growing before the next upgrade.
+  errors or missing files, and no unit failed.
+- **The root is now 32 GiB** (owner: "we can extend it as needed"). After the restart (boot
+  `5c29d61f`), with the card's first MiB and old backup table saved, `sfdisk` grew partition 1
+  in place to 67,108,864 sectors (start 2048, PARTUUID and label unchanged), which also moved
+  the backup GPT to the end of the card; `partx -u` and an online `resize2fs` followed.
+  `sfdisk --verify` is clean, and `/` shows 32 GiB with 27 GiB free. The rest of the 1.5 TB card
+  stays unallocated. A new card image is still 4 GiB; `build-card.sh` is unchanged.
 - **Umbriel is now in Arch Linux ARM's `aur` repository (1.0.0-1).** `-Su` installed it, with
   `xdg-desktop-portal-umbriel`; the rebuilt project Umbriel then replaced it, and the
   orphaned portal, `xdg-desktop-portal` and fuse3 were removed. `pacman -Qu` lists Umbriel
@@ -2946,5 +2951,13 @@ held back from `-Su` and installed from the build afterwards.
 - `bluez` brought a new `main.conf` with comments only; it is merged with the project's
   `AutoEnable=false`.
 
-Not tested yet: a restart onto the upgraded root, Noctalia 5.7.0 running, and a timer wake
-going back to sleep.
+After the restart, Noctalia 5.7.0 runs and no unit failed.
+
+**The timer wake goes back to sleep** (boot `5c29d61f`, 2026-12-09/10, battery, SODI masked,
+`timer_sec` 60 and `reserve_pct` 99 for the test, no input after boot). The first idle suspend
+ended by the battery-period timer ("battery wake after 60 s", `returned=1 r12=0x1`), and the
+display and CPUs 1-7 came back at 23:58:16 EST. With no input, Noctalia then ran `cpus-dark`
+and `screen-off` 120 s later (00:00:16) and its own idle suspend 600 s after the wake
+(00:08:16, "suspend requested from client … systemctl"), which the timer ended again at
+00:09:23. On 5.4.1 without the patch the station stayed awake with the screen on after every
+such wake. Parameters back to 600/5 afterwards.
