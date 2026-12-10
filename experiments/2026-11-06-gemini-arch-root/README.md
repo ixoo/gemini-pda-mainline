@@ -2944,7 +2944,7 @@ held back from `-Su` and installed from the build afterwards.
   the backup GPT to the end of the card; `partx -u` and an online `resize2fs` followed.
   `sfdisk --verify` is clean, and `/` shows 32 GiB with 27 GiB free. The rest of the 1.5 TB card
   stays unallocated. A new card image is still 4 GiB; `build-card.sh` is unchanged.
-- **Umbriel is now in Arch Linux ARM's `aur` repository (1.0.0-1).** `-Su` installed it, with
+- **Umbriel is now in Arch Linux ARM's `extra` repository (1.0.0-1).** `-Su` installed it, with
   `xdg-desktop-portal-umbriel`; the rebuilt project Umbriel then replaced it, and the
   orphaned portal, `xdg-desktop-portal` and fuse3 were removed. `pacman -Qu` lists Umbriel
   1.0.0, so the next upgrade replaces the project's build unless it is held or moved to 1.0.0.
@@ -2961,3 +2961,27 @@ and `screen-off` 120 s later (00:00:16) and its own idle suspend 600 s after the
 (00:08:16, "suspend requested from client … systemctl"), which the timer ended again at
 00:09:23. On 5.4.1 without the patch the station stayed awake with the screen on after every
 such wake. Parameters back to 600/5 afterwards.
+
+#### Umbriel 1.0.0 with the gemini patches (umbriel 1.0.0-1.1, built, not installed, 2026-12-10)
+
+Arch Linux ARM's `extra` now ships Umbriel 1.0.0-1, which a later upgrade would put over the
+project's pinned `94ab596` build. The recipe moves to the 1.0.0 release tag
+(`d10ef321…`), as 1.0.0-1.1, still without `xdg-desktop-portal-umbriel`, and with Arch's
+1.0.0 dependency list otherwise. The six patches are carried over:
+
+- `gemini-keyboard.patch`: 1.0.0 compiles keymaps once in `Keyboards::compileKeymap()` (with
+  a cache keyed by the layout names), so the `UMBRIEL_XKB_KEYMAP_FILE` hook moved there, and
+  its error uses 1.0.0's logger. The Mod5 keybind hunk applies unchanged.
+- `gemini-cheatsheet.patch` and `gemini-output-name.patch` apply with offsets.
+- `gemini-color-representation.patch`: the allowed security-context globals grew to 34
+  upstream, so the count is now 35.
+- `gemini-background-frame.patch`: 1.0.0's listener lists also carry `m_xSetIcon`, and the
+  configure listener joined both. The tick is still armed unconditionally upstream.
+- `gemini-fullscreen-overhang.patch`: the two new members follow 1.0.0's layout fields.
+  Upstream's comment still says a fullscreen column bleeds over the exclusive zone.
+
+Built in the upgraded chroot (`10e5fd92…`). Umbriel 1.0.0 validates gemini-base's
+`umbriel.toml`, and still has the `cheatsheet-open`, `dpms-off` and `dpms-on` actions that
+gemini-base uses. Not run on the station: the keyboard groups and Fn layer, the cheatsheet,
+video colour, the idle frame tick and a fullscreen column beside the panel need a session
+with the owner.

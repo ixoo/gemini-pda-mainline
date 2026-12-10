@@ -34,10 +34,10 @@ index d932bdb..be829ed 100644
      // screen is the panel, not the text inside it.
      const int maxBodyWidth = haveOutput ? outputBox.width - 2 * kPad : std::numeric_limits<int>::max();
 diff --git a/src/scene/cheatsheet_rows.cpp b/src/scene/cheatsheet_rows.cpp
-index 2feda79..a87b256 100644
+index 765e7ee..64738d8 100644
 --- a/src/scene/cheatsheet_rows.cpp
 +++ b/src/scene/cheatsheet_rows.cpp
-@@ -762,7 +762,7 @@ namespace umbriel {
+@@ -816,7 +816,7 @@ namespace umbriel {
        }
  
        for (auto& [rk, indices] : groups) {
@@ -46,7 +46,7 @@ index 2feda79..a87b256 100644
          std::vector<size_t> digitIndices;
          std::vector<size_t> kpIndices;
          for (size_t idx : indices) {
-@@ -775,9 +775,17 @@ namespace umbriel {
+@@ -829,9 +829,17 @@ namespace umbriel {
              kpIndices.push_back(idx);
            }
          }
@@ -65,7 +65,7 @@ index 2feda79..a87b256 100644
  
          // Build the modifier prefix for the collapsed row.
          std::string modPrefix;
-@@ -822,10 +830,8 @@ namespace umbriel {
+@@ -876,10 +884,8 @@ namespace umbriel {
          }
  
          // Replace the first digit index row with the collapsed version.

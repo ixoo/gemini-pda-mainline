@@ -25,9 +25,10 @@ Seen on a Gemini PDA (owner, 2026-11-14): qutebrowser fullscreen, focus moved to
 about 50 px of the browser at the output's right edge, in the composited frame.
 
 diff --git a/src/layout/layout.h b/src/layout/layout.h
+index 890343d..096ba33 100644
 --- a/src/layout/layout.h
 +++ b/src/layout/layout.h
-@@ -261,6 +261,14 @@
+@@ -284,6 +284,14 @@ namespace umbriel {
      virtual ~Layout() = default;
      void setConfig(const ResolvedLayoutConfig* config) { m_config = config; }
      const ResolvedLayoutConfig* layoutConfig() const { return m_config; }
@@ -42,19 +43,20 @@ diff --git a/src/layout/layout.h b/src/layout/layout.h
  
      void setConstraints(LayoutConstraintsFn constraints) { m_constraints = constraints; }
      LayoutConstraints constraintsFor(const View* view) const {
-@@ -389,6 +397,8 @@
+@@ -440,6 +448,8 @@ namespace umbriel {
  
      const ResolvedLayoutConfig* m_config = nullptr;
      LayoutConstraintsFn m_constraints = nullptr;
 +    int m_outputOverhangBefore = 0;
 +    int m_outputOverhangAfter = 0;
+     const View* m_maximized = nullptr;
+     LayoutTarget m_maximizedArea;
    };
- 
-   // Single source of truth for the pointer-to-edge proposal shared by every layout and by floating resize:
 diff --git a/src/layout/scrolling.cpp b/src/layout/scrolling.cpp
+index 490d8a6..cad6c59 100644
 --- a/src/layout/scrolling.cpp
 +++ b/src/layout/scrolling.cpp
-@@ -211,12 +211,23 @@
+@@ -265,12 +265,23 @@ namespace umbriel {
        return false;
      }
  
@@ -80,7 +82,7 @@ diff --git a/src/layout/scrolling.cpp b/src/layout/scrolling.cpp
      struct ColumnBleed {
        int before = 0;
        int after = 0;
-@@ -228,8 +239,13 @@
+@@ -282,8 +293,13 @@ namespace umbriel {
        }
        const LayoutStruts& struts = layout.layoutConfig()->struts;
        const bool vertical = layout.layoutConfig()->scrolling.direction == ScrollingDirection::Vertical;
@@ -97,9 +99,10 @@ diff --git a/src/layout/scrolling.cpp b/src/layout/scrolling.cpp
  
    } // namespace
 diff --git a/src/workspace/workspace.cpp b/src/workspace/workspace.cpp
+index a5e02f2..b101b1b 100644
 --- a/src/workspace/workspace.cpp
 +++ b/src/workspace/workspace.cpp
-@@ -683,6 +683,7 @@
+@@ -829,6 +829,7 @@ namespace umbriel {
      std::unique_ptr<Layout> preview = createLayout(m_layout->mode());
      preview->setConfig(&m_layoutConfig);
      preview->setConstraints(&viewLayoutConstraints);
@@ -107,8 +110,8 @@ diff --git a/src/workspace/workspace.cpp b/src/workspace/workspace.cpp
      if (capture.snapshot == nullptr || !preview->restoreState(*capture.snapshot, capture.members)) {
        kLog.error("failed to restore layout preview");
        return nullptr;
-@@ -1016,6 +1017,16 @@
-       return;
+@@ -1475,6 +1476,16 @@ namespace umbriel {
+       wlr_scene_tree_set_clip(m_tree, &clip);
      }
  
 +    {
