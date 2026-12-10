@@ -217,6 +217,18 @@ Structure is.
   patches touch only files the series itself created. No maintainer could review this.
 - **Authorship, at the audit.** 508 of 712 have a placeholder `From:`, and few have a true
   `Signed-off-by`. Only the owner can certify; none may be invented.
+- **Authorship, 2026-12-10.** 884 of the 1,460 patch files have a placeholder `From:`, under
+  several synthetic names. 37 carry a synthetic `Signed-off-by` (v7.1.3 0021-0036, 0057,
+  0066-0070, 0096-0104, 0106-0110, 0113), 29 of them in the station series. `check-repository`
+  grandfathers them as known debt, and the [kernel workflow](KERNEL_WORKFLOW.md) keeps
+  historical patch bytes, so none is rewritten in place. None of them is submission-ready;
+  phase B regenerates the series with true authors.
+- **Unlabelled diagnostics, 2026-12-10.** These station-series patches are experiment-only
+  diagnostics, not for upstream, though their messages don't say so: v7.1.3 0091, 0320,
+  0321, 0328, 0329, 0351, 0352, 0354, 0363-0366, 0368-0370, 0375-0378, 0380, 0415, 0416,
+  0418, 0438, 0439, 0449, 0452, 0454, 0479, 0492, 0494, 0504; proposals 0433, 0440, 0462,
+  0486, 0491, 0533, 0559, 0560, 0562-0564, 0583, 0590, 0668, 0721, 0806, 0828, 0831, 0833,
+  0835, 0837, 0848, 0855, 0863, 0865. Phase B drops or isolates them.
 - **Generic code.** Diagnostics in `lib/kobject_uevent.c`, `kernel/ksysfs.c`,
   `kernel/cpu.c` and `i2c-mt65xx.c`; thermal maps TOPRGU registers directly.
 - **Wi-Fi.** 14k lines; `mt6797_mac_join_work` is 1036 lines; polled receive. Expect

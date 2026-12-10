@@ -987,6 +987,27 @@ perf kernel. The parent RAM root stays gzip.
 - The PMU node probed (`armv8_pmuv3`, 7 counters). Software, tracepoint, kprobe and uprobe
   events are present.
 
+## BTF and the function tracers: size only (2026-11-09)
+
+At the owner's request, the profile `mt6797-a53-station-dvfs-btf` measured what BTF and
+the function tracers add to the station's boot image now that the RAM root is
+xz-compressed. It was built, never booted, and retired from the manifest on 2026-12-10;
+its fragment is kept at commit
+[`3fe328e0a`](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/configs/gemini-a53-station-btf.fragment).
+It set full DWARF debug info (BTF cannot use arm64 defconfig's reduced info),
+`DEBUG_INFO_BTF`, `DEBUG_INFO_BTF_MODULES`, `FUNCTION_TRACER`, `DYNAMIC_FTRACE` and
+`IKHEADERS=m`.
+
+Result (`ce66951a` against D3's `5ed802b4`, both composed from the same parent RAM root
+and tools, modules stripped of DWARF with BTF kept):
+
+- Image.gz grew from 8,625,642 to 10,724,764 bytes (+2.10 MB). The kernel's `.BTF`
+  section is 5.51 MB before compression, the mcount table 0.35 MB, text +0.5 MB.
+- The xz RAM root grew from 4,068,808 to 4,346,488 bytes (+0.28 MB): the modules' BTF.
+- boot.img grew from 12,744,704 to 15,122,432 bytes (+2.38 MB), 1.58 MiB under boot2's
+  16 MiB. It fits only with the modules stripped: unstripped they are 265 MB instead of
+  29 MB, so a booted profile would also need `INSTALL_MOD_STRIP`.
+
 ## nvdata is mounted only to copy the Wi-Fi record (2026-11-07)
 
 Owner decision, after `nvdata`'s superblock changed with no read-write mount found

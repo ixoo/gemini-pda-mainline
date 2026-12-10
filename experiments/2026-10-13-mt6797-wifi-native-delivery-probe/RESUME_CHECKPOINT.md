@@ -1082,8 +1082,8 @@ actuation existed) and passes on those terms; no owner times are owed.
 
 # Historical: boot I (backpressure) reverted by the rule; the retransmissions TCP counts are not the driver's drops nor the air; boot J reads the device's TCP counters for loss against spurious retransmission
 
-[Boot I](HIF_TRANSPORT_ANALYSIS.md#boot-i-result-2026-10-25-1733-utc-backpressure-held-and-transmit-fell-the-losses-tcp-counts-are-not-the-drivers-drops-0282-reverts)
-and [§20](HIF_TRANSPORT_ANALYSIS.md#20-boot-j-predeclared-2026-10-25-loss-or-spurious-retransmission-read-from-the-devices-tcp):
+[Boot I](HIF_TRANSPORT_ANALYSIS.md#boot-i-result-2026-10-25-1733-utc-the-mechanism-works-the-queue-discipline-does-not)
+and [§20](HIF_TRANSPORT_ANALYSIS.md#20-boot-j-predeclared-2026-10-25-backpressure-with-the-queue-decoupled-from-the-depth):
 2,223 stops and wakes with zero frames freed unsent, and transmit fell to
 a third with 549 retransmissions and a receive chunk at the device's
 bound; 0282 reverts (the lifecycle fragment is back to boot H's tree,
@@ -1175,7 +1175,7 @@ the owner's actual power times are still owed.
 
 # Historical: the AP-loss gate ran (loss by keep-alive, not beacons; rejoin passed); the protocol moves to 4 MiB or 3 s chunks; boot F (depth 8) is next
 
-[Gate result](LIFECYCLE_RESULT.md#ap-loss-gate-result-2026-10-25-1548-utc--three-lifetimes-the-loss-reported-by-the-firmwares-keep-alive-judgement-not-by-beacons):
+[Gate result](LIFECYCLE_RESULT.md#ap-loss-gate-result-2026-10-25-1548-utc--three-lifetimes-the-loss-was-the-access-points-own-inactivity-disassociation-reported-as-reason-4-and-the-station-rejoined-within-2-s-of-its-rearm):
 no loss report within 60 s of the cut (beacon-loss detection not armed
 on this tree), the eventual report reason 4 (the firmware's keep-alive
 judgement), the rejoin within 2 s against the restored access point, a
