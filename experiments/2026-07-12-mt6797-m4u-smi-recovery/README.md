@@ -390,7 +390,19 @@ Analysis: the M4U at boot works [O]: the display binds behind it at first probe,
 and scanout needs no reload. The handover faults are the remaining blemish; the
 upstream way to avoid them is an identity mapping of the splash region for the
 display ports (a reserved-memory node with `iommu-addresses`), not yet tried.
-Not shown: suspend and resume with the M4U.
+
+**Suspend and resume (same boot, 2026-12-10, cable out, battery 100%).** A
+40 s RTC alarm was armed and `systemctl suspend` run. The SPM sleep lasted about
+310 s (BOOTTIME minus MONOTONIC) and ended at the owner's key press (`returned=1`,
+`r12=0x40`): the RTC alarm did not wake it [O]; why was not traced. The M4U, the
+display blocks and mediatek-drm suspended and resumed with no error, the panel
+answered, the M4U interrupt count stayed at 7, the kernel stayed untainted, and
+right after the resume `mpv --fs` scanned out directly (H.264, 5 dropped,
+compositor GPU 0.62 s) [O].
+
+Conclusion: `confirmed` for the display behind the M4U from boot, through a
+suspend and resume, on this unit (image 148, gemini-base 78). Open: the seven
+handover faults, and the RTC alarm as a wake source under SPM sleep.
 
 ## Conclusion
 
