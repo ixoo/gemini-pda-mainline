@@ -262,3 +262,142 @@ Details are in each experiment's record.
   certify them.
 - **Camera:** the format codes are local, CAMSV0 bypasses the M4U through a larb2 bit with
   stray writes not ruled out, and the SMI clock is critical until an SMI driver owns it.
+
+## Second release: profile draft (prepared 2026-12-11)
+
+> [!NOTE]
+> **Draft, awaiting owner decisions.** Nothing here is built, booted or selected by the
+> manifest. [Roadmap step 1](ROADMAP.md#1-after-v1) owns the order; this section only
+> prepares the kernel profile. The draft series is
+> [`series-release2-draft`](../patches/series-release2-draft).
+
+### Where the release profile stands
+
+- **Series: no difference.** `mt6797-a53-release` and `mt6797-a53-station-dvfs` both select
+  [`series-a53-station`](../patches/series-a53-station): 1040 patches, all `v7.3.8/`, up to the
+  splash patches 1038-1040. So the release profile already builds 7.3.8, though no release
+  package has been built or booted since the [rebase](../experiments/2026-12-10-linux-7.3.8-rebase/README.md).
+- **Series by area,** a rough grouping of patch subjects by keyword: A72 bring-up, observers
+  and pstore ledgers 276; SoC foundation, clocks, pinctrl, board trees and the rest 225;
+  Wi-Fi, CONSYS, Bluetooth, GNSS and FM 114; cpufreq, DVFS, regulators and thermal 89;
+  charger, battery, PMIC and RTC 77; SPM sleep, SODI and suspend 71; display, GPU and M4U 61;
+  input, sensors and LEDs 32; camera 24; USB 22; audio 19; storage 17; video decode 13.
+- **Fragments.** Both share 28: the handoff-to-station chain through `gemini-a53-station`,
+  then `station-a72`, `-gpu`, `-display`, `-bluetooth` and `-camera`. The station adds seven:
+  `station-vdec`, `-fm`, `-usb`, `-cpufreq`, `-perf`, `-dvfs` and `-spm-sleep`. The release
+  adds [`gemini-a53-release`](../configs/gemini-a53-release.fragment) last.
+- **Command line.** The release's forced line drops the station's `initcall_debug`,
+  `earlycon` and `console=tty1`. The Arch root needs `console=tty1` last for systemd's
+  console ([R1](../experiments/2026-11-06-gemini-arch-root/README.md)).
+
+### Station features: daily or diagnostic
+
+| Station item | Kind | Status ([matrix](HARDWARE_SUPPORT.md)) | Draft |
+| --- | --- | --- | --- |
+| `station-cpufreq`, `station-dvfs` | Daily | A53 scaling with voltage and CCI, at boot since V11 ([DVFS](../experiments/2026-11-08-mt6797-a53-dvfs/README.md)) | Take; default governor back to schedutil |
+| `station-spm-sleep` | Daily | Deep suspend about 54-60 mA, SODI masked ([record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)); needs the owner's own `pcm_suspend.bin`, which no tool copies ([firmware](hardware/firmware.md#files-the-spm-sleep-module-loads)) | Take; SODI stays off |
+| `station-vdec`: clock and `VIDEO_MT6797_VDEC` | Daily | HEVC, H.264, VP9 bit-exact on synthetic clips ([record](../experiments/2026-11-09-mt6797-video-codec/README.md)) | Take |
+| `station-vdec`: `VDEC_PROBE`, `VDEC_REPLAY` | Diagnostic | Register probe; replay needs a privately built blob | Leave out |
+| `station-usb` | Candidate | Right-port host by hand, PIO only; left-port host untested ([USB-C](../experiments/2026-11-05-gemini-usb-c/README.md)) | Take, by hand |
+| `station-usb`: `PHY_MTK_USB11_DUMP` | Diagnostic | One-shot register dump | Leave out |
+| `station-fm` | Candidate | Tunes, RDS, mono audio, by hand ([FM](../experiments/2026-11-05-gemini-fm-radio/README.md)) | Take, by hand |
+| `station-perf` | Tooling | perf, kprobes, uprobes, tracepoints for the owner's analysis | Leave out |
+| `station-a72` | Experimental | Module by hand; off at boot pending the all-cores retest | Keep as v1 has it |
+| 1037-1040: display behind the M4U, splash mapped | Daily, new | Clean handover on one boot, image 151 ([M4U record](../experiments/2026-07-12-mt6797-m4u-smi-recovery/README.md)); deep suspend with it not yet shown to return | Keep; board tree is an owner decision |
+| `PM_DEBUG`, `PM_ADVANCED_DEBUG`, `PM_SLEEP_DEBUG`, `FAULT_INJECTION`, `FAIL_MMC_REQUEST` in `gemini-a53-station` | Diagnostic | Test hooks for suspend and microSD runs | Leave out, or keep `PM_DEBUG` for `pm_test` |
+| The 57 diagnostic patches under [Code quality](#code-quality) | Diagnostic | Mapped to 7.3.8 through [`origins.tsv`](../experiments/2026-12-10-linux-7.3.8-rebase/results/origins.tsv), below | Keep for now |
+
+The 57, as `v7.3.8/` numbers: A72 observers, ledgers and traces 0092, 0309, 0310, 0317,
+0318, 0340, 0341, 0343, 0352-0355, 0357-0359, 0364-0367, 0369, 0404, 0405, 0407, 0427,
+0428, 0438, 0441, 0443, 0468, 0481, 0483, 0493; Wi-Fi logs 0609, 0616, 0636, 0882; thermal
+debugfs 0664; Panfrost rate logs 0669, 0837; STP resend log 0710; camera `DIAGNOSTIC`
+paths 0734, 0735, 0737-0739; FM 0759, 0765; fuel gauge OCV log 0913; SPM sleep observers
+and logs 0987, 0999, 1001, 1003, 1005, 1007, 1018, 1025, 1030. For 51 of them a later kept
+patch edits the same file, so dropping them by selection would likely stop the series
+applying. The other six (0309, 0341, 0354, 0364, 0367, 0765) drop cleanly, but five are
+bindings or an observer that no release option builds, and 0765 is FM's on-request
+`VIDIOC_LOG_STATUS`. So none is dropped here; removing them is phase B's regeneration,
+and the log noise they add stays a known release limit.
+
+### Draft series and profile
+
+[`series-release2-draft`](../patches/series-release2-draft) is a frozen copy of
+`series-a53-station` at 1040, so new station experiments reach the release only by review.
+A throwaway check confirmed it is a duplicate-free, canonical-order subsequence of
+[`patches/series`](../patches/series) with every file present (1040 of 1050).
+
+Area by area: the SoC foundation, PMIC, charger guard, thermal, storage, input, audio,
+display, GPU, Wi-Fi, Bluetooth, camera, video decode, FM, USB and A72 patches stay, because
+v1 or the daily station runs them; the SPM sleep and SODI patches stay, because deep suspend
+needs the module and SODI is off until a userspace unit turns it on; 1038-1040 stay, because
+without the M4U board tree 1038 and 1039 change nothing.
+
+Proposed manifest entry, not added to [`kernel/manifest.json`](../kernel/manifest.json):
+
+```json
+"mt6797-a53-release2": {
+  "base": "defconfig",
+  "patch_series": "patches/series-release2-draft",
+  "fragments": [
+    "configs/gemini-handoff.fragment",
+    "configs/gemini-usbdiag.fragment",
+    "configs/gemini-clk-ignore-unused.fragment",
+    "configs/gemini-observability.fragment",
+    "configs/gemini-fbcon-rotation.fragment",
+    "configs/gemini-keyboard.fragment",
+    "configs/gemini-keyboard-wrrd.fragment",
+    "configs/gemini-keyboard-manual-reboot.fragment",
+    "configs/gemini-smp8.fragment",
+    "configs/gemini-emmc-development.fragment",
+    "configs/gemini-mt6797-pwrap-reset-serviceability.fragment",
+    "configs/gemini-a53-service-facilities.fragment",
+    "configs/gemini-a53-modern-conn-provider-compile.fragment",
+    "configs/gemini-a53-wifi-core-integration-compile.fragment",
+    "configs/gemini-a53-consys-owner-passive.fragment",
+    "configs/gemini-a53-wifi-firmware-probe.fragment",
+    "configs/gemini-a53-wifi-hif-probe.fragment",
+    "configs/gemini-a53-wifi-emi-set-probe.fragment",
+    "configs/gemini-a53-wifi-emi-copy-probe.fragment",
+    "configs/gemini-a53-wifi-wmt-start.fragment",
+    "configs/gemini-a53-wmt-default-query.fragment",
+    "configs/gemini-a53-station-wifi.fragment",
+    "configs/gemini-a53-station.fragment",
+    "configs/gemini-a53-station-a72.fragment",
+    "configs/gemini-a53-station-gpu.fragment",
+    "configs/gemini-a53-station-display.fragment",
+    "configs/gemini-a53-station-bluetooth.fragment",
+    "configs/gemini-a53-station-camera.fragment",
+    "configs/gemini-a53-station-vdec.fragment",
+    "configs/gemini-a53-station-fm.fragment",
+    "configs/gemini-a53-station-usb.fragment",
+    "configs/gemini-a53-station-cpufreq.fragment",
+    "configs/gemini-a53-station-dvfs.fragment",
+    "configs/gemini-a53-station-spm-sleep.fragment",
+    "configs/gemini-a53-release.fragment"
+  ]
+}
+```
+
+It is v1's list plus six station fragments, `station-perf` left out, with the release
+fragment still last. That fragment would need, once decided: `console=tty1` last on its
+command line, `CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y` over `station-dvfs`'s userspace default,
+`VDEC_PROBE`, `VDEC_REPLAY` and `PHY_MTK_USB11_DUMP` not set, the debug options above, and
+its own `LOCALVERSION`. Keep `gemini-emmc-development`: `flash-boot2` and the pacman hook
+write `boot2` through it. Before a build, check that no card-root unit needs `/dev/mem`,
+`/dev/i2c-N` or debugfs, which the release fragment removes.
+
+**Not done:** no build, resolved-config check, apply test or boot.
+
+### Owner decisions this leaves open
+
+1. Which of `station-vdec`, `-fm`, `-usb`, `-cpufreq`, `-dvfs` and `-spm-sleep` does the release take, and is `station-perf` really out?
+2. Freeze the release series at 1040, as drafted, or keep tracking `series-a53-station`?
+3. Which board tree: the M4U station (1037-1040, one clean boot, suspend with it not yet shown) or the DVFS station without the M4U?
+4. Ship the 51 woven diagnostics and their log noise, or wait for phase B?
+5. Drop the debug options (`PM_DEBUG` family, fault injection), or keep `pm_test` for testers?
+6. Keep the test-named USB identity and fixed addresses (gap 3), and add `console=tty1`?
+7. Should the kernel default to schedutil, or leave it to the root's init?
+8. How do testers get `pcm_suspend.bin`: extend `gemian-firmware` or `firmware-get`, or no deep suspend?
+9. A72: keep the module by hand and off at boot until the all-cores retest?
+10. The profile's name, and whether it replaces `mt6797-a53-release` or sits beside it.
+11. From the roadmap: the country protocol, and a second unit.
