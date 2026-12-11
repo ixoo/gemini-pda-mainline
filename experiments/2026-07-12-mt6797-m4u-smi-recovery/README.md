@@ -495,6 +495,16 @@ splash mapping: `negative` on this unit as built. 1039 is out of the station
 series, so station builds keep image 148's tree; 1038 stays, since it changes
 nothing without a device-tree region.
 
+**Register dump, checkpoint (incomplete, 2026-12-10).** [`display-regs.py`](scripts/display-regs.py)
+reads the display blocks, colour stages, DSI, mutex and MMSYS routing read-only
+from `/dev/mem`. It runs only while `mm_sel` is enabled and skips any block whose
+MMSYS gate is off. Baseline on image 148 (boot `c5534ac6`, 10 handover faults, no
+timeout, untainted): it ran cleanly, the gates read `cg0=00110004 cg1=ffffff00`, and
+OVL0's interrupt count rose during the dump (2,687 to 2,716) while RDMA0's stayed at
+0 [O]. So OVL0's interrupt is the frame interrupt on this pipeline, and image 150's
+zero OVL0 interrupts mean OVL0 never finished a frame [I, strong]. Not done: the
+image 150 dump at the stall and the comparison. The raw dumps stay private.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
