@@ -8,7 +8,9 @@ Durable hardware facts belong in [`docs/hardware/`](hardware/README.md).
 Last reviewed: **2026-11-04**, every row against its linked records; the A53, A72, keyboard, display, charger, suspend and Wi-Fi rows again on **2026-12-10**, with the persistent Arch root on microSD (card-32) as the station's daily system. The watchdog, DVFSP, I2C6, DA921x and PMIC wrapper rows have no newer record than their own, so they still describe their 2026 August and September candidates.
 
 Unless a row says otherwise, runtime evidence applies to the named development
-Gemini PDA unit and the local Linux 7.1.3 integration series. A successful
+Gemini PDA unit and the local Linux 7.1.3 integration series; the 7.3.8 rebase
+has booted, and what it has re-shown is in its
+[record](../experiments/2026-12-10-linux-7.3.8-rebase/README.md). A successful
 diagnostic profile is not automatically support in the manifest's default
 `full` profile or in released upstream Linux. No row has been shown on a second
 unit, so none is a general claim, and a build, or a limit that reads back as set,

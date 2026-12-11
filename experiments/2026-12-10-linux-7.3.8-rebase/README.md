@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-12-10-linux-7.3.8-rebase` |
-| Status | `running`: the series is rebased and reproduces exactly; the station-dvfs profile builds on Buildbox (package `c3f77bd3`); a boot is pending |
+| Status | `running`: image 146 (7.3.8, station-dvfs) boots the station to the card root with Wi-Fi, display, Bluetooth and USB SSH; system suspend with the cable in and the host awake is refused by mtu3, as on 7.1.3; a suspend with the cable out is not yet tested |
 | Subsystem | Kernel baseline, all station patches |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-12-10 |
@@ -98,6 +98,39 @@ unchanged.
   `Image.gz` `b1b1ac5dc01121fc112b236925c104ae5eb21cb1d5ae06da3f865bfc4f16d26a`,
   313 modules, 128 device trees; the fetched copy matches its checksums.
 
+- **Image 146** (boot2 `7e0fd4eb1de98810a18fcc19af7c782a8df68b086fe353f7fc9569eccbc75f22`):
+  image 145's composition with only the package changed to the one above.
+  Same RAM root contents, tools, `mt6797-gemini-pda-station-dvfs.dtb` and
+  module list; boot image 13,121,536 bytes.
+- **The parent RAM root.** The retained soak RAM root that `compose-station.py`
+  takes as its parent (`63947dc3…`) was deleted by mistake in a cleanup on
+  2026-12-10. It was rebuilt from image 145's RAM root: the station's
+  module directory and console node removed, the replaced session files
+  restored as empty placeholders, and the two keymap edits undone. Composing
+  image 145's package with the rebuilt parent reproduced image 145 byte for
+  byte (RAM root `2b90d909…`, boot2 `a3aa6824…`), so the rebuilt parent is
+  equivalent for composition. Its own hash differs from the original's.
+- **Write.** From the station on image 145 (boot `5c29d61f`, charger
+  connected, battery 100 %), `flash-boot2` verified the image, recorded
+  predecessor `a3aa6824…` (image 145), wrote, synced and read back
+  `7e0fd4eb…`. Powered off; the owner selected boot2.
+- **Boot `781f7f5c`** (2026-12-10, owner-approved): `uname -r`
+  `7.3.8-gemini-a53-station`, CPUs 0-7, `/run/station/status` reports the
+  data mount, the charge guard, cpufreq loaded and `arch=handover` onto the
+  card root, which is mounted read-write. systemd reports `running` with no
+  failed unit; USB SSH, Wi-Fi (associated, ping out), Bluetooth (`hci0`),
+  the DSI panel with backlight, Noctalia and PipeWire are up. The kernel
+  warnings seen also appear on 7.1.3 boots, including the display's
+  `swiotlb buffer is full` lines; new in 7.3.8 are the DRM core's
+  "blend mode not setup" notes for the six overlay planes and a deprecated
+  workqueue notice from `mac`.
+- **Suspend with the cable in** (one try, RTC alarm 60 s, deep): refused.
+  mtu3 dropped the pullup for the suspend, the IP did not report sleep
+  (`ip sleep failed`), `platform_pm_suspend` returned -16, and the system
+  resumed at once; USB SSH answered again. On 7.1.3 the same state
+  (connected, bus not suspended) also refused system suspend, earlier, in
+  `ssusb_gadget_suspend`.
+
 ## Analysis
 
 The export reproduces the rebased tree exactly, so the files in
@@ -111,4 +144,4 @@ a system suspend.
 
 ## Follow-up
 
-- Boot it on boot2 and check the USB gadget across a system suspend.
+- Suspend with the cable out, then check that USB SSH returns at the replug.
