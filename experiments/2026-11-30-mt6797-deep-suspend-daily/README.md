@@ -492,6 +492,28 @@ bytes. Image 151 stays the fallback. A root script (kept privately) runs the
 control and the rounds above with the stop conditions above, relying on Noctalia's
 own idle suspend after each timer wake, and restores every setting at its end.
 
+**Run (image 152, boot `84a420e0`, 2026-12-11, owner-approved, cable out).**
+Boot2 read back `d07db4e8…`; the new module exposed `sleep_cpu_pdn`; battery 94 %
+to 90 %; taint 0 throughout [O].
+
+- Control (screen on, SODI disabled): `cpu pdn 1 ret 0`, `returned=1`, PCM timer
+  `r12=0x1` after 15 s, CPU0 at 221 MHz [O].
+- Six natural-idle rounds, each after 3,029 to 3,114 new SODI entries (18,466 in
+  all): every idle suspend returned on the timer, `cpu pdn 1 ret 0`,
+  `backstop=0`, the same `fsm`, gate words and wake words as the control; CPU0
+  at 221 MHz in five and 338 MHz in one; kick to first WFI 6.5-10.1 us. No warning,
+  no refused suspend; Wi-Fi came back after every round [O].
+- Seven suspends in all, seven returned; every setting restored, SODI disabled
+  again, the watchdog hook removed; `gemini-sodi` stays masked [O].
+
+Analysis: under the earlier rate (4 hangs in 9 idle suspends after SODI) six
+returns in a row had about a 3 % chance, so the PSCI entry very probably removes
+the hang, as ranks 1 and 2 predicted [I, strong]. Not yet shown: the draw with
+this entry, an overnight soak, and behaviour at higher CPU0 rates. Next, per the
+branch above: make the PSCI entry the suspend's default in a follow-up, measure
+its draw in the A/B windows, soak it overnight, then propose unmasking
+`gemini-sodi`.
+
 **Writes it needs (owner approval list).**
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
