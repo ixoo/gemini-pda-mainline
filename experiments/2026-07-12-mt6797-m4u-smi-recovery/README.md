@@ -359,6 +359,16 @@ deferrals, IOMMU groups and warnings; then `umbriel outputs` with a fullscreen m
 - No picture: if the station's USB SSH answers, write image 147 back with
   `flash-boot2` and power off; otherwise recover through Gemian's reviewed guard.
 
+**First boot (`b781f66f`, image 148).** Boot2 read back `5f446f07…`, the kernel
+untainted. The display bound without the M4U as on image 147: the four blocks
+deferred from 13 s, `mtk_smi` and `mtk_iommu` were never loaded, and no IOMMU
+group exists. Cause: on the card root the display is started by gemini-base's
+`gemini-display.service`, which runs the card's own copy of `display-start`, and
+gemini-base 77 was built before the script changed. The RAM root's copy is not
+the one that runs there. gemini-base 78 carries the current script; the modules
+were already in the card's module directory. Not a negative result for the
+change itself: retest on the next boot.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
