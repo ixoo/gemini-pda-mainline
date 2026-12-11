@@ -468,6 +468,33 @@ requested direct mapping` warning, no oops, a `direct` region at `0x7dfb0000` in
 group 0, and no M4U fault at the handover. Branches as for image 149; an oops or
 no session means image 148 goes back over USB SSH.
 
+**Boot (`45dc99b8`, image 150).** Boot2 read back `aaf73e2c…`.
+
+- The M4U side behaved as predicted: one `not able to establish FW requested
+  direct mapping` warning at 13.10 s, no oops, group 0 lists
+  `0x7dfb0000 0x7ff3ffff direct`, and no M4U fault at all [O].
+- The display did not run. mediatek-drm bound, the session started on a
+  1080x2160 framebuffer, but OVL0, OVL0_2L, OVL1_2L and RDMA0 raised no interrupt;
+  every commit then logged `flip_done timed out` and `vblank wait timed out`,
+  about every 32 s (4 vblank, 9 flip timeouts) [O].
+- Image 148 went back over USB SSH (predecessor `aaf73e2c…`, readback
+  `5f446f07…`), logs and display state kept, power off.
+
+Comparison, same image 148 between the two image 149/150 boots (`874ccebd`):
+4 handover faults, then one vblank and one flip timeout at the first modeset
+(14.49 s, the same moment as on image 150), after which the session ran. Image
+148's first boot (`135084ab`): 7 faults and no timeout [O].
+
+Analysis: the mapping removes the faults but the pipeline then never produces a
+frame interrupt [O]. On image 148 the first modeset can also stall, so the stall
+is not caused by the mapping alone; what lets image 148 recover and image 150
+not is unknown [I, weak: the overlay keeps reading the splash through the mapping
+instead of aborting on the fault]. Further boots would repeat a guess; the next
+step is reading the OVL, RDMA and mutex status at the stall. Conclusion for the
+splash mapping: `negative` on this unit as built. 1039 is out of the station
+series, so station builds keep image 148's tree; 1038 stays, since it changes
+nothing without a device-tree region.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
