@@ -588,6 +588,11 @@ leaves OVL0 unable to latch is open; this boot came after a forced power-off, th
 working ones after a clean `poweroff` [I, one boot]. Not iterating further
 without a new diagnosis.
 
+The next boot (`a26b3470`, image 152, after a clean `poweroff`, cable out) stalled
+the same way: the first-modeset warning, repeated timeouts, no OVL0 interrupt [O].
+So the forced power-off is not the trigger. Image 151/152 now stand at two working
+boots and two stalled ones.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and

@@ -531,6 +531,29 @@ overnight soak with the power-down. Draw A/B (four 600 s windows, 0/1/0/1) is
 staged; not run yet, since the cable was in and the display stalled on the
 recovery boot `dde57b52` (see the M4U record).
 
+**Draw A/B (image 152, boot `a26b3470`, 2026-12-11, cable out, 90 %).** The
+default was active (`sleep_cpu_pdn=Y` from the installed conf) [O]. The display
+stalled on this boot too, after a clean `poweroff` (taint 512 from the first-modeset
+warning), so the four windows ran with the panel dark; both settings share that
+state. Four 600 s deep suspends, each returned, `charge_counter` and `charge_now`
+agreeing to one step [O]:
+
+| Window | `sleep_cpu_pdn` | Slept | Fall | Average |
+| --- | --- | --- | --- | --- |
+| 1 | 0 | 600.4 s | 11,437 uAh | 68.6 mA |
+| 2 | 1 | 600.4 s | 10,804 uAh | 64.8 mA |
+| 3 | 0 | 600.5 s | 15,156 uAh | 90.9 mA |
+| 4 | 1 | 600.4 s | 10,367 uAh | 62.2 mA |
+
+The power-down draws no more than the kept-powered entry: 3.8 mA less in the clean
+pair, and both of its windows sit below both of the other's [O]. Window 3 is an
+unexplained outlier [O]. All four read higher than the 54 mA windows before (the
+stalled display, the battery state and the awake seconds inside each window are
+not separated) [I]. The default stays; next is an overnight soak with it, then
+the proposal to unmask `gemini-sodi`. A previous run on this boot stopped after one
+window on its own taint check and an unexecutable snapshot helper; it measured
+nothing.
+
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
    covers reviewed module code).
