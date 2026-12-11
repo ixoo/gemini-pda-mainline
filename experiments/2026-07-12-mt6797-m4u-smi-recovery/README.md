@@ -369,6 +369,29 @@ the one that runs there. gemini-base 78 carries the current script; the modules
 were already in the card's module directory. Not a negative result for the
 change itself: retest on the next boot.
 
+**Second boot (`135084ab`, image 148, gemini-base 78).** Observed:
+
+- `mtk_smi` and `mtk_iommu` loaded from `display-start`; the M4U bound both larbs
+  at 13.02 s, and the four display blocks joined IOMMU group 0 at 13.01 s and bound
+  at their first probe (13.25 to 13.27 s). No `late IOMMU probe` warning; taint 0.
+- Seven M4U faults during the handover, all larb 0 port 0 (OVL0) reading
+  `0x7e00e000` to `0x7e478000`, between 13.250 and 13.264 s, then none: the overlay
+  was still scanning the loader's splash framebuffer (`0x7dfb0000`, 1080x2160)
+  when its port switched to translation, and that region is not mapped [I, strong].
+  No visible effect was reported.
+- No swiotlb failure in the whole boot.
+- `mpv --fs`, the system config, no reload: direct scanout active for H.264 (4
+  dropped, compositor GPU 0.68 s), HEVC (9, 0.54 s) and VP9 (14, 0.66 s). A first
+  VP9 run was composited for its whole window (28 dropped, 3.74 s); the rerun
+  scanned out. What was on top in the first run was not caught [I, weak: a
+  transient surface such as a notification].
+
+Analysis: the M4U at boot works [O]: the display binds behind it at first probe,
+and scanout needs no reload. The handover faults are the remaining blemish; the
+upstream way to avoid them is an identity mapping of the splash region for the
+display ports (a reserved-memory node with `iommu-addresses`), not yet tried.
+Not shown: suspend and resume with the M4U.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
