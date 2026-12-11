@@ -3015,6 +3015,14 @@ gemini-base uses. Not run on the station: the keyboard groups and Fn layer, the 
 video colour, the idle frame tick and a fullscreen column beside the panel need a session
 with the owner.
 
+Checked remotely since (image 148, boot `c5534ac6`, 2026-12-11, owner away): the output
+is named `DSI-1`, and a tagged YUV client is honoured (the scanout tests report "color
+conversion" for it). **Idle frame tick:** blanked, Umbriel woke once in 20 s and drew
+nothing; lit with `umbriel msg dpms-on` and nothing changing, it woke 5 times in 20 s with
+no fragment time (a 10 Hz tick would be about 200), then `dpms-off` blanked it again [O].
+`gemini-background-frame.patch` works on 1.0.0. The keyboard groups and Fn layer, the
+cheatsheet and the fullscreen column still need the owner.
+
 #### Fullscreen video scanned out directly (umbriel 1.0.0-1.2, mpv 1:0.42.0-3.1, libplacebo 7.387.0-1.1, gemini-base 77, owner, 2026-12-10)
 
 The owner chose direct scanout of a fullscreen video on the rotated panel as the default,
