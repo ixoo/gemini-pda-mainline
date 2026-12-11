@@ -260,6 +260,14 @@ is a valid cleanup but not this bug. Next: one cable-out deep suspend with a 20 
 alarm and re-sleep off (script kept privately), reading the RTC and PMIC
 interrupt counts and the wake line.
 
+**Cable-out run (image 151, boot `27c21806`, 2026-12-11, owner-approved).** On
+battery at 100%, the same script (20 s alarm, `timer_resleep` off) was started
+through `systemctl suspend`. More than 12 minutes later the station answered
+neither SSH nor ping over Wi-Fi, past the SPM period of at most 600 s; USB was
+unplugged [O]. Whether it is still asleep, awake without Wi-Fi or hung is not
+known yet; the owner is away from the device. Next: replug USB (CHRDET wakes a
+deep sleep) and read the kernel log's wake line before anything else.
+
 ## Analysis
 
 - Deep suspend sleeps for real on this station (BOOTTIME advances), and
