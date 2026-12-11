@@ -327,6 +327,38 @@ Conclusion: `confirmed` for the display behind the M4U on this unit
 shown: loading it before the display at boot, suspend and resume with it,
 and any other larb.
 
+## The M4U at boot (image 148, predeclared 2026-12-10)
+
+Direct scanout of fullscreen video is now the card's default (owner, 2026-12-10), and
+it needs the display behind the M4U: without it every scanout attempt is a failed
+buffer import. On image 147 the display bound without the M4U and needed a reload.
+
+**Change.** `display-start` loads `mtk-smi` and `mtk_iommu` right after
+`clk-mt6797-mm` and before `mtk-mmsys` and mediatek-drm, and keeps going if either
+fails (the display then binds without the M4U, as before). `compose-station.py`
+packs both modules. The kernel package and board tree are image 147's.
+
+**Candidate.** Image 147's package and parent RAM root with this RAM-root change,
+`STATION_DTB=mt6797-gemini-pda-station-m4u.dtb`: **image 148**, RAM root
+`57f419c9…`, boot2 `5f446f07d31fde6f0ad2005a61b1f0b9169fcbf1f7b80e672fac9f74835c5c59`,
+13,133,824 bytes. Image 147 stays the fallback.
+
+**Hypothesis.** The four display blocks join IOMMU group 0 at their first bind:
+no `-EPROBE_DEFER` wait, no `late IOMMU probe` warning, no taint, and the session
+starts with direct scanout available.
+
+**Unique observation.** The kernel log between `display-start` and the session:
+deferrals, IOMMU groups and warnings; then `umbriel outputs` with a fullscreen mpv.
+
+**Branches.**
+
+- Groups at first bind, no warning: the M4U at boot works; then check a suspend
+  and resume with the cable out.
+- Deferral or a bind without the M4U: the SMI or M4U did not probe in time; read
+  their probe order before changing anything.
+- No picture: if the station's USB SSH answers, write image 147 back with
+  `flash-boot2` and power off; otherwise recover through Gemian's reviewed guard.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and

@@ -1,0 +1,81 @@
+Umbriel lets a client match a rotated output's transform for direct scanout (gemini-pda-mainline, MIT).
+
+Upstream-ready message:
+
+  scene: let clients match the output transform for direct scanout
+
+  The transform check in scene_entry_try_direct_scanout returned
+  INELIGIBLE before the dmabuf feedback was sent, and that feedback is
+  what carries wl_surface.preferred_buffer_transform. While composited
+  the hint went out as NORMAL, so a client that follows it never drew in
+  a rotated output's transform and never became a candidate. Check the
+  transform after the feedback and report it as a candidate, and send the
+  hint before the feedback is deduplicated, so a later change of the
+  output's transform also reaches the client.
+
+The Gemini's panel is portrait and the desktop landscape (transform 90). With this, a
+fullscreen mpv that follows the hint is scanned out directly behind the display's M4U
+(native-display experiment, 2026-12-10). Same change as the one prepared for wlroots'
+scene; not yet sent upstream to either.
+
+--- a/umbrielfx/types/scene/wlr_scene.c
++++ b/umbrielfx/types/scene/wlr_scene.c
+@@ -2990,6 +2990,17 @@
+     return;
+   }
+ 
++  // The output's transform can change while the options stay the same, so
++  // this is sent before the comparison below. wlr_surface skips duplicates.
++  enum wl_output_transform preferred_buffer_transform = WL_OUTPUT_TRANSFORM_NORMAL;
++  if (options->scanout_primary_output != NULL) {
++    preferred_buffer_transform = options->scanout_primary_output->transform;
++  }
++
++  // TODO: also send wl_surface.preferred_buffer_transform when running with
++  // pure software rendering
++  wlr_surface_set_preferred_buffer_transform(surface->surface, preferred_buffer_transform);
++
+   // compare to the previous options so that we don't send
+   // duplicate feedback events.
+   if (memcmp(options, &scene_buffer->prev_feedback_options, sizeof(*options)) == 0) {
+@@ -3003,14 +3014,6 @@
+     return;
+   }
+ 
+-  enum wl_output_transform preferred_buffer_transform = WL_OUTPUT_TRANSFORM_NORMAL;
+-  if (options->scanout_primary_output != NULL) {
+-    preferred_buffer_transform = options->scanout_primary_output->transform;
+-  }
+-
+-  // TODO: also send wl_surface.preferred_buffer_transform when running with
+-  // pure software rendering
+-  wlr_surface_set_preferred_buffer_transform(surface->surface, preferred_buffer_transform);
+   wlr_linux_dmabuf_v1_set_surface_feedback(scene->linux_dmabuf_v1, surface->surface, &feedback);
+ 
+   wlr_linux_dmabuf_feedback_v1_finish(&feedback);
+@@ -3124,11 +3127,6 @@
+       .height = default_height,
+   };
+ 
+-  if (buffer->transform != data->transform) {
+-    *status = WLR_SCENE_DIRECT_SCANOUT_TRANSFORM;
+-    return SCANOUT_INELIGIBLE;
+-  }
+-
+   const struct wlr_output_image_description* img_desc = output_pending_image_description(scene_output->output, state);
+   if (!color_management_is_scanout_allowed(img_desc, buffer)) {
+     *status = WLR_SCENE_DIRECT_SCANOUT_COLOR;
+@@ -3158,6 +3156,13 @@
+     scene_buffer_send_dmabuf_feedback(scene_output->scene, buffer, &options);
+   }
+ 
++  // The feedback above sends wl_surface.preferred_buffer_transform, which
++  // lets the client match the output's transform.
++  if (buffer->transform != data->transform) {
++    *status = WLR_SCENE_DIRECT_SCANOUT_TRANSFORM;
++    return SCANOUT_CANDIDATE;
++  }
++
+   struct wlr_output_state pending;
+   wlr_output_state_init(&pending);
+   if (!wlr_output_state_copy(&pending, state)) {

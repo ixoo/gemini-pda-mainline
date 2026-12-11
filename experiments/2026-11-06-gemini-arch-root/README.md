@@ -3014,3 +3014,39 @@ Built in the upgraded chroot (`10e5fd92…`). Umbriel 1.0.0 validates gemini-bas
 gemini-base uses. Not run on the station: the keyboard groups and Fn layer, the cheatsheet,
 video colour, the idle frame tick and a fullscreen column beside the panel need a session
 with the owner.
+
+#### Fullscreen video scanned out directly (umbriel 1.0.0-1.2, mpv 1:0.42.0-3.1, libplacebo 7.387.0-1.1, gemini-base 77, owner, 2026-12-10)
+
+The owner chose direct scanout of a fullscreen video on the rotated panel as the default,
+with the desktop scale at 2.25 ("Yes, at 2.25"). The display device test and the four
+blocks it had to clear are in the
+[native-display record](../2026-11-02-gemini-native-display/README.md#on-the-gemini-behind-the-m4u-boot-611b5b2c-image-147-2026-12-10-owner-approved).
+
+- `umbriel/gemini-scanout-transform.patch` (pkgrel 1.2): the scene sends the output's
+  transform as the preferred buffer transform before it checks the client's, so a client
+  that follows the hint becomes a candidate. Umbriel 1.0.0 already offers `wl_compositor`
+  version 6, which the hint needs; `94ab596` offered 5.
+- `mpv/` (1:0.42.0-3.1) and `libplacebo/` (7.387.0-1.1): Arch's recipes for aarch64 with
+  `gemini-buffer-transform.patch` (vo_gpu_next draws in the preferred transform) and
+  `gemini-overlay-rotation.patch` (OSD and subtitles turn with it). The mpv tag's signature
+  is not checked, since the builder's makepkg has no keyring; Arch's source checksum pins
+  the tree. `build-card.sh` builds both after Noctalia.
+- gemini-base 77: `umbriel.toml` scale 2.25 (960x480, which covers all 1080 rows; 2.3 left
+  a 1079-row fullscreen window the display cannot scale), and `mpv.conf`
+  `egl-output-format=rgb8` and `target-colorspace-hint=no`.
+
+Built in the dev VM's Arch Linux ARM root against the card's package versions, each by
+makepkg as `nobody`; libplacebo's 17 tests passed. Installed on card-32 with `pacman -U`
+(no `.pacnew`), which also put Umbriel 1.0.0 on the station for the first time. Rollback:
+`umbriel-0.1.0.r20261108.94ab596-8` is kept in `/var/tmp/scanout-pkgs` on the card.
+
+On boot `611b5b2c` (image 147, the M4U loaded by hand), plain `mpv --fs` with the system
+config scanned out directly for H.264, HEVC and VP9: the compositor's GPU time 0.52 to
+0.61 s per 10 s clip (about 2.2 s composited), mpv's 2.35 to 2.45 s, 8 to 10 frames
+dropped, no M4U fault and no swiotlb line.
+
+Not shown yet: the M4U at boot (image 148, the
+[M4U record](../2026-07-12-mt6797-m4u-smi-recovery/README.md#the-m4u-at-boot-image-148-predeclared-2026-12-10)),
+without which the scanout imports fail; and Umbriel 1.0.0's carried patches in use (the
+keyboard groups and Fn layer, the cheatsheet, video colour, the idle frame tick and a
+fullscreen column beside the panel).

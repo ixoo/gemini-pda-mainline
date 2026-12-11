@@ -1,0 +1,229 @@
+mpv's vo_gpu_next draws in the compositor's preferred buffer transform (gemini-pda-mainline, GPL-2.0-or-later).
+
+Upstream-ready message:
+
+  wayland: render GPU output in the compositor's preferred buffer transform
+
+  wl_surface v6 lets the compositor say which buffer transform it prefers
+  (preferred_buffer_transform), usually its output's. A buffer drawn in
+  that orientation, and declared with wl_surface.set_buffer_transform, can
+  be scanned out directly on a rotated output, while an unrotated buffer
+  always has to be rotated by a composition pass.
+
+  vo_gpu_next already draws every frame, so it can rotate without an extra
+  pass: libplacebo applies a target rotation inside the passes it already
+  runs.
+  Follow the hint for vo_gpu_next on the Wayland OpenGL and Vulkan
+  contexts:
+
+  - store the hint (plain rotations only; flips fall back to normal) and
+    request a resize when it changes;
+  - on resize, apply it with wl_surface.set_buffer_transform, swap the
+    swapchain size for 90 and 270 degrees, and report the rotation in
+    ra_ctx.rotation, while vo->dwidth/dheight stay in surface orientation;
+  - render with pl_frame.rotation set on the target.
+
+  Only VOs that set ra_ctx_opts.want_rotation get this; vo_gpu keeps
+  drawing unrotated buffers. OSD and subtitles drawn on the target need
+  libplacebo to rotate target-relative overlays with the target.
+
+On the Gemini's rotated panel this lets Umbriel scan a fullscreen video out directly
+(native-display experiment, 2026-12-10). Needs libplacebo's gemini-overlay-rotation.patch
+for an upright OSD. Not yet sent upstream.
+
+diff --git a/video/out/gpu/context.h b/video/out/gpu/context.h
+index 68a3621..1c2eda5 100644
+--- a/video/out/gpu/context.h
++++ b/video/out/gpu/context.h
+@@ -13,6 +13,7 @@ struct ra_ctx_opts {
+     bool debug;           // enable debugging layers/callbacks etc.
+     bool probing;        // the backend was auto-probed
+     bool composition;    // enable swapchain composition
++    bool want_rotation;  // the VO can render rotated output (ra_ctx.rotation)
+     struct m_obj_settings *context_list; // list of `ra_ctx_fns.name` to probe
+     struct m_obj_settings *context_type_list;  // list of `ra_ctx_fns.type` to probe
+ };
+@@ -30,6 +31,11 @@ struct ra_ctx {
+     struct ra_swapchain *swapchain;
+     struct spirv_compiler *spirv;
+ 
++    // Clockwise quarter turns of the display, which the VO must compensate
++    // for when rendering (see pl_frame.rotation). Only set by contexts if
++    // opts.want_rotation is set. The swapchain size is rotated accordingly.
++    int rotation;
++
+     void *priv;
+ };
+ 
+diff --git a/video/out/gpu_next/context.c b/video/out/gpu_next/context.c
+index 369921c..100b7b5 100644
+--- a/video/out/gpu_next/context.c
++++ b/video/out/gpu_next/context.c
+@@ -188,6 +188,8 @@ bool gpu_ctx_resize(struct gpu_ctx *ctx, int w, int h)
+         return true;
+ #endif
+ 
++    if (ctx->ra_ctx->rotation % 2)
++        MPSWAP(int, w, h);
+     return pl_swapchain_resize(ctx->swapchain, &w, &h);
+ }
+ 
+diff --git a/video/out/opengl/context_wayland.c b/video/out/opengl/context_wayland.c
+index ba59ee0..3d43715 100644
+--- a/video/out/opengl/context_wayland.c
++++ b/video/out/opengl/context_wayland.c
+@@ -48,10 +48,15 @@ static void resize(struct ra_ctx *ctx)
+     const int32_t height = mp_rect_h(wl->geometry);
+ 
+     vo_wayland_handle_scale(wl);
++    ctx->rotation = vo_wayland_handle_transform(wl, ctx->opts.want_rotation);
+ 
+     vo_wayland_set_opaque_region(wl, ctx->opts.want_alpha);
+-    if (p->egl_window)
+-        wl_egl_window_resize(p->egl_window, width, height, 0, 0);
++    if (p->egl_window) {
++        if (ctx->rotation % 2)
++            wl_egl_window_resize(p->egl_window, height, width, 0, 0);
++        else
++            wl_egl_window_resize(p->egl_window, width, height, 0, 0);
++    }
+ 
+     wl->vo->dwidth  = width;
+     wl->vo->dheight = height;
+@@ -200,7 +205,10 @@ static int wayland_egl_control(struct ra_ctx *ctx, int *events, int request,
+ 
+     if (*events & VO_EVENT_RESIZE) {
+         resize(ctx);
+-        ra_gl_ctx_resize(ctx->swapchain, wl->vo->dwidth, wl->vo->dheight, 0);
++        if (ctx->rotation % 2)
++            ra_gl_ctx_resize(ctx->swapchain, wl->vo->dheight, wl->vo->dwidth, 0);
++        else
++            ra_gl_ctx_resize(ctx->swapchain, wl->vo->dwidth, wl->vo->dheight, 0);
+     }
+ 
+     return r;
+diff --git a/video/out/vo_gpu_next.c b/video/out/vo_gpu_next.c
+index b6d6930..3a31609 100644
+--- a/video/out/vo_gpu_next.c
++++ b/video/out/vo_gpu_next.c
+@@ -1612,6 +1612,7 @@ static bool draw_frame(struct vo *vo, struct vo_frame *frame)
+     // Calculate target
+     struct pl_frame target;
+     pl_frame_from_swapchain(&target, &swframe);
++    target.rotation = p->ra_ctx->rotation;
+     if (external_params)
+         target.color = hint;
+     bool strict_sw_params = target_hint && p->next_opts->target_hint_strict;
+@@ -1725,8 +1726,8 @@ static bool draw_frame(struct vo *vo, struct vo_frame *frame)
+                 if (frame->redraw)
+                     p->osd_sync++;
+                 if (fp->osd_sync < p->osd_sync) {
+-                    float w = pl_rect_w(opts->blend_subs == BLEND_SUBS_VIDEO ? image->crop : target.crop);
+-                    float h = pl_rect_h(opts->blend_subs == BLEND_SUBS_VIDEO ? image->crop : target.crop);
++                    float w = opts->blend_subs == BLEND_SUBS_VIDEO ? pl_rect_w(image->crop) : mp_rect_w(p->dst);
++                    float h = opts->blend_subs == BLEND_SUBS_VIDEO ? pl_rect_h(image->crop) : mp_rect_h(p->dst);
+                     float rx = w / pl_rect_w(image->crop);
+                     float ry = h / pl_rect_h(image->crop);
+                     struct mp_osd_res res = {
+@@ -2183,6 +2184,7 @@ static void update_ra_ctx_options(struct vo *vo, struct ra_ctx_opts *ctx_opts)
+     bool border_alpha = (p->next_opts->border_background == BACKGROUND_COLOR &&
+                          gl_opts->background_color.a != 255) ||
+                          p->next_opts->border_background == BACKGROUND_NONE;
++    ctx_opts->want_rotation = true;
+     ctx_opts->want_alpha = (gl_opts->background == BACKGROUND_COLOR &&
+                             gl_opts->background_color.a != 255) ||
+                             gl_opts->background == BACKGROUND_NONE ||
+diff --git a/video/out/vulkan/context.c b/video/out/vulkan/context.c
+index 892396f..4d344a3 100644
+--- a/video/out/vulkan/context.c
++++ b/video/out/vulkan/context.c
+@@ -549,7 +549,11 @@ bool ra_vk_ctx_resize(struct ra_ctx *ctx, int width, int height)
+ {
+     struct priv *p = ctx->swapchain->priv;
+ 
++    if (ctx->rotation % 2)
++        MPSWAP(int, width, height);
+     bool ok = pl_swapchain_resize(p->vk->swapchain, &width, &height);
++    if (ctx->rotation % 2)
++        MPSWAP(int, width, height);
+     ctx->vo->dwidth = width;
+     ctx->vo->dheight = height;
+ 
+diff --git a/video/out/vulkan/context_wayland.c b/video/out/vulkan/context_wayland.c
+index 11ed3b5..900c480 100644
+--- a/video/out/vulkan/context_wayland.c
++++ b/video/out/vulkan/context_wayland.c
+@@ -145,6 +145,7 @@ static bool resize(struct ra_ctx *ctx)
+ 
+     vo_wayland_set_opaque_region(wl, ctx->opts.want_alpha);
+     vo_wayland_handle_scale(wl);
++    ctx->rotation = vo_wayland_handle_transform(wl, ctx->opts.want_rotation);
+     return ra_vk_ctx_resize(ctx, width, height);
+ }
+ 
+diff --git a/video/out/wayland_common.c b/video/out/wayland_common.c
+index f2290ad..096d743 100644
+--- a/video/out/wayland_common.c
++++ b/video/out/wayland_common.c
+@@ -1768,6 +1768,19 @@ static void surface_handle_preferred_buffer_transform(void *data,
+                                                       struct wl_surface *wl_surface,
+                                                       uint32_t transform)
+ {
++    struct vo_wayland_state *wl = data;
++
++    // Only plain rotations can be rendered.
++    if (transform > WL_OUTPUT_TRANSFORM_270)
++        transform = WL_OUTPUT_TRANSFORM_NORMAL;
++
++    if (wl->preferred_transform == transform)
++        return;
++
++    MP_VERBOSE(wl, "Obtained preferred buffer transform, %d, from the compositor.\n",
++               transform);
++    wl->preferred_transform = transform;
++    wl->pending_vo_events |= VO_EVENT_RESIZE;
+ }
+ 
+ static const struct wl_surface_listener surface_listener = {
+@@ -4529,6 +4542,20 @@ void vo_wayland_handle_scale(struct vo_wayland_state *wl)
+     wp_viewport_set_destination(wl->viewport, width, height);
+ }
+ 
++// Render with the compositor's preferred buffer transform, so that it can
++// scan the buffer out without rotating it. Returns the clockwise quarter
++// turns the renderer has to compensate for (see ra_ctx.rotation).
++int vo_wayland_handle_transform(struct vo_wayland_state *wl, bool supported)
++{
++    int transform = supported ? wl->preferred_transform : WL_OUTPUT_TRANSFORM_NORMAL;
++    if (wl->buffer_transform != transform) {
++        MP_VERBOSE(wl, "Setting buffer transform to %d.\n", transform);
++        wl_surface_set_buffer_transform(wl->surface, transform);
++        wl->buffer_transform = transform;
++    }
++    return transform;
++}
++
+ bool vo_wayland_valid_format(struct vo_wayland_state *wl, uint32_t drm_format, uint64_t modifier)
+ {
+     // Tranches are grouped by preference and the first tranche is at the end of
+diff --git a/video/out/wayland_common.h b/video/out/wayland_common.h
+index ed36d84..b72a99e 100644
+--- a/video/out/wayland_common.h
++++ b/video/out/wayland_common.h
+@@ -108,6 +108,8 @@ struct vo_wayland_state {
+     int mouse_x;
+     int mouse_y;
+     int pending_vo_events;
++    int buffer_transform;    // enum wl_output_transform, applied to wl->surface
++    int preferred_transform; // enum wl_output_transform, from the compositor
+     int pending_scaling;   // base 120
+     int scaling;           // base 120
+     double scaling_factor; // wl->scaling divided by 120
+@@ -236,6 +238,7 @@ int vo_wayland_control(struct vo *vo, int *events, int request, void *arg);
+ 
+ void vo_wayland_handle_color(struct vo_wayland_state *wl, struct mp_image_params *params);
+ void vo_wayland_handle_scale(struct vo_wayland_state *wl);
++int vo_wayland_handle_transform(struct vo_wayland_state *wl, bool supported);
+ void vo_wayland_set_opaque_region(struct vo_wayland_state *wl, bool alpha);
+ void vo_wayland_sync_swap(struct vo_wayland_state *wl);
+ void vo_wayland_uninit(struct vo *vo);

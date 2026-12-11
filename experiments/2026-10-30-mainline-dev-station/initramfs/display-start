@@ -5,6 +5,11 @@
 # fbcon moves over; the panel stays as the loader left it. Prints one word for the
 # station status; see experiments/2026-11-02-gemini-native-display.
 dir=/lib/modules/$(uname -r)
+# The display behind the M4U (owner, 2026-12-10): the SMI and the M4U after the MM clocks
+# they use, before mediatek-drm, so the display blocks bind with the IOMMU. Optional: a
+# tree without the M4U nodes, or a failed load, leaves the display to bind without it,
+# as before. See experiments/2026-07-12-mt6797-m4u-smi-recovery.
+m4u_after=clk-mt6797-mm
 for module in phy-mtk-mipi-dsi-drv clk-mt6797-mm mtk-mmsys mtk-mutex drm_panel_orientation_quirks \
     drm panel-novatek-nt36672e drm_kms_helper drm_dma_helper cec drm_display_helper drm_client_lib \
     mediatek-drm; do
@@ -13,6 +18,11 @@ for module in phy-mtk-mipi-dsi-drv clk-mt6797-mm mtk-mmsys mtk-mutex drm_panel_o
     if ! insmod "$dir/$module.ko" 2>/dev/null; then
         echo "$module-failed"
         exit 1
+    fi
+    if [ "$module" = "$m4u_after" ]; then
+        for m4u in mtk-smi mtk_iommu; do
+            [ -d "/sys/module/$(echo "$m4u" | tr - _)" ] || insmod "$dir/$m4u.ko" 2>/dev/null || true
+        done
     fi
 done
 if [ -e /dev/dri/card0 ]; then echo native; else echo no-card; fi

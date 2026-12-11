@@ -19,11 +19,14 @@ mod_key = "Alt"
 
 # The panel is portrait-native and used in landscape. Umbriel (wlroots) does not apply
 # the kernel's panel orientation (Left Side Up), so the rotation is set here. Touch
-# lands right with no calibration matrix (card-18). 2160x1080 at about 400 dpi: scale 2.3
-# gives a desktop of about 939x470 (owner, 2026-11-08; 2.5 and 864x432 before).
+# lands right with no calibration matrix (card-18). 2160x1080 at about 400 dpi: scale 2.25
+# gives a desktop of exactly 960x480 (owner, 2026-12-10; 2.3 and about 939x470 from
+# 2026-11-08, 2.5 and 864x432 before). A scale that divides the panel exactly lets a
+# fullscreen window cover all 1080 rows, which direct scanout needs: the display cannot
+# scale, and 2.3 left a 1079-row window.
 [output.DSI-1]
 transform = "90"
-scale = 2.3
+scale = 2.25
 
 [input.touch]
 map_to_output = "DSI-1"
