@@ -268,6 +268,29 @@ unplugged [O]. Whether it is still asleep, awake without Wi-Fi or hung is not
 known yet; the owner is away from the device. Next: replug USB (CHRDET wakes a
 deep sleep) and read the kernel log's wake line before anything else.
 
+Result, read after the owner replugged USB: the station was still asleep. One
+deep suspend, entered at 174.5 s, returned (`returned=1`, backstop 0) after
+32,177 s (8.9 h) of sleep, woken by the cable (`r12=0x40`, the PMIC EINT;
+`pm_wakeup_irq` 25); taint 0 [O]. The 20 s RTC alarm did not end it; the RTC
+interrupt counted once only after the wake, and the PMIC's twice [O]. So with the
+cable out too, an armed RTC alarm does not wake a deep suspend (2 of 2) [O].
+
+The 10-minute bound assumed above was wrong: the script set `timer_sec` to 60,
+but [1035](../../patches/v7.3.8/1035-soc-mediatek-mt6797-spm-sleep-wake-from-a-long-suspe.patch)
+replaces the PCM period with the battery estimate whenever a fuel-gauge reading
+exists, here "battery wake after 153028 s" (42 h) [O]. A test that needs a short
+backstop must set `reserve_pct` or `sleep_ma` so the estimate is short, not only
+`timer_sec`. The fuel gauge read 3,579,618 uAh before and 3,468,011 uAh a few
+minutes into charging afterwards, which would mean only about 13-16 mA asleep;
+that disagrees with every 600 s window and the 60 mA overnight reading, so the
+gauge probably does not count during deep suspend [I]. It is not a draw
+measurement.
+
+Next for the RTC: the alarm must reach the SPM as a wake event. Compare the
+suspend's wake mask (SRC2 `00f1001f` and the PCM event vector) with the vendor
+flow's RTC wake source, and whether the PMIC's EINT line carries an RTC alarm
+during SPM sleep, before another device run.
+
 ## Analysis
 
 - Deep suspend sleeps for real on this station (BOOTTIME advances), and
