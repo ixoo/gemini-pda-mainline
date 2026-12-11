@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Thu, 6 Aug 2026 18:00:00 -0400
+Subject: [PATCH] soc: mediatek: bind protected state to transition owner
+
+The historical MT6797 startup-state owner samples OPP, frequency, voltage,
+VSRAM, limits, and membership under one cpufreq transition lock. The 0196
+composition currently requires matching state generations, but two backend
+callbacks could still describe different transition owners. Add an explicit
+opaque transition-owner handle to the state identity, backend snapshots, and
+multi-checkpoint holds. The composition accepts the protected pair only when
+both backends echo the same nonzero handle and every hold preserves it.
+
+This is a binding contract, not a lock implementation: the future owner must
+prove that its handle represents the real transition lock and invalidate the
+state generation on every clock, rail, suspend, or calibration transition.
+No owner is registered by default. This patch adds no MMIO, secure-monitor
+call, regulator operation, firmware image, PCM start, callback registration,
+or CPU_ON path. It is an experiment-only contract and is not submission-ready.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-dvfsp-handoff.c   | 23 ++++++++++++++-----
+ .../linux/soc/mediatek/mt6797-dvfsp-handoff.h |  4 ++++
+ 2 files changed, 21 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-handoff.c b/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
+index ff8a8a2..e1587ff 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
+@@ -1619,7 +1619,8 @@ mt6797_dvfsp_state_owner_identity_check(
+ 		MT6797_DVFSP_STATE_OWNER_BACKEND_MCUMIXED_DVFSP ||
+ 	    identity->big_cluster_backend !=
+ 		MT6797_DVFSP_STATE_OWNER_BACKEND_BIGIDVFS_SMCCC ||
+-	    identity->reserved || !identity->owner_handle)
++	    identity->reserved || !identity->owner_handle ||
++	    !identity->transition_handle)
+ 		return -EPROTO;
+ 	return 0;
+ }
+@@ -1722,6 +1723,7 @@ mt6797_dvfsp_state_backend_check(
+ 	    snapshot->resource_mask != ops->resource_mask ||
+ 	    snapshot->cluster_mask != ops->cluster_mask ||
+ 	    !snapshot->generation || !snapshot->owner_handle ||
++	    !snapshot->transition_handle ||
+ 	    snapshot->cluster_mask & ~MT6797_DVFSP_STATE_CLUSTER_MASK)
+ 		return -EPROTO;
+ 
+@@ -1749,7 +1751,7 @@ mt6797_dvfsp_protected_state_owner_check(
+ 	const struct mt6797_dvfsp_state_backend_ops *big;
+ 
+ 	if (!owner || !owner->cpu_pll_ops || !owner->big_cluster_ops ||
+-	    !owner->owner_handle)
++	    !owner->owner_handle || !owner->transition_handle)
+ 		return -EINVAL;
+ 
+ 	cpu = owner->cpu_pll_ops;
+@@ -1820,6 +1822,9 @@ mt6797_dvfsp_protected_state_owner_collect(
+ 	if (cpu_snapshot->owner_handle != owner->owner_handle ||
+ 	    big_snapshot->owner_handle != owner->owner_handle)
+ 		return -EPROTO;
++	if (cpu_snapshot->transition_handle != owner->transition_handle ||
++	    big_snapshot->transition_handle != owner->transition_handle)
++		return -EPROTO;
+ 	if (cpu_snapshot->cluster_mask & big_snapshot->cluster_mask ||
+ 	    (cpu_snapshot->cluster_mask | big_snapshot->cluster_mask) !=
+ 		MT6797_DVFSP_STATE_CLUSTER_MASK)
+@@ -1863,6 +1868,7 @@ mt6797_dvfsp_protected_state_owner_identify(
+ 	identity->cpu_pll_backend = owner->cpu_pll_ops->backend;
+ 	identity->big_cluster_backend = owner->big_cluster_ops->backend;
+ 	identity->owner_handle = owner->owner_handle;
++	identity->transition_handle = owner->transition_handle;
+ 
+ 	return 0;
+ }
+@@ -1972,7 +1978,8 @@ mt6797_dvfsp_protected_state_owner_hold(
+ 	cpu_held = true;
+ 	if (cpu_hold.generation != cpu_snapshot.generation ||
+ 	    cpu_hold.cluster_mask != cpu_snapshot.cluster_mask ||
+-	    cpu_hold.reserved || cpu_hold.owner_handle != owner->owner_handle) {
++	    cpu_hold.reserved || cpu_hold.owner_handle != owner->owner_handle ||
++	    cpu_hold.transition_handle != owner->transition_handle) {
+ 		ret = -EPROTO;
+ 		goto rollback;
+ 	}
+@@ -1985,7 +1992,8 @@ mt6797_dvfsp_protected_state_owner_hold(
+ 	big_held = true;
+ 	if (big_hold.generation != big_snapshot.generation ||
+ 	    big_hold.cluster_mask != big_snapshot.cluster_mask ||
+-	    big_hold.reserved || big_hold.owner_handle != owner->owner_handle) {
++	    big_hold.reserved || big_hold.owner_handle != owner->owner_handle ||
++	    big_hold.transition_handle != owner->transition_handle) {
+ 		ret = -EPROTO;
+ 		goto rollback;
+ 	}
+@@ -1994,6 +2002,7 @@ mt6797_dvfsp_protected_state_owner_hold(
+ 	hold->generation = snapshot->generation;
+ 	hold->cluster_mask = snapshot->cluster_mask;
+ 	hold->owner_handle = owner->owner_handle;
++	hold->transition_handle = owner->transition_handle;
+ 	return 0;
+ 
+ rollback:
+@@ -2024,7 +2033,8 @@ mt6797_dvfsp_protected_state_owner_release(
+ 		return ret;
+ 	if (!hold || !hold->generation ||
+ 	    hold->cluster_mask != MT6797_DVFSP_STATE_CLUSTER_MASK ||
+-	    hold->reserved || hold->owner_handle != owner->owner_handle)
++	    hold->reserved || hold->owner_handle != owner->owner_handle ||
++	    hold->transition_handle != owner->transition_handle)
+ 		return -EPROTO;
+ 
+ 	cpu_hold = *hold;
+@@ -2157,7 +2167,8 @@ mt6797_dvfsp_state_hold_check(
+ {
+ 	if (!hold->generation || hold->generation != snapshot->generation ||
+ 	    hold->cluster_mask != snapshot->cluster_mask ||
+-	    hold->reserved || !hold->owner_handle)
++	    hold->reserved || !hold->owner_handle ||
++	    !hold->transition_handle)
+ 		return -EPROTO;
+ 
+ 	return 0;
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h b/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
+index ee7003d..8cb8461 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
+@@ -76,6 +76,7 @@ struct mt6797_dvfsp_state_hold {
+ 	u32 cluster_mask;
+ 	u32 reserved;
+ 	u64 owner_handle;
++	u64 transition_handle;
+ };
+ 
+ enum mt6797_dvfsp_state_invalidation_reason {
+@@ -115,6 +116,7 @@ struct mt6797_dvfsp_state_owner_identity {
+ 	u32 big_cluster_backend;
+ 	u32 reserved;
+ 	u64 owner_handle;
++	u64 transition_handle;
+ };
+ #define MT6797_DVFSP_STATE_BACKEND_ABI		1
+ #define MT6797_DVFSP_STATE_BACKEND_CPU_PLL_CLUSTERS \
+@@ -131,6 +133,7 @@ struct mt6797_dvfsp_state_backend_snapshot {
+ 	u32 cluster_mask;
+ 	u64 generation;
+ 	u64 owner_handle;
++	u64 transition_handle;
+ 	struct mt6797_dvfsp_state_cluster
+ 		cluster[MT6797_DVFSP_STATE_CLUSTER_COUNT];
+ };
+@@ -160,6 +163,7 @@ struct mt6797_dvfsp_protected_state_owner {
+ 	const struct mt6797_dvfsp_state_backend_ops *big_cluster_ops;
+ 	void *big_cluster_context;
+ 	u64 owner_handle;
++	u64 transition_handle;
+ };
+ #define MT6797_DVFSP_PCM_ADAPTER_ABI		1
+ #define MT6797_DVFSP_PCM_IMAGE_HASH_BYTES	32

@@ -6,8 +6,9 @@ HT work (owner's order) because HT changes the same areas the upstream boundary
 is about: the association admission, QoS, CCMP and the transmit framing. Those
 rows are marked **moving** and are re-read when the HT chain lands.
 
-Source: the `mt6797-a53-wifi-lifecycle` profile's series
-(`patches/series-a53-wifi-lifecycle`) and the lifecycle fragment. Priorities stay
+Source: the 7.1.3 `mt6797-a53-wifi-lifecycle` profile's series
+(`patches/series-a53-wifi-lifecycle`, retired with the 7.3.8 rebase) and the
+lifecycle fragment. Priorities stay
 in the [roadmap](ROADMAP.md); measured support in
 [hardware support](HARDWARE_SUPPORT.md).
 

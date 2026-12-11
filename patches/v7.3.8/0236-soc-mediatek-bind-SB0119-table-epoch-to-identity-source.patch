@@ -1,0 +1,83 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 10 Aug 2026 14:20:00 -0400
+Subject: [PATCH] soc: mediatek: bind SB/0119 table epoch to identity source
+
+The public MT6797 runtime and source-backed table reader identify the exact
+SB/0119 frequency family, including its source epoch. Reuse that identity for
+the existing provenance callback instead of making a second epoch provider.
+The calibration-handle callback remains mandatory and external; this patch
+does not invent a handle, policy limit, PPM lock, or transition generation.
+
+This is a source-backed, read-only bridge with hardware-free KUnit coverage.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ .../mediatek/mt6797-dvfsp-table-source-test.c |  5 +++++
+ .../soc/mediatek/mt6797-dvfsp-table-source.c  | 20 +++++++++++++++++++
+ .../soc/mediatek/mt6797-dvfsp-table-source.h  |  5 +++++
+ 3 files changed, 30 insertions(+)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-table-source-test.c b/drivers/soc/mediatek/mt6797-dvfsp-table-source-test.c
+index bfa2a48..0fef4f6 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-table-source-test.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-table-source-test.c
+@@ -33,9 +33,14 @@ static void mt6797_dvfsp_table_source_exact_sb0119(struct kunit *test)
+ 	struct mt6797_dvfsp_table_source_snapshot snapshot;
+ 	unsigned int bank;
+ 	unsigned int row;
++	u64 epoch;
+ 
+ 	KUNIT_ASSERT_EQ(test,
+ 		mt6797_dvfsp_table_source_read(&identity, &snapshot), 0);
++	KUNIT_ASSERT_EQ(test,
++		mt6797_dvfsp_table_source_read_epoch(NULL, &identity, &epoch), 0);
++	KUNIT_EXPECT_EQ(test, epoch,
++		(u64)MT6797_DVFSP_TABLE_SOURCE_EPOCH_SB0119);
+ 	KUNIT_EXPECT_EQ(test, snapshot.abi,
+ 		MT6797_DVFSP_TABLE_SOURCE_ABI);
+ 	KUNIT_EXPECT_EQ(test, snapshot.table_family,
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-table-source.c b/drivers/soc/mediatek/mt6797-dvfsp-table-source.c
+index 86538f1..04bd3fa 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-table-source.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-table-source.c
+@@ -84,5 +84,25 @@ int mt6797_dvfsp_table_source_read(
+ }
+ EXPORT_SYMBOL_GPL(mt6797_dvfsp_table_source_read);
+ 
++int mt6797_dvfsp_table_source_read_epoch(
++	void *context,
++	const struct mt6797_dvfsp_ptp_identity *identity,
++	u64 *table_epoch)
++{
++	struct mt6797_dvfsp_table_source_snapshot snapshot;
++	int ret;
++
++	(void)context;
++	if (!table_epoch)
++		return -EINVAL;
++	ret = mt6797_dvfsp_table_source_read(identity, &snapshot);
++	if (ret)
++		return ret;
++	*table_epoch = snapshot.source_epoch;
++
++	return 0;
++}
++EXPORT_SYMBOL_GPL(mt6797_dvfsp_table_source_read_epoch);
++
+ MODULE_DESCRIPTION("MT6797 source-backed SB/0119 frequency-table identity");
+ MODULE_LICENSE("GPL");
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-table-source.h b/include/linux/soc/mediatek/mt6797-dvfsp-table-source.h
+index 19f8077..3229c9f 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-table-source.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-table-source.h
+@@ -30,4 +30,9 @@ int mt6797_dvfsp_table_source_read(
+ 	const struct mt6797_dvfsp_ptp_identity *identity,
+ 	struct mt6797_dvfsp_table_source_snapshot *snapshot);
+ 
++int mt6797_dvfsp_table_source_read_epoch(
++	void *context,
++	const struct mt6797_dvfsp_ptp_identity *identity,
++	u64 *table_epoch);
++
+ #endif /* __LINUX_SOC_MEDIATEK_MT6797_DVFSP_TABLE_SOURCE_H */

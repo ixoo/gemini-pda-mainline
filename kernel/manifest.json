@@ -1,34 +1,16 @@
 {
   "schema": 1,
   "kernel": {
-    "version": "7.1.3",
-    "released": "2026-07-04",
-    "source_url": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.1.3.tar.xz",
-    "sha256": "be41c068e88f5242a19bccdbffbe077b18c47b45f627e2325504b4fab79dd1dc"
+    "version": "7.3.8",
+    "released": "2026-12-06",
+    "source_url": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.8.tar.xz",
+    "sha256": "92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec"
   },
   "architecture": "arm64",
   "patch_series": "patches/series",
   "config": {
     "default_profile": "full",
     "profiles": {
-      "mt6797-a53-service-facilities": {
-        "base": "defconfig",
-        "patch_series": "patches/series-a53-service-foundation",
-        "fragments": [
-          "configs/gemini-handoff.fragment",
-          "configs/gemini-usbdiag.fragment",
-          "configs/gemini-clk-ignore-unused.fragment",
-          "configs/gemini-observability.fragment",
-          "configs/gemini-fbcon-rotation.fragment",
-          "configs/gemini-keyboard.fragment",
-          "configs/gemini-keyboard-wrrd.fragment",
-          "configs/gemini-keyboard-manual-reboot.fragment",
-          "configs/gemini-smp8.fragment",
-          "configs/gemini-emmc-development.fragment",
-          "configs/gemini-mt6797-pwrap-reset-serviceability.fragment",
-          "configs/gemini-a53-service-facilities.fragment"
-        ]
-      },
       "mt6397-rtc-wake": {
         "base": "allnoconfig",
         "fragments": [
@@ -98,34 +80,6 @@
         "base": "defconfig",
         "fragments": [
           "configs/gemini.fragment"
-        ]
-      },
-      "mt6797-a53-wifi-lifecycle": {
-        "base": "defconfig",
-        "patch_series": "patches/series-a53-wifi-lifecycle",
-        "fragments": [
-          "configs/gemini-handoff.fragment",
-          "configs/gemini-usbdiag.fragment",
-          "configs/gemini-clk-ignore-unused.fragment",
-          "configs/gemini-observability.fragment",
-          "configs/gemini-fbcon-rotation.fragment",
-          "configs/gemini-keyboard.fragment",
-          "configs/gemini-keyboard-wrrd.fragment",
-          "configs/gemini-keyboard-manual-reboot.fragment",
-          "configs/gemini-smp8.fragment",
-          "configs/gemini-emmc-development.fragment",
-          "configs/gemini-mt6797-pwrap-reset-serviceability.fragment",
-          "configs/gemini-a53-service-facilities.fragment",
-          "configs/gemini-a53-modern-conn-provider-compile.fragment",
-          "configs/gemini-a53-wifi-core-integration-compile.fragment",
-          "configs/gemini-a53-consys-owner-passive.fragment",
-          "configs/gemini-a53-wifi-firmware-probe.fragment",
-          "configs/gemini-a53-wifi-hif-probe.fragment",
-          "configs/gemini-a53-wifi-emi-set-probe.fragment",
-          "configs/gemini-a53-wifi-emi-copy-probe.fragment",
-          "configs/gemini-a53-wifi-wmt-start.fragment",
-          "configs/gemini-a53-wmt-default-query.fragment",
-          "configs/gemini-a53-wifi-lifecycle.fragment"
         ]
       },
       "mt6797-a53-station": {

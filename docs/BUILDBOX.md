@@ -141,7 +141,7 @@ any boot2 installation.
 
 The fixed MT6797 A72 owner-observer experiment has a separate compile-only
 Buildbox lane because its public Gemian 3.18 source and pinned Stretch
-cross-toolchain are not inputs to the upstream 7.1.3 manifest:
+cross-toolchain are not inputs to the upstream kernel manifest:
 
 ```sh
 ./scripts/buildbox build-gemian-observer

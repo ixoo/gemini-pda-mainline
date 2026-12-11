@@ -1,0 +1,162 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Sat, 26 Sep 2026 18:05:55 -0400
+Subject: [PATCH] pmdomain: mediatek: fail opted transitions on status read
+ errors
+
+The direct-control transition polls use a boolean status helper that
+ignores regmap read errors. An unreadable ACK can therefore be mistaken
+for a completed transition. This is unsafe for a future retained-fault
+MT6797 CONN domain.
+
+For opted domains, read both status registers with error checks and wait
+for a coherent requested state. Mixed status continues polling; a read
+error aborts immediately, so the existing opted failure latch retains
+the domain prerequisites. Reuse the same state read for initial-OFF
+admission. Existing domains keep their previous transition polls.
+
+Internal compile experiment only; synthetic author, no DCO
+certification.
+
+[Rebased onto v7.3.8: upstream moved the OFF acknowledgement wait into
+scpsys_ctl_pwrseq_off() and scpsys_modem_pwrseq_off(), so the coherent-
+state wait is made there.]
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/pmdomain/mediatek/mtk-pm-domains.c | 75 +++++++++++++++++-----
+ 1 file changed, 60 insertions(+), 15 deletions(-)
+
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+index 6ad53c8..d44c47e 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+@@ -62,6 +62,12 @@
+ #define MTK_MD_MTCMOS_ENABLE		18
+ #define MTK_MD_MTCMOS_DISABLE		19
+ 
++enum scpsys_power_state {
++	SCPSYS_STATE_OFF,
++	SCPSYS_STATE_ON,
++	SCPSYS_STATE_TRANSITION,
++};
++
+ struct scpsys_domain {
+ 	struct generic_pm_domain genpd;
+ 	const struct scpsys_domain_data *data;
+@@ -105,16 +111,14 @@ static bool scpsys_domain_is_on(struct scpsys_domain *pd)
+ 	return status && status2;
+ }
+ 
+-static int scpsys_require_initially_off(struct scpsys_domain *pd)
++/* Return OFF, ON, transitioning, or the first status-read error. */
++static int scpsys_domain_state(struct scpsys_domain *pd)
+ {
+ 	struct scpsys *scpsys = pd->scpsys;
+ 	u32 status, status2, mask2;
++	bool first, second;
+ 	int ret;
+ 
+-	if (!pd->data || !MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF) ||
+-	    !pd->data->sta_mask)
+-		return -EINVAL;
+-
+ 	mask2 = pd->data->sta2nd_mask ?: pd->data->sta_mask;
+ 	ret = regmap_read(scpsys->base, pd->data->pwr_sta_offs, &status);
+ 	if (ret)
+@@ -123,8 +127,37 @@ static int scpsys_require_initially_off(struct scpsys_domain *pd)
+ 	if (ret)
+ 		return ret;
+ 
+-	return (status & pd->data->sta_mask) || (status2 & mask2) ?
+-		-EBUSY : 0;
++	first = !!(status & pd->data->sta_mask);
++	second = !!(status2 & mask2);
++	if (first != second)
++		return SCPSYS_STATE_TRANSITION;
++
++	return first ? SCPSYS_STATE_ON : SCPSYS_STATE_OFF;
++}
++
++static int scpsys_require_initially_off(struct scpsys_domain *pd)
++{
++	int state;
++
++	if (!pd->data || !MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF) ||
++	    !pd->data->sta_mask)
++		return -EINVAL;
++
++	state = scpsys_domain_state(pd);
++	return state > 0 ? -EBUSY : state;
++}
++
++static int scpsys_wait_for_state(struct scpsys_domain *pd, int target)
++{
++	int state, ret;
++
++	ret = readx_poll_timeout(scpsys_domain_state, pd, state,
++				 state == target || state < 0,
++				 MTK_POLL_DELAY_US, MTK_POLL_TIMEOUT);
++	if (ret)
++		return ret;
++
++	return state < 0 ? state : 0;
+ }
+ 
+ static bool scpsys_hwv_domain_is_disable_done(struct scpsys_domain *pd)
+@@ -518,8 +551,11 @@ static int scpsys_ctl_pwrseq_on(struct scpsys_domain *pd)
+ 	regmap_set_bits(scpsys->base, pd->data->ctl_offs, PWR_ON_2ND_BIT);
+ 
+ 	/* wait until PWR_ACK = 1 */
+-	ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, tmp, MTK_POLL_DELAY_US,
+-				 MTK_POLL_TIMEOUT);
++	if (MTK_SCPD_CAPS(pd, MTK_SCPD_RETAIN_FAILED_STATE))
++		ret = scpsys_wait_for_state(pd, SCPSYS_STATE_ON);
++	else
++		ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, tmp,
++					 MTK_POLL_DELAY_US, MTK_POLL_TIMEOUT);
+ 	if (ret < 0)
+ 		return ret;
+ 
+@@ -622,8 +658,11 @@ static int scpsys_ctl_pwrseq_off(struct scpsys_domain *pd)
+ 	regmap_clear_bits(scpsys->base, pd->data->ctl_offs, PWR_ON_BIT);
+ 
+ 	/* wait until PWR_ACK = 0 */
+-	ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, !tmp, MTK_POLL_DELAY_US,
+-				 MTK_POLL_TIMEOUT);
++	if (MTK_SCPD_CAPS(pd, MTK_SCPD_RETAIN_FAILED_STATE))
++		ret = scpsys_wait_for_state(pd, SCPSYS_STATE_OFF);
++	else
++		ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, !tmp,
++					 MTK_POLL_DELAY_US, MTK_POLL_TIMEOUT);
+ 	if (ret < 0)
+ 		return ret;
+ 
+@@ -669,8 +708,11 @@ static int scpsys_modem_pwrseq_on(struct scpsys_domain *pd)
+ 	regmap_set_bits(scpsys->base, pd->data->ctl_offs, PWR_ON_BIT);
+ 
+ 	/* wait until PWR_ACK = 1 */
+-	ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, tmp, MTK_POLL_DELAY_US,
+-				 MTK_POLL_TIMEOUT);
++	if (MTK_SCPD_CAPS(pd, MTK_SCPD_RETAIN_FAILED_STATE))
++		ret = scpsys_wait_for_state(pd, SCPSYS_STATE_ON);
++	else
++		ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, tmp,
++					 MTK_POLL_DELAY_US, MTK_POLL_TIMEOUT);
+ 	if (ret < 0)
+ 		return ret;
+ 
+@@ -689,8 +731,11 @@ static int scpsys_modem_pwrseq_off(struct scpsys_domain *pd)
+ 		regmap_clear_bits(scpsys->base, pd->data->ctl_offs, PWR_RST_B_BIT);
+ 
+ 	/* wait until PWR_ACK = 0 */
+-	ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, !tmp, MTK_POLL_DELAY_US,
+-				 MTK_POLL_TIMEOUT);
++	if (MTK_SCPD_CAPS(pd, MTK_SCPD_RETAIN_FAILED_STATE))
++		ret = scpsys_wait_for_state(pd, SCPSYS_STATE_OFF);
++	else
++		ret = readx_poll_timeout(scpsys_domain_is_on, pd, tmp, !tmp,
++					 MTK_POLL_DELAY_US, MTK_POLL_TIMEOUT);
+ 	if (ret < 0)
+ 		return ret;
+ 

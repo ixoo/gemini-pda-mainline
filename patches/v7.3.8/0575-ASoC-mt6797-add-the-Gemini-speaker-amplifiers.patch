@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Sun, 1 Nov 2026 06:13:33 -0500
+Subject: [PATCH] ASoC: mt6797: add the Gemini speaker amplifiers
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ .../boot/dts/mediatek/mt6797-gemini-pda.dts    | 18 ++++++++++++++++++
+ sound/soc/mediatek/mt6797/mt6797-mt6351.c      |  2 ++
+ 2 files changed, 20 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt6797-gemini-pda.dts b/arch/arm64/boot/dts/mediatek/mt6797-gemini-pda.dts
+index 6f4cc76..66f89b6 100644
+--- a/arch/arm64/boot/dts/mediatek/mt6797-gemini-pda.dts
++++ b/arch/arm64/boot/dts/mediatek/mt6797-gemini-pda.dts
+@@ -48,6 +48,10 @@ sound {
+ 		audio-routing =
+ 			"Headphone", "Headphone L",
+ 			"Headphone", "Headphone R",
++			"Speaker Amp L IN", "Headphone L",
++			"Speaker Amp R IN", "Headphone R",
++			"Speaker", "Speaker Amp L OUT",
++			"Speaker", "Speaker Amp R OUT",
+ 			"AIN0", "Main Mic",
+ 			"AIN1", "Headset Mic",
+ 			"AIN2", "Back Mic";
+@@ -57,6 +61,20 @@ chosen {
+ 		stdout-path = "serial0:921600n8";
+ 	};
+ 
++	speaker_amp_left: audio-amplifier-left {
++		compatible = "awinic,aw8736";
++		mode-gpios = <&pio 243 GPIO_ACTIVE_HIGH>;
++		awinic,mode = <3>;
++		sound-name-prefix = "Speaker Amp L";
++	};
++
++	speaker_amp_right: audio-amplifier-right {
++		compatible = "awinic,aw8736";
++		mode-gpios = <&pio 244 GPIO_ACTIVE_HIGH>;
++		awinic,mode = <3>;
++		sound-name-prefix = "Speaker Amp R";
++	};
++
+ 	firmware {
+ 		mt6797_atag_devinfo: atag-devinfo {
+ 			compatible = "mediatek,mt6797-atag-devinfo";
+diff --git a/sound/soc/mediatek/mt6797/mt6797-mt6351.c b/sound/soc/mediatek/mt6797/mt6797-mt6351.c
+index 08d6183..db3b325 100644
+--- a/sound/soc/mediatek/mt6797/mt6797-mt6351.c
++++ b/sound/soc/mediatek/mt6797/mt6797-mt6351.c
+@@ -12,6 +12,7 @@
+ 
+ static const struct snd_soc_dapm_widget mt6797_mt6351_widgets[] = {
+ 	SND_SOC_DAPM_HP("Headphone", NULL),
++	SND_SOC_DAPM_SPK("Speaker", NULL),
+ 	SND_SOC_DAPM_MIC("Main Mic", NULL),
+ 	SND_SOC_DAPM_MIC("Headset Mic", NULL),
+ 	SND_SOC_DAPM_MIC("Back Mic", NULL),
+@@ -19,6 +20,7 @@ static const struct snd_soc_dapm_widget mt6797_mt6351_widgets[] = {
+ 
+ static const struct snd_kcontrol_new mt6797_mt6351_controls[] = {
+ 	SOC_DAPM_PIN_SWITCH("Headphone"),
++	SOC_DAPM_PIN_SWITCH("Speaker"),
+ 	SOC_DAPM_PIN_SWITCH("Main Mic"),
+ 	SOC_DAPM_PIN_SWITCH("Headset Mic"),
+ 	SOC_DAPM_PIN_SWITCH("Back Mic"),

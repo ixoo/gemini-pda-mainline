@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Tue, 21 Jul 2026 20:15:00 -0400
+Subject: [PATCH] dt-bindings: regulator: da9211: make interrupts optional
+
+The DA9211 regulator driver already treats client->irq == 0 as a
+supported configuration: it registers the regulators, skips the
+over-current IRQ setup, and emits a warning.  The binding nevertheless
+requires an interrupt for all
+DA9211--DA9215 and DA9223--DA9225 variants.
+
+Some boards use these regulators without wiring the interrupt.  Make the
+property optional so the schema describes the driver's existing contract.
+When present, the interrupt continues to have the same one-item constraint.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ Documentation/devicetree/bindings/regulator/dlg,da9211.yaml | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/Documentation/devicetree/bindings/regulator/dlg,da9211.yaml b/Documentation/devicetree/bindings/regulator/dlg,da9211.yaml
+index 4d7e495..6c80504 100644
+--- a/Documentation/devicetree/bindings/regulator/dlg,da9211.yaml
++++ b/Documentation/devicetree/bindings/regulator/dlg,da9211.yaml
+@@ -61,7 +61,6 @@ properties:
+ required:
+   - compatible
+   - reg
+-  - interrupts
+   - regulators
+ 
+ additionalProperties: false

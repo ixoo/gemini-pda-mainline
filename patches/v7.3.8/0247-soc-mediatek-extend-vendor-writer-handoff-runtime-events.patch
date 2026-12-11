@@ -1,0 +1,285 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Tue, 11 Aug 2026 02:30:00 -0400
+Subject: [PATCH] soc: mediatek: extend vendor writer handoff with runtime
+ events
+
+Carry the vendor lifecycle-event callback table through the explicit
+writer registration handoff. Registration now requires a validated
+runtime-event ABI and pins its exact table and context until unregister.
+The event IDs mirror the mainline runtime ledger while remaining a
+source-independent boundary for the vendor caller.
+
+The extension stays default-off and hardware-free: it performs no MMIO,
+provider registration, firmware operation, device action, or CPU
+admission. Missing or malformed runtime callbacks fail closed.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ .../mediatek/mt6797-dvfsp-vendor-owner-test.c | 48 +++++++++++++++++--
+ .../soc/mediatek/mt6797-dvfsp-vendor-owner.c  | 35 +++++++++++++-
+ .../soc/mediatek/mt6797-dvfsp-vendor-owner.h  | 33 +++++++++++--
+ 3 files changed, 107 insertions(+), 9 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner-test.c b/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner-test.c
+index 30b3e6d..bb4fe6e 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner-test.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner-test.c
+@@ -19,10 +19,13 @@ struct mt6797_dvfsp_vendor_test_devices {
+ struct mt6797_dvfsp_vendor_test_registration {
+ 	const struct mt6797_dvfsp_vendor_writer_bridge_ops *ops;
+ 	void *bridge_context;
++	const struct mt6797_dvfsp_vendor_runtime_ops *runtime_ops;
++	void *runtime_context;
+ 	u64 owner_handle;
+ 	u64 transition_handle;
+ 	unsigned int register_calls;
+ 	unsigned int unregister_calls;
++	unsigned int runtime_event_calls;
+ };
+ 
+ static unsigned int mt6797_dvfsp_vendor_test_callbacks;
+@@ -213,16 +216,41 @@ mt6797_dvfsp_vendor_test_writer_ops = {
+ 	.read_provenance = mt6797_dvfsp_vendor_test_writer_provenance,
+ };
+ 
++static int mt6797_dvfsp_vendor_test_runtime_event(
++	void *context, unsigned int type, unsigned int cpu)
++{
++	struct mt6797_dvfsp_vendor_test_registration *state = context;
++
++	if (!state || type >= MT6797_DVFSP_VENDOR_RUNTIME_EVENT_COUNT ||
++	    (cpu != MT6797_DVFSP_VENDOR_RUNTIME_CPU_NONE && cpu >= 10))
++		return -EINVAL;
++	state->runtime_event_calls++;
++	return 0;
++}
++
++static const struct mt6797_dvfsp_vendor_runtime_ops
++mt6797_dvfsp_vendor_test_runtime_ops = {
++	.abi = MT6797_DVFSP_VENDOR_RUNTIME_EVENT_ABI,
++	.event = mt6797_dvfsp_vendor_test_runtime_event,
++};
++
+ static int mt6797_dvfsp_vendor_test_register_owner(
+ 	void *context, const struct mt6797_dvfsp_vendor_writer_bridge_ops *ops,
+-	void *bridge_context, u64 owner_handle, u64 transition_handle)
++	void *bridge_context,
++	const struct mt6797_dvfsp_vendor_runtime_ops *runtime_ops,
++	void *runtime_context, u64 owner_handle, u64 transition_handle)
+ {
+ 	struct mt6797_dvfsp_vendor_test_registration *state = context;
+ 
+-	if (!state || !ops || ops->abi != MT6797_DVFSP_VENDOR_WRITER_BRIDGE_ABI)
++	if (!state || !ops || ops->abi != MT6797_DVFSP_VENDOR_WRITER_BRIDGE_ABI ||
++	    !runtime_ops ||
++	    runtime_ops->abi != MT6797_DVFSP_VENDOR_RUNTIME_EVENT_ABI ||
++	    !runtime_ops->event)
+ 		return -EINVAL;
+ 	state->ops = ops;
+ 	state->bridge_context = bridge_context;
++	state->runtime_ops = runtime_ops;
++	state->runtime_context = runtime_context;
+ 	state->owner_handle = owner_handle;
+ 	state->transition_handle = transition_handle;
+ 	state->register_calls++;
+@@ -231,11 +259,15 @@ static int mt6797_dvfsp_vendor_test_register_owner(
+ 
+ static int mt6797_dvfsp_vendor_test_unregister_owner(
+ 	void *context, const struct mt6797_dvfsp_vendor_writer_bridge_ops *ops,
+-	void *bridge_context, u64 owner_handle, u64 transition_handle)
++	void *bridge_context,
++	const struct mt6797_dvfsp_vendor_runtime_ops *runtime_ops,
++	void *runtime_context, u64 owner_handle, u64 transition_handle)
+ {
+ 	struct mt6797_dvfsp_vendor_test_registration *state = context;
+ 
+ 	if (!state || state->ops != ops || state->bridge_context != bridge_context ||
++	    state->runtime_ops != runtime_ops ||
++	    state->runtime_context != runtime_context ||
+ 	    state->owner_handle != owner_handle ||
+ 	    state->transition_handle != transition_handle)
+ 		return -EPROTO;
+@@ -299,6 +331,8 @@ static void mt6797_dvfsp_vendor_owner_binds_and_unbinds(
+ 	owner_ops.writer_registration_ops =
+ 		&mt6797_dvfsp_vendor_test_registration_ops;
+ 	owner_ops.writer_registration_context = &registration;
++	owner_ops.writer_runtime_ops = &mt6797_dvfsp_vendor_test_runtime_ops;
++	owner_ops.writer_runtime_context = &registration;
+ 	KUNIT_ASSERT_EQ(test,
+ 		mt6797_dvfsp_vendor_owner_bind(&owner, &resource_owner,
+ 			&owner_ops, 0x67970023,
+@@ -323,6 +357,14 @@ static void mt6797_dvfsp_vendor_owner_binds_and_unbinds(
+ 		mt6797_dvfsp_vendor_writer_bridge_ops());
+ 	KUNIT_EXPECT_EQ(test, registration.owner_handle, (u64)0x67970023);
+ 	KUNIT_EXPECT_EQ(test, registration.transition_handle, (u64)0x67970022);
++	KUNIT_EXPECT_PTR_EQ(test, registration.runtime_ops,
++		&mt6797_dvfsp_vendor_test_runtime_ops);
++	KUNIT_EXPECT_PTR_EQ(test, registration.runtime_context, &registration);
++	KUNIT_ASSERT_EQ(test, registration.runtime_ops->event(
++		registration.runtime_context,
++		MT6797_DVFSP_VENDOR_RUNTIME_CPU_ONLINE,
++		MT6797_DVFSP_VENDOR_RUNTIME_CPU_NONE), 0);
++	KUNIT_EXPECT_EQ(test, registration.runtime_event_calls, 1U);
+ 	KUNIT_EXPECT_EQ(test,
+ 		mt6797_dvfsp_vendor_owner_register_writer(&owner), -EINVAL);
+ 	KUNIT_EXPECT_EQ(test, mt6797_dvfsp_vendor_owner_unbind(&owner), -EBUSY);
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner.c b/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner.c
+index d31f7b5..2b9a12f 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-vendor-owner.c
+@@ -57,6 +57,17 @@ static int mt6797_dvfsp_vendor_owner_registration_ops_check(
+ 	return 0;
+ }
+ 
++static int mt6797_dvfsp_vendor_owner_runtime_ops_check(
++	const struct mt6797_dvfsp_vendor_runtime_ops *ops)
++{
++	if (!ops)
++		return -EOPNOTSUPP;
++	if (ops->abi != MT6797_DVFSP_VENDOR_RUNTIME_EVENT_ABI ||
++	    !ops->event)
++		return -EINVAL;
++	return 0;
++}
++
+ int mt6797_dvfsp_vendor_owner_bind(
+ 	struct mt6797_dvfsp_vendor_owner *owner,
+ 	struct mt6797_dvfsp_resource_owner *resource_owner,
+@@ -119,6 +130,8 @@ int mt6797_dvfsp_vendor_owner_register_writer(
+ 	struct mt6797_dvfsp_vendor_owner *owner)
+ {
+ 	const struct mt6797_dvfsp_vendor_writer_registration_ops *ops;
++	const struct mt6797_dvfsp_vendor_runtime_ops *runtime_ops;
++	void *runtime_context;
+ 	int ret;
+ 
+ 	if (!owner || !owner->bound || owner->writer_registered)
+@@ -126,6 +139,11 @@ int mt6797_dvfsp_vendor_owner_register_writer(
+ 	ops = owner->ops.writer_registration_ops;
+ 	if (!ops)
+ 		return -EOPNOTSUPP;
++	runtime_ops = owner->ops.writer_runtime_ops;
++	runtime_context = owner->ops.writer_runtime_context;
++	ret = mt6797_dvfsp_vendor_owner_runtime_ops_check(runtime_ops);
++	if (ret)
++		return ret;
+ 
+ 	ret = mt6797_dvfsp_vendor_writer_bridge_init(&owner->writer_bridge,
+ 		&owner->writer);
+@@ -134,12 +152,15 @@ int mt6797_dvfsp_vendor_owner_register_writer(
+ 
+ 	ret = ops->register_owner(owner->ops.writer_registration_context,
+ 		mt6797_dvfsp_vendor_writer_bridge_ops(), &owner->writer_bridge,
+-		owner->owner_handle, owner->transition_handle);
++		runtime_ops, runtime_context, owner->owner_handle,
++		owner->transition_handle);
+ 	if (ret) {
+ 		memset(&owner->writer_bridge, 0, sizeof(owner->writer_bridge));
+ 		return ret;
+ 	}
+ 
++	owner->writer_runtime_ops = runtime_ops;
++	owner->writer_runtime_context = runtime_context;
+ 	owner->writer_registered = true;
+ 	return 0;
+ }
+@@ -149,6 +170,8 @@ int mt6797_dvfsp_vendor_owner_unregister_writer(
+ 	struct mt6797_dvfsp_vendor_owner *owner)
+ {
+ 	const struct mt6797_dvfsp_vendor_writer_registration_ops *ops;
++	const struct mt6797_dvfsp_vendor_runtime_ops *runtime_ops;
++	void *runtime_context;
+ 	int ret;
+ 
+ 	if (!owner || !owner->bound || !owner->writer_registered)
+@@ -156,14 +179,22 @@ int mt6797_dvfsp_vendor_owner_unregister_writer(
+ 	ops = owner->ops.writer_registration_ops;
+ 	if (!ops)
+ 		return -EINVAL;
++	runtime_ops = owner->writer_runtime_ops;
++	runtime_context = owner->writer_runtime_context;
++	ret = mt6797_dvfsp_vendor_owner_runtime_ops_check(runtime_ops);
++	if (ret)
++		return ret;
+ 
+ 	ret = ops->unregister_owner(owner->ops.writer_registration_context,
+ 		mt6797_dvfsp_vendor_writer_bridge_ops(), &owner->writer_bridge,
+-		owner->owner_handle, owner->transition_handle);
++		runtime_ops, runtime_context, owner->owner_handle,
++		owner->transition_handle);
+ 	if (ret)
+ 		return ret;
+ 
+ 	owner->writer_registered = false;
++	owner->writer_runtime_ops = NULL;
++	owner->writer_runtime_context = NULL;
+ 	memset(&owner->writer_bridge, 0, sizeof(owner->writer_bridge));
+ 	return 0;
+ }
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-vendor-owner.h b/include/linux/soc/mediatek/mt6797-dvfsp-vendor-owner.h
+index f3a44cc..143a42c 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-vendor-owner.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-vendor-owner.h
+@@ -10,18 +10,39 @@
+ 
+ #define MT6797_DVFSP_VENDOR_OWNER_ABI	1
+ #define MT6797_DVFSP_VENDOR_WRITER_REGISTRATION_ABI	1
++#define MT6797_DVFSP_VENDOR_RUNTIME_EVENT_ABI	1
++#define MT6797_DVFSP_VENDOR_RUNTIME_EVENT_COUNT	8
++#define MT6797_DVFSP_VENDOR_RUNTIME_CPU_NONE	(~0U)
++
++enum mt6797_dvfsp_vendor_runtime_event_type {
++	MT6797_DVFSP_VENDOR_RUNTIME_CPU_ONLINE,
++	MT6797_DVFSP_VENDOR_RUNTIME_CPU_DOWN_PREPARE,
++	MT6797_DVFSP_VENDOR_RUNTIME_CPU_DOWN_FAILED,
++	MT6797_DVFSP_VENDOR_RUNTIME_PM_SUSPEND_PREPARE,
++	MT6797_DVFSP_VENDOR_RUNTIME_PM_POST_SUSPEND,
++	MT6797_DVFSP_VENDOR_RUNTIME_CLOCK_TRANSITION,
++	MT6797_DVFSP_VENDOR_RUNTIME_RAIL_TRANSITION,
++	MT6797_DVFSP_VENDOR_RUNTIME_PCM_FAULT,
++};
++
++struct mt6797_dvfsp_vendor_runtime_ops {
++	u32 abi;
++	int (*event)(void *context, unsigned int type, unsigned int cpu);
++};
+ 
+ /* The external vendor-aware caller owns this registration lifetime. */
+ struct mt6797_dvfsp_vendor_writer_registration_ops {
+ 	u32 abi;
+ 	int (*register_owner)(void *context,
+ 		const struct mt6797_dvfsp_vendor_writer_bridge_ops *ops,
+-		void *bridge_context, u64 owner_handle,
+-		u64 transition_handle);
++		void *bridge_context,
++		const struct mt6797_dvfsp_vendor_runtime_ops *runtime_ops,
++		void *runtime_context, u64 owner_handle, u64 transition_handle);
+ 	int (*unregister_owner)(void *context,
+ 		const struct mt6797_dvfsp_vendor_writer_bridge_ops *ops,
+-		void *bridge_context, u64 owner_handle,
+-		u64 transition_handle);
++		void *bridge_context,
++		const struct mt6797_dvfsp_vendor_runtime_ops *runtime_ops,
++		void *runtime_context, u64 owner_handle, u64 transition_handle);
+ };
+ 
+ /*
+@@ -44,6 +65,8 @@ struct mt6797_dvfsp_vendor_owner_ops {
+ 	const struct mt6797_dvfsp_vendor_writer_registration_ops
+ 		*writer_registration_ops;
+ 	void *writer_registration_context;
++	const struct mt6797_dvfsp_vendor_runtime_ops *writer_runtime_ops;
++	void *writer_runtime_context;
+ };
+ 
+ /*
+@@ -59,6 +82,8 @@ struct mt6797_dvfsp_vendor_owner {
+ 	struct mt6797_dvfsp_calibrated_provider provider;
+ 	struct mt6797_dvfsp_vendor_writer writer;
+ 	struct mt6797_dvfsp_vendor_writer_bridge writer_bridge;
++	const struct mt6797_dvfsp_vendor_runtime_ops *writer_runtime_ops;
++	void *writer_runtime_context;
+ 	u64 owner_handle;
+ 	u64 transition_handle;
+ 	bool bound;

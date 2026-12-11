@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 2 Nov 2026 20:15:29 -0500
+Subject: [PATCH] drm/mediatek: dsi: select command mode after the engine reset
+
+The engine reset does not clear DSI_MODE_CTRL. On a panel the loader left
+running it still reads video mode at poweron, so mtk_dsi_host_transfer()
+stops a stream that is not running and waits for a VM_DONE interrupt that
+never comes. Select command mode after the reset. The retained Gemian register
+capture shows this register at 3, burst video, while the panel is running.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_dsi.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_dsi.c b/drivers/gpu/drm/mediatek/mtk_dsi.c
+index b527480..46a56b4 100644
+--- a/drivers/gpu/drm/mediatek/mtk_dsi.c
++++ b/drivers/gpu/drm/mediatek/mtk_dsi.c
+@@ -737,7 +737,13 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
+ 		writel(FORCE_COMMIT | BYPASS_SHADOW,
+ 		       dsi->regs + dsi->driver_data->reg_shadow_dbg_off);
+ 
++	mtk_dsi_stop(dsi);
+ 	mtk_dsi_reset_engine(dsi);
++	/*
++	 * The reset leaves DSI_MODE_CTRL alone, and a transfer that finds a
++	 * loader's video mode there waits for a VM_DONE that never comes.
++	 */
++	mtk_dsi_set_cmd_mode(dsi);
+ 	mtk_dsi_phy_timconfig(dsi);
+ 
+ 	mtk_dsi_ps_control(dsi, true);

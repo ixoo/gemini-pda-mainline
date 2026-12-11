@@ -1,0 +1,134 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Sat, 26 Sep 2026 17:40:16 -0400
+Subject: [PATCH] pmdomain: mediatek: require confirmed OFF for opted domains
+
+KEEP_DEFAULT_OFF currently warns when an island reads ON, but still
+registers it as OFF. Its status helper also ignores regmap errors and
+collapses mixed dual-status bits into OFF. A future MT6797 CONN child
+needs a fail-closed initial state before any consumer can attach.
+
+Add an opt-in capability that reads both status registers and rejects
+ON, mixed, or unreadable state before genpd registration. Require it
+to be paired with KEEP_DEFAULT_OFF. Existing SoCs retain their prior
+behavior; no domain selects the new capability in this patch.
+
+Internal experiment only; synthetic non-certifying author, no DCO.
+Base: Linux 7.1.3, mtk-pm-domains.c SHA-256
+d9a2fc3d875ec737a01234109115db9d39779b64597c2888d6db631970184f3b.
+
+[Rebased onto v7.3.8: upstream uses caps BIT(13) and BIT(14), so
+REQUIRE_INIT_OFF is BIT(15) and caps is widened to u32; the unconfirmed
+branch keeps the upstream HW-voter is-on check.]
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/pmdomain/mediatek/mtk-pm-domains.c | 53 ++++++++++++++++++----
+ drivers/pmdomain/mediatek/mtk-pm-domains.h |  6 ++-
+ 2 files changed, 49 insertions(+), 10 deletions(-)
+
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.c b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+index f0fa79e..53c1dcc 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.c
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.c
+@@ -104,6 +104,28 @@ static bool scpsys_domain_is_on(struct scpsys_domain *pd)
+ 	return status && status2;
+ }
+ 
++static int scpsys_require_initially_off(struct scpsys_domain *pd)
++{
++	struct scpsys *scpsys = pd->scpsys;
++	u32 status, status2, mask2;
++	int ret;
++
++	if (!pd->data || !MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF) ||
++	    !pd->data->sta_mask)
++		return -EINVAL;
++
++	mask2 = pd->data->sta2nd_mask ?: pd->data->sta_mask;
++	ret = regmap_read(scpsys->base, pd->data->pwr_sta_offs, &status);
++	if (ret)
++		return ret;
++	ret = regmap_read(scpsys->base, pd->data->pwr_sta2nd_offs, &status2);
++	if (ret)
++		return ret;
++
++	return (status & pd->data->sta_mask) || (status2 & mask2) ?
++		-EBUSY : 0;
++}
++
+ static bool scpsys_hwv_domain_is_disable_done(struct scpsys_domain *pd)
+ {
+ 	const struct scpsys_hwv_domain_data *hwv = pd->hwv_data;
+@@ -988,17 +1010,32 @@ generic_pm_domain *scpsys_add_one_domain(struct scpsys *scpsys, struct device_no
+ 	 * software.  The unused domains will be switched off during
+ 	 * late_init time.
+ 	 */
++	if (MTK_SCPD_CAPS(pd, MTK_SCPD_REQUIRE_INIT_OFF) &&
++	    !MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF)) {
++		ret = -EINVAL;
++		goto err_put_subsys_clocks;
++	}
+ 	if (MTK_SCPD_CAPS(pd, MTK_SCPD_KEEP_DEFAULT_OFF)) {
+-		bool domain_is_on;
++		if (MTK_SCPD_CAPS(pd, MTK_SCPD_REQUIRE_INIT_OFF)) {
++			ret = scpsys_require_initially_off(pd);
++			if (ret) {
++				dev_err_probe(scpsys->dev, ret,
++					      "%pOF: domain is not confirmed off\n",
++					      node);
++				goto err_put_subsys_clocks;
++			}
++		} else {
++			bool domain_is_on;
+ 
+-		if (scpsys->soc_data->type == SCPSYS_MTCMOS_TYPE_HW_VOTER)
+-			domain_is_on = scpsys_hwv_domain_is_enable_done(pd);
+-		else
+-			domain_is_on = scpsys_domain_is_on(pd);
++			if (scpsys->soc_data->type == SCPSYS_MTCMOS_TYPE_HW_VOTER)
++				domain_is_on = scpsys_hwv_domain_is_enable_done(pd);
++			else
++				domain_is_on = scpsys_domain_is_on(pd);
+ 
+-		if (domain_is_on)
+-			dev_warn(scpsys->dev,
+-				 "%pOF: A default off power domain has been ON\n", node);
++			if (domain_is_on)
++				dev_warn(scpsys->dev,
++					 "%pOF: A default off power domain has been ON\n", node);
++		}
+ 	} else {
+ 		ret = pd->genpd.power_on(&pd->genpd);
+ 		if (ret < 0) {
+diff --git a/drivers/pmdomain/mediatek/mtk-pm-domains.h b/drivers/pmdomain/mediatek/mtk-pm-domains.h
+index 45da83e..b620789 100644
+--- a/drivers/pmdomain/mediatek/mtk-pm-domains.h
++++ b/drivers/pmdomain/mediatek/mtk-pm-domains.h
+@@ -19,6 +19,8 @@
+ #define MTK_SCPD_INFRA_PWR_CTL		BIT(12)
+ #define MTK_SCPD_SIMPLE_PWRSEQ		BIT(13)
+ #define MTK_SCPD_MODEM_SECURE_PWRSEQ	BIT(14)
++/* Fail registration unless both power-status bits are readable and clear. */
++#define MTK_SCPD_REQUIRE_INIT_OFF	BIT(15)
+ #define MTK_SCPD_CAPS(_scpd, _x)	((_scpd)->data ?		\
+ 					 (_scpd)->data->caps & (_x) :	\
+ 					 (_scpd)->hwv_data->caps & (_x))
+@@ -175,7 +177,7 @@ struct scpsys_domain_data {
+ 	u32 sram_pdn_ack_bits;
+ 	int ext_buck_iso_offs;
+ 	u32 ext_buck_iso_mask;
+-	u16 caps;
++	u32 caps;
+ 	enum scpsys_rtff_type rtff_type;
+ 	const struct scpsys_bus_prot_data bp_cfg[SPM_MAX_BUS_PROT_DATA];
+ 	int pwr_sta_offs;
+@@ -205,7 +207,7 @@ struct scpsys_hwv_domain_data {
+ 	u16 clr_sta;
+ 	u8 setclr_bit;
+ 	u8 sta_bit;
+-	u16 caps;
++	u32 caps;
+ };
+ 
+ struct scpsys_soc_data {
