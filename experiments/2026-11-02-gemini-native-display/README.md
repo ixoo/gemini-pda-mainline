@@ -577,6 +577,58 @@ Not shown:
 On the Gemini the display also needs contiguous client buffers ([above](#cma-on-the-device-and-the-swiotlb-message)),
 so a device run can still end in an import failure.
 
+### On the Gemini, behind the M4U (boot `611b5b2c`, image 147, 2026-12-10, owner-approved)
+
+The display ran behind the M4U after a hand reload
+([M4U record](../2026-07-12-mt6797-m4u-smi-recovery/README.md#result-boot-611b5b2c-image-147-2026-12-10-owner-approved)).
+Builds came from the dev VM against the card's exact package versions: libplacebo
+7.387.0 with the overlay patch, mpv 0.42.0 with the hint patch, and Umbriel
+`94ab596` with the card's six recipe patches plus the scene patch. They ran from `/tmp`
+through a runtime drop-in on `gemini-session@julien`; nothing was installed. Clip:
+H.264 1080p30, 10 s, fullscreen, `--vo=gpu-next --hwdec=vaapi --profile=fast`.
+
+Observed: each fix uncovered the next block, as Umbriel reported it.
+
+| Step | Umbriel's direct-scanout status | Cause found |
+| --- | --- | --- |
+| patched binaries | `color_conversion` | mpv tags its surface with a luminance range (reference 203); the scene refuses any buffer with one |
+| `--target-colorspace-hint=no` | `transform` | Umbriel creates `wl_compositor` version 5; `preferred_buffer_transform` needs 6, so mpv never got the hint |
+| Umbriel at version 6 (test change) | `rejected` | the hint and `set_buffer_transform(1)` now pass. wlroots: XR30 with AFBC `0x0800000000000051` "cannot be scanned out". mpv's EGL picked 10-bit, the plane lists eight-bit formats, LINEAR only, so Mesa used the main tranche |
+| `--egl-output-format=rgb8` | `rejected` | the atomic test returns `-ERANGE`: at scale 2.3 the fullscreen surface is 939x469, 1079 rows for a 1080-row buffer, and the OVL cannot scale |
+| scale 2.25 (960x480, test config) | `active` | no M4U fault (SPI 156 at 0), no new swiotlb line |
+
+`PAN_MESA_DEBUG=linear` alone did not help; the format was the block there.
+
+Same config (scale 2.25, both mpv options), stock mpv composited against patched mpv
+scanned out. GPU fragment time from Panfrost fdinfo, each client counted once;
+the compositor over each run's window (about 10 to 13 s), mpv over its first 9 s:
+
+| Run | Dropped | CPU idle | Compositor GPU | mpv GPU |
+| --- | --- | --- | --- | --- |
+| H.264, composited (two runs) | 22, 6 | 87.9, 86.2 | 3.23, 2.17 s | 1.72, 1.88 s |
+| H.264, scanout (two runs) | 6, 11 | 89.6, 89.3 | 0.63, 0.57 s | 2.39, 2.35 s |
+| HEVC, composited / scanout | 6 / 14 | 87.0 / 89.6 | 2.18 / 0.50 s | 1.88 / 2.44 s |
+| VP9, composited / scanout | 8 / 14 | 89.7 / 89.5 | 2.19 / 0.56 s | 1.93 / 2.38 s |
+
+Analysis:
+
+- Direct scanout of a pre-rotated client buffer works on this display behind the
+  M4U [O]. The compositor's GPU time drops by about 1.6 s per run; mpv's rises by
+  about 0.5 s, so the GPU works about a quarter less in total [O]. Why mpv costs
+  more when it draws rotated was not traced: a rotated sampling pattern or a
+  different buffer layout are candidates [I, weak].
+- Dropped frames and CPU idle did not improve beyond the run-to-run spread [O].
+  The decoder and mpv's own pass are unchanged; the saving is GPU time, which
+  matters for power, and that was not measured.
+- What a default setup would need, beyond the four patches: Umbriel at
+  `wl_compositor` 6, which also sends `preferred_buffer_scale` 3 to clients that
+  lack fractional scaling [I]; mpv on eight-bit output and without the colour-space
+  hint; and a scale that divides 2160x1080 exactly (2.25 or 2.4 rather than the
+  owner's 2.3), or a fullscreen size that the compositor rounds up to the panel.
+
+Raw runs and the Wayland traces are private (`artifacts/card-32/prerotate/`). The
+station went back to the stock session at scale 2.3 afterwards.
+
 ## A blanked display relit by a resume (fixed by 0684)
 
 The power tests found the display on after a `mem` resume that had started blanked
