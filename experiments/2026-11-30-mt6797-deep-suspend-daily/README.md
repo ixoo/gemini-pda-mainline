@@ -432,7 +432,7 @@ observation, [I] an inference.
 
 ### Proposed test T-PDN: the suspend with CPU0 powered down
 
-[`proposals/0001`](proposals/0001-soc-mediatek-mt6797-spm-sleep-optionally-power-CPU0-.patch)
+[`1041`](../../patches/v7.3.8/1041-soc-mediatek-mt6797-spm-sleep-optionally-power-CPU0-.patch)
 (module only, the owner's code) adds `sleep_cpu_pdn`, off by default and read
 at each suspend. When set, the suspend program runs with flag bit 0 clear and
 CPU0 takes the same PSCI cluster power-down as the SODI idle state, as the
