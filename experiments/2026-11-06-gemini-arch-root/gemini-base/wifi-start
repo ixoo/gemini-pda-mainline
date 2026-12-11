@@ -21,4 +21,17 @@ done
 for module in mt6797-wlan-core mt6797-consys mac; do
     modprobe "$module" || { echo "$module-failed"; exit 1; }
 done
+# The phy registers once the firmware runs, about 0.3-1.2 s after the modules load, and the
+# driver refuses to bring its netdev up (EOPNOTSUPP) until it finishes configuring just after.
+# An iwd already running when the phy appears can try inside that window and never retries
+# (card-32 boot 7299efc7). So return only once the netdev exists, plus a margin: iwd starts
+# after this at boot (gemini-wifi.service) and after a suspend (sleep-radios).
+netdev() { for d in /sys/class/net/*/phy80211; do [ -e "$d" ] && return 0; done; return 1; }
+waited=0
+until netdev; do
+    [ "$waited" -ge 10 ] && { echo "on-no-netdev country=$WIRELESS_REGDOM"; exit 0; }
+    sleep 1
+    waited=$((waited + 1))
+done
+sleep 1
 echo "on country=$WIRELESS_REGDOM"

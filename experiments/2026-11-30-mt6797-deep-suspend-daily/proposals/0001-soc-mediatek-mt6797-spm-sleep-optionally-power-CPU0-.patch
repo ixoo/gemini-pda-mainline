@@ -1,0 +1,112 @@
+From c5b14745822a586979096726a9e2763923899fd9 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Fri, 11 Dec 2026 08:07:30 -0500
+Subject: [PATCH] soc: mediatek: mt6797-spm-sleep: optionally power CPU0 down
+ in a suspend
+
+A mem suspend keeps CPU0 powered in WFI while the suspend program runs
+(SPM_SW_FLAG bit 0 set). In SODI periods that same entry hangs at low
+operating points in the program's bus-master pause, and a mem suspend
+that follows SODI residency has hung in four of five tries. The vendor's
+suspend never runs that entry: it powers CPU0, its cluster and MCUSYS
+down through PSCI CPU_SUSPEND, as the SODI idle state already does here.
+
+Add sleep_cpu_pdn, off by default and read at each suspend. When set,
+the suspend program runs with flag bit 0 clear and CPU0 takes the same
+PSCI cluster power-down as the SODI idle state. In a suspend the syscore
+step has already run cpu_pm_enter(), so it is not called again there.
+
+To read the results, the wake line now reports whether this run powered
+CPU0 down, instead of the SODI scenario's flag, and each suspend logs
+the rate CPU0 keeps once cpufreq is suspended.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-spm-sleep.c | 25 ++++++++++++++++++++++---
+ 1 file changed, 22 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-spm-sleep.c b/drivers/soc/mediatek/mt6797-spm-sleep.c
+index 130fa7245..4dafecfdb 100644
+--- a/drivers/soc/mediatek/mt6797-spm-sleep.c
++++ b/drivers/soc/mediatek/mt6797-spm-sleep.c
+@@ -597,6 +597,7 @@ struct spm_wake {
+ 	u32 cpu_pwr, cpu_pwr2, buck_iso;	/* at entry, with CPU0 powered down (D6) */
+ 	bool im_reused, im_stuck;
+ 	bool backstop;		/* CPU0's timer ended the wait, not the PCM */
++	bool pdn;		/* CPU0 powered down through PSCI in this run */
+ 	int pdn_ret;		/* cpu_pm_enter or psci_cpu_suspend_enter result */
+ 	u32 rd_en, rd_pend;	/* CPU0's SGIs and PPIs at entry */
+ 	u64 isr_el1;		/* at entry */
+@@ -675,6 +676,16 @@ MODULE_PARM_DESC(timer_resleep, "Sleep again in place when only the PCM timer wo
+ 
+ static unsigned int resleeps;	/* timer-only periods slept again in this suspend */
+ 
++/*
++ * The vendor's suspend powers CPU0, its cluster and MCUSYS down through PSCI
++ * CPU_SUSPEND, the entry the SODI idle state takes. By default a suspend
++ * keeps CPU0 powered in WFI, the entry whose master pause hangs SODI periods
++ * at low operating points. Read at each suspend.
++ */
++static bool sleep_cpu_pdn;
++module_param(sleep_cpu_pdn, bool, 0644);
++MODULE_PARM_DESC(sleep_cpu_pdn, "Suspend: power CPU0 down through PSCI CPU_SUSPEND, as the vendor does");
++
+ /* The PCM timer counts 32,768 Hz ticks in 32 bits: about 36 hours */
+ #define SPM_TIMER_MAX_S		(U32_MAX / 32768)
+ /* How long after its timer a suspend program may take to return */
+@@ -1268,6 +1279,7 @@ static int spm_run(const struct spm_scen *sc)
+ 
+ 	s.entered = false;
+ 	memset(&s.wake, 0, sizeof(s.wake));
++	s.wake.pdn = pdn;
+ 
+ 	if (!spm_cpus_alone() || smp_processor_id() != 0)
+ 		return -EBUSY;
+@@ -1552,12 +1564,14 @@ static int spm_run(const struct spm_scen *sc)
+ 		 * WFI comes after this function returns.
+ 		 */
+ 		dsb(sy);
+-		s.wake.pdn_ret = cpu_pm_enter();
++		/* In a suspend, the syscore step has run cpu_pm_enter() already */
++		s.wake.pdn_ret = sc == &s.sleep ? 0 : cpu_pm_enter();
+ 		if (!s.wake.pdn_ret) {
+ 			/* psci_cpu_suspend_enter exists only with CONFIG_CPU_IDLE */
+ 			s.wake.pdn_ret = IS_ENABLED(CONFIG_CPU_IDLE) ?
+ 				psci_cpu_suspend_enter(SODI_PSCI_CLUSTER_PDN) : -EOPNOTSUPP;
+-			cpu_pm_exit();
++			if (sc != &s.sleep)
++				cpu_pm_exit();
+ 		}
+ 		s.wake.cnt_psci_back = __arch_counter_get_cntvct();
+ 		/*
+@@ -1820,6 +1834,8 @@ static int spm_enter(suspend_state_t state)
+ 		return -EINVAL;
+ 	if (!spm_off(CONN_PWR_CON))
+ 		return -EBUSY;
++	s.sleep.cpu_pdn = READ_ONCE(sleep_cpu_pdn);
++	s.sleep.flags = s.sleep.cpu_pdn ? s.flags & ~BIT(0) : s.flags;
+ 	resleeps = 0;
+ 	left = battery_s;
+ 	for (;;) {
+@@ -1889,6 +1905,9 @@ static int spm_prepare(void)
+ 
+ 	if (timer_sec < 1 || timer_sec > 600)
+ 		return -EINVAL;
++	/* cpufreq is suspended by now: CPU0 keeps this rate for the program */
++	dev_info(&s.pdev->dev, "suspend: CPU0 at %u kHz, cpu pdn %d\n",
++		 cpufreq_quick_get(0), READ_ONCE(sleep_cpu_pdn));
+ 	ret = spm_pmic_prepare();
+ 	if (ret) {
+ 		spm_pmic_finish();
+@@ -1940,7 +1959,7 @@ static void spm_log_wake(const char *what)
+ 	dev_info(&s.pdev->dev, "%s: kick to first WFI %llu ns, cpu pdn %d ret %d, cpu power %08x %08x, buck iso %08x>%08x\n",
+ 		 what, mul_u64_u64_div_u64(s.wake.cnt_wfi - s.wake.cnt_pcm_kick, NSEC_PER_SEC,
+ 					   arch_timer_get_cntfrq()),
+-		 !(s.sodi.flags & BIT(0)), s.wake.pdn_ret, s.wake.cpu_pwr, s.wake.cpu_pwr2,
++		 s.wake.pdn, s.wake.pdn_ret, s.wake.cpu_pwr, s.wake.cpu_pwr2,
+ 		 s.wake.buck_iso, spm_rd(CPU_EXT_BUCK_ISO));
+ 	dev_info(&s.pdev->dev, "%s: im fsm %08x>%08x after %u us, reused=%d stuck=%d\n",
+ 		 what, s.wake.im_fsm0, s.wake.im_fsm1, s.wake.im_us,
+-- 
+2.43.0
+
