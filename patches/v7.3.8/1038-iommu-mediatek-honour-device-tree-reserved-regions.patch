@@ -1,6 +1,6 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Julien Etienne <julien.etienne@gmail.com>
-Date: Thu, 10 Dec 2026 22:20:00 -0500
+Date: Thu, 10 Dec 2026 22:26:13 -0500
 Subject: [PATCH] iommu/mediatek: honour device-tree reserved regions
 
 mtk_iommu reports only its own IOVA-region reservations, so a
@@ -12,13 +12,20 @@ Append the generic DMA reserved regions, which include those from the
 device tree, the way the Arm SMMU drivers do, and do so even when the
 master has no IOVA region of its own.
 
+The core installs direct mappings before the first attach, but this
+driver only allocates its page table and picks its bank at attach.
+Make iova_to_phys report nothing, map fail and iotlb_sync do nothing
+until then, as flush_iotlb_all already does, so the core falls back to
+mapping the regions right after the attach instead of dereferencing a
+NULL page table.
+
 Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
 ---
- drivers/iommu/mtk_iommu.c | 7 ++++++-
- 1 file changed, 6 insertions(+), 1 deletion(-)
+ drivers/iommu/mtk_iommu.c | 17 ++++++++++++++++-
+ 1 file changed, 16 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
-index d425e246c..f8db675bc 100644
+index d425e246c..d5c3ccc26 100644
 --- a/drivers/iommu/mtk_iommu.c
 +++ b/drivers/iommu/mtk_iommu.c
 @@ -35,6 +35,8 @@
@@ -30,7 +37,38 @@ index d425e246c..f8db675bc 100644
  #define REG_MMU_PT_BASE_ADDR			0x000
  
  #define REG_MMU_INVALIDATE			0x020
-@@ -1039,7 +1041,7 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
+@@ -819,6 +821,10 @@ static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
+ {
+ 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
+ 
++	/* The page table only exists once the domain is attached. */
++	if (!dom->iop)
++		return -ENODEV;
++
+ 	/* The "4GB mode" M4U physically can not use the lower remap of Dram. */
+ 	if (dom->bank->parent_data->enable_4GB)
+ 		paddr |= BIT_ULL(32);
+@@ -851,6 +857,9 @@ static void mtk_iommu_iotlb_sync(struct iommu_domain *domain,
+ 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
+ 	size_t length = gather->end - gather->start + 1;
+ 
++	if (!dom->bank)
++		return;
++
+ 	mtk_iommu_tlb_flush_range_sync(gather->start, length, dom->bank);
+ }
+ 
+@@ -869,6 +878,9 @@ static phys_addr_t mtk_iommu_iova_to_phys(struct iommu_domain *domain,
+ 	struct mtk_iommu_domain *dom = to_mtk_domain(domain);
+ 	phys_addr_t pa;
+ 
++	if (!dom->iop)
++		return 0;
++
+ 	pa = dom->iop->iova_to_phys(dom->iop, iova);
+ 	if (IS_ENABLED(CONFIG_PHYS_ADDR_T_64BIT) &&
+ 	    dom->bank->parent_data->enable_4GB &&
+@@ -1039,7 +1051,7 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
  	int prot = IOMMU_WRITE | IOMMU_READ;
  
  	if ((int)regionid < 0)
@@ -39,7 +77,7 @@ index d425e246c..f8db675bc 100644
  	curdom = data->plat_data->iova_region + regionid;
  	for (i = 0; i < data->plat_data->iova_region_nr; i++) {
  		resv = data->plat_data->iova_region + i;
-@@ -1057,6 +1059,9 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
+@@ -1057,6 +1069,9 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
  
  		list_add_tail(&region->list, head);
  	}
