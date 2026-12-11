@@ -514,7 +514,23 @@ branch above: make the PSCI entry the suspend's default in a follow-up, measure
 its draw in the A/B windows, soak it overnight, then propose unmasking
 `gemini-sodi`.
 
-**Writes it needs (owner approval list).**
+**A fifth hang, without the power-down (same boot).** After the run restored
+`sleep_cpu_pdn=0` and disabled SODI, Noctalia's next idle suspend, about 10 min
+later and the first with CPU0 kept powered after those 18,466 SODI entries, did not
+return: the journal ends at `PM: suspend entry (deep)` after CONSYS unloaded, and
+neither a key nor the cable woke it; the owner forced a power-off [O]. Nothing
+reached pstore (`console_suspend` was back on). This is the earlier pattern (now
+5 hangs of 10 idle suspends after SODI with CPU0 kept powered, 0 of 7 with it
+powered down) [O]. So the SODI residency leaves the kept-powered entry at risk even
+once SODI is disabled again [I].
+
+**Default (owner: "Yes, do it", 2026-12-11).** gemini-base's `spm-sleep.conf` now
+sets `sleep_cpu_pdn=1`; the same file was installed over gemini-base 78's on
+card-32 ahead of the next package. `gemini-sodi` stays masked until the draw and an
+overnight soak with the power-down. Draw A/B (four 600 s windows, 0/1/0/1) is
+staged; not run yet, since the cable was in and the display stalled on the
+recovery boot `dde57b52` (see the M4U record).
+
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
    covers reviewed module code).

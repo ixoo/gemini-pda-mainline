@@ -568,6 +568,26 @@ landing on an overlay still partly reading the splash, but one boot is weak supp
 [I, weak]. 1040 stops the overlay at probe on every boot, so it covers that path
 too; more boots of image 151 or later will show whether the stall is gone.
 
+**The stall on image 152 (boot `dde57b52`, 2026-12-11).** Image 152 has 1038-1040
+and only a changed suspend module. Its first boot (`84a420e0`) drew normally. The
+second, after the owner forced a power-off from a suspend hang, stalled like image
+150: a vblank timeout at the first modeset (15.4 s, a warning, taint 512), then a
+flip timeout every 10 s and no OVL0 interrupt; no M4U fault [O]. So 1040 does not
+prevent the stall on every boot [O]. `display-regs.py` at the stall, against image
+151's running dump [O]:
+
+- OVL0 enabled (`EN=1`) with no layer on (`SRC_CON=0`, layer RDMA control 0), the
+  layer-0 address still the splash's `0x7dfb0000` (151 running: `0xfd000000`),
+  `INTSTA=0x2000`, `STA=0x0d` (151: `0x1d`).
+- RDMA0 and the mutex as on 151 but for one RDMA status word and zero debug
+  counters; DSI0's line counter moving.
+
+So the first commit's layer state never reached OVL0's working registers: the
+overlay sits enabled but empty, with the loader's address [O]. Which boot path
+leaves OVL0 unable to latch is open; this boot came after a forced power-off, the
+working ones after a clean `poweroff` [I, one boot]. Not iterating further
+without a new diagnosis.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
