@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Thu, 10 Dec 2026 22:20:00 -0500
+Subject: [PATCH] iommu/mediatek: honour device-tree reserved regions
+
+mtk_iommu reports only its own IOVA-region reservations, so a
+memory-region with iommu-addresses on a master is ignored and a buffer
+that a master is still reading when translation starts cannot be
+identity-mapped.
+
+Append the generic DMA reserved regions, which include those from the
+device tree, the way the Arm SMMU drivers do, and do so even when the
+master has no IOVA region of its own.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/iommu/mtk_iommu.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/iommu/mtk_iommu.c b/drivers/iommu/mtk_iommu.c
+index d425e246c..f8db675bc 100644
+--- a/drivers/iommu/mtk_iommu.c
++++ b/drivers/iommu/mtk_iommu.c
+@@ -35,6 +35,8 @@
+ 
+ #include <dt-bindings/memory/mtk-memory-port.h>
+ 
++#include "dma-iommu.h"
++
+ #define REG_MMU_PT_BASE_ADDR			0x000
+ 
+ #define REG_MMU_INVALIDATE			0x020
+@@ -1039,7 +1041,7 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
+ 	int prot = IOMMU_WRITE | IOMMU_READ;
+ 
+ 	if ((int)regionid < 0)
+-		return;
++		goto dt_regions;
+ 	curdom = data->plat_data->iova_region + regionid;
+ 	for (i = 0; i < data->plat_data->iova_region_nr; i++) {
+ 		resv = data->plat_data->iova_region + i;
+@@ -1057,6 +1059,9 @@ static void mtk_iommu_get_resv_regions(struct device *dev,
+ 
+ 		list_add_tail(&region->list, head);
+ 	}
++
++dt_regions:
++	iommu_dma_get_resv_regions(dev, head);
+ }
+ 
+ static const struct iommu_ops mtk_iommu_ops = {
