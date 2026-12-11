@@ -34,7 +34,8 @@ MediaTek BootROM
 
 ## Current status (2026-12-10)
 
-The named Gemini boots a Linux 7.1.3 image from the non-primary `boot2`, through the
+The named Gemini boots a Linux 7.3.8 image from the non-primary `boot2` (since
+2026-12-10, [rebase record](experiments/2026-12-10-linux-7.3.8-rebase/README.md)), through the
 retained LK, with the owner holding the side key to select it. Since late November
 that image hands over to a persistent [Arch Linux ARM root](experiments/2026-11-06-gemini-arch-root/README.md)
 on a microSD card, with systemd, iwd, the Umbriel compositor and the Noctalia shell, and
