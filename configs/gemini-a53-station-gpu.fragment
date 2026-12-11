@@ -2,7 +2,8 @@
 # VGPU regulator, the MFG clock and the DRM core are modules, and nothing loads
 # them at boot. Panfrost selects IOMMU_SUPPORT and IOMMU_IO_PGTABLE_LPAE, which
 # are built in and are the reason this needs a boot image. Keep the IOMMU drivers
-# that exposes off: the GPU has its own MMU and M4U has no GPU port.
+# that exposes off: the GPU has its own MMU and M4U has no GPU port. The display
+# fragment's M4U module selects IOMMU_IO_PGTABLE_ARMV7S.
 CONFIG_DRM=m
 CONFIG_DRM_PANFROST=m
 CONFIG_REGULATOR_RT5735=m
@@ -10,7 +11,6 @@ CONFIG_COMMON_CLK_MT6797_MFGSYS=m
 CONFIG_IOMMU_SUPPORT=y
 # CONFIG_ARM_SMMU is not set
 # CONFIG_ARM_SMMU_V3 is not set
-# CONFIG_IOMMU_IO_PGTABLE_ARMV7S is not set
 # CONFIG_IOMMU_IO_PGTABLE_DART is not set
 # CONFIG_DRM_FBDEV_EMULATION is not set
 # Enabling DRM exposes defconfig's other display and GPU drivers. Nothing here uses them.
