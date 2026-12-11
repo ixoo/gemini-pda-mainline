@@ -657,3 +657,9 @@ most; jobs over 200 ms, which skip a rate change; VGPU and the LDOs off at idle,
       would show stale frames.
     - **Counters:** the Mesa overlay also carries `panquick`, Mesa's sampler for named T880 counters (needs
       `unstable_ioctls`, which taints). Not run: the scaler question it was for is already answered.
+    - **Mesa 26.3 (2026-12-10):** 26.3 converts MTK-tiled shader images, which makes the detile
+      recurse until memory runs out; [0002](mesa/0002-panfrost-do-not-convert-the-MTK-detile-s-own-tiled-sources.patch)
+      fixes it on top of 0001, and the zero-copy picture is again identical to the CPU detile.
+      On 26.3.1 the zero-copy path costs about 1.9 s of GPU time per 9 s of 1080p H.264
+      ([native-display record](../2026-11-02-gemini-native-display/README.md#the-tiled-zero-copy-source-boot-135084ab-owner-approved-2026-12-10)).
+      `build-mesa-overlay.sh` still pins 26.2.6; the 26.3.1 overlay used its options.

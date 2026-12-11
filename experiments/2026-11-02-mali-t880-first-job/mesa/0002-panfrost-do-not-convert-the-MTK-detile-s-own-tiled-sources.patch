@@ -1,0 +1,65 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Thu, 10 Dec 2026 21:45:00 -0500
+Subject: [PATCH] panfrost: do not convert the MTK detile's own tiled sources
+
+Since images were taught to convert MTK-tiled resources to
+u-interleaved ("Images don't work with AFBC/AFRC/tiled"),
+panfrost_mtk_detile_compute() binding its tiled source planes as shader
+images converts them. The conversion is a blit, the blit of an
+MTK-tiled resource is the detile, and the detile binds the sources
+again: every round allocates a new render target sized from the tile
+rows, until the BO allocation fails with ENOMEM or ENOSPC. On a
+Mali-T880 playing a 1920x1080 MM21 stream, mpv reached about 120
+buffers of 7.9 MB within half a second and was killed.
+
+The detile reads its sources through linear views of their tile rows,
+which is what it needs. Mark the context while the detile binds its
+images and skip the MTK conversion for that call.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+diff --git a/src/gallium/drivers/panfrost/pan_cmdstream.c b/src/gallium/drivers/panfrost/pan_cmdstream.c
+index 5e62fbb..f88f26a 100644
+--- a/src/gallium/drivers/panfrost/pan_cmdstream.c
++++ b/src/gallium/drivers/panfrost/pan_cmdstream.c
+@@ -4123,7 +4123,11 @@ panfrost_mtk_detile_compute(struct panfrost_context *ctx, struct pipe_blit_info
+       goto out_restore_res;
+    }
+ 
++   /* The tiled sources are bound through linear views of their tile rows.
++    * Converting them here would blit, and the blit detiles again. */
++   ctx->in_mtk_detile = true;
+    pipe->set_shader_images(pipe, MESA_SHADER_COMPUTE, 0, 4, 0, image);
++   ctx->in_mtk_detile = false;
+ 
+    /* launch the compute shader */
+    struct pan_mod_convert_shader_data *shader =
+diff --git a/src/gallium/drivers/panfrost/pan_context.c b/src/gallium/drivers/panfrost/pan_context.c
+index b2eb81a..40bb087 100644
+--- a/src/gallium/drivers/panfrost/pan_context.c
++++ b/src/gallium/drivers/panfrost/pan_context.c
+@@ -245,7 +245,7 @@ panfrost_set_shader_images(struct pipe_context *pctx,
+       /* Images don't work with AFBC/AFRC/tiled, since they require
+        * pixel-level granularity */
+       if (drm_is_afbc(rsrc->modifier) || drm_is_afrc(rsrc->modifier) ||
+-          drm_is_mtk_tiled(rsrc->modifier)) {
++          (drm_is_mtk_tiled(rsrc->modifier) && !ctx->in_mtk_detile)) {
+          pan_resource_modifier_convert(
+             ctx, rsrc, DRM_FORMAT_MOD_ARM_16X16_BLOCK_U_INTERLEAVED, true,
+             "Shader image");
+diff --git a/src/gallium/drivers/panfrost/pan_context.h b/src/gallium/drivers/panfrost/pan_context.h
+index fdb750b..87385f8 100644
+--- a/src/gallium/drivers/panfrost/pan_context.h
++++ b/src/gallium/drivers/panfrost/pan_context.h
+@@ -127,6 +127,10 @@ struct panfrost_context {
+    /* Context flags */
+    unsigned flags;
+ 
++   /* Set while the MTK detile binds its own tiled sources as images, which
++    * it reads as linear rows of tiles: they must not be converted. */
++   bool in_mtk_detile;
++
+    /* Dirty global state */
+    enum pan_dirty_3d dirty;
+ 

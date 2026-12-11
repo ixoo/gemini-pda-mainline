@@ -656,7 +656,45 @@ not with a GPU-tiled texture [O]. Our reading: a 90-degree pass reads the linear
 down its columns, so each texture fetch lands a row apart and the texture cache helps
 little [I, strong]. The total GPU time still drops by about a quarter with scanout.
 Candidate remedy: a tiled source, either the MM21 zero-copy export with the Mesa detile
-patch (which also removes the CPU detile) or a GPU-native copy; not tested.
+patch (which also removes the CPU detile) or a GPU-native copy; tested below.
+
+#### The tiled zero-copy source (boot `135084ab`, owner-approved, 2026-12-10)
+
+Mesa 26.3.1 (the card's version) built as the GPU session's Panfrost overlay, with its
+detile patch, run from `/tmp` for mpv only (`LD_LIBRARY_PATH`, `GBM_BACKENDS_PATH`), with
+`LIBVA_V4L2_REQUEST_MM21_EXPORT=1`.
+
+- **A Mesa 26.3 regression first.** Stock 26.3.1 failed with `CREATE_BO … err=28` and the
+  patched overlay with `err=12`; one run drove a global out-of-memory that killed WirePlumber
+  (restarted at once; later runs went in a `MemoryMax=900M` user scope). Panfrost's GEM list
+  showed about 120 render targets of 7.9 MB (`r8g8b8a8_uint`, 480x4080, u-interleaved) within
+  half a second. 26.3 converts MTK-tiled resources bound as shader images to u-interleaved;
+  the detile binds its tiled sources as images, the conversion's blit is the detile, and so
+  on. Mesa main has the same code. [Patch 0002](../2026-11-02-mali-t880-first-job/mesa/0002-panfrost-do-not-convert-the-MTK-detile-s-own-tiled-sources.patch)
+  skips the conversion for the detile's own binding. With both patches: about 100 MiB and
+  50 buffers, no failure.
+- **Picture:** a paused fullscreen frame at 3 s, composited, was byte-identical between the
+  zero-copy and CPU-detile paths (`grim`, ImageMagick AE 0), with content down to the bottom
+  rows that V19 garbled.
+- **Cost**, H.264, two runs each, mpv's fragment plus vertex-tiler (compute) time over its
+  first 9 s:
+
+  | Source | Composited (unrotated) | Scanout (rotated) |
+  | --- | --- | --- |
+  | CPU detile (linear) | 1.92, 1.92 s | 2.58, 2.62 s |
+  | GPU detile, zero-copy | 3.90, 3.81 s | 4.27 s (second run composited, 4.54 s) |
+
+  Fragment time alone: CPU detile 1.84, 1.88 / 2.37, 2.38 s; zero-copy 2.16, 2.22 /
+  2.42, 2.40 s. CPU idle rose by about 1 to 2 points with zero-copy; dropped frames did not
+  change beyond the spread.
+
+Analysis: with the GPU's own detiled copy the rotation penalty in fragment time falls from
+about 0.5 s to about 0.2 s per 9 s [O], which supports the texture-cache reading above.
+But the zero-copy path adds about 1.9 s of GPU time per 9 s, more than twice V20's
+compute cost on 26.2.6 (0.8 s per 10 s) [O]; why it grew on 26.3 was not traced. For
+battery the CPU detile stays the better default [I, strong]: the GPU saving from the
+rotated read is far smaller than the detile. Zero-copy stays opt-in, and the card's Mesa
+stays stock.
 
 ## A blanked display relit by a resume (fixed by 0684)
 
