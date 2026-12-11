@@ -483,6 +483,15 @@ with `W=1` and no warning against the station's 7.3.8 tree, and checkpatch
   40 %; two hours from the first suspend; any write not listed below. No
   retry after a hang without a new review.
 
+**Run predeclared (image 152, owner: "Run the SODI test", 2026-12-11).** 1041 is in
+the station series (`cec6ea1e6`); package `2962cd1f…` differs from image 151's only
+in `mt6797-spm-sleep.ko` (`88bb16bf…`), with the same Image, config and device trees.
+Image 152 is image 151 with that package: boot2
+`d07db4e84c9e4c894803e0fd44c21a4a8bb89f06b372c2959f1c6c553e36fc51`, 13,133,824
+bytes. Image 151 stays the fallback. A root script (kept privately) runs the
+control and the rounds above with the stop conditions above, relying on Noctalia's
+own idle suspend after each timer wake, and restores every setting at its end.
+
 **Writes it needs (owner approval list).**
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
