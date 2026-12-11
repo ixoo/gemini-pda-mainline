@@ -1,0 +1,542 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Sun, 16 Aug 2026 17:00:00 -0400
+Subject: [PATCH] arm64: add Gemini entry stage ledger
+
+The prior post-reserved-memory Gemini ledger retained no record after a
+confirmed boot cycle.  That leaves arm64 Image entry and the MMU transition
+unestablished.
+
+Add one default-off, experiment-only ledger with four independent records.
+The first two are emitted from the primary entry path while the MMU and
+data cache are proven off.  They use no call, stack, literal pool, or
+boot-register clobber.  All four exact persistent-RAM headers are required
+before writing.  The later checkpoints use early ioremap before FDT setup
+and after the reserved-memory scan.  Every stage accepts an earlier slot
+only when it is empty or byte-exact and writes only its own slot with
+ordered full readback.
+
+Skip normal ramoops registration on the Gemini only while this isolated
+diagnostic is selected, leaving known-good Gemian as the recovery reader.
+The patch does not access storage, regulators, clocks, I2C, CPU admission,
+timers, watchdogs, or restart controls.  It uses a synthetic,
+non-certifying author identity, carries no sign-off, and is not
+submission-ready.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ arch/arm64/kernel/gemini-entry-ledger-head.S | 185 +++++++++++++++++++
+ arch/arm64/kernel/head.S                     |   9 +
+ arch/arm64/kernel/setup.c                    |   2 +
+ fs/pstore/Kconfig                            |  25 +++
+ fs/pstore/Makefile                           |   1 +
+ fs/pstore/gemini_entry_ledger.c              | 170 +++++++++++++++++
+ fs/pstore/ram.c                              |   4 +
+ include/linux/pstore_ram.h                   |  10 +
+ 8 files changed, 406 insertions(+)
+ create mode 100644 arch/arm64/kernel/gemini-entry-ledger-head.S
+ create mode 100644 fs/pstore/gemini_entry_ledger.c
+
+diff --git a/arch/arm64/kernel/gemini-entry-ledger-head.S b/arch/arm64/kernel/gemini-entry-ledger-head.S
+new file mode 100644
+index 0000000..3ddb85c
+--- /dev/null
++++ b/arch/arm64/kernel/gemini-entry-ledger-head.S
+@@ -0,0 +1,185 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * Experiment-only Gemini arm64 entry ledger.
++ *
++ * These macros execute before ordinary virtual mappings exist.  They use
++ * only x9-x15, issue aligned 32-bit or narrower accesses, and never call,
++ * touch the stack, or use a literal pool.
++ */
++
++	.macro	gemini_entry_ledger_store_word base, offset, low, high
++	movz	w10, #\low
++	movk	w10, #\high, lsl #16
++	str	w10, [\base, #\offset]
++	.endm
++
++	.macro	gemini_entry_ledger_verify_word base, offset, low, high, fail
++	movz	w10, #\low
++	movk	w10, #\high, lsl #16
++	ldr	w11, [\base, #\offset]
++	cmp	w11, w10
++	b.ne	\fail
++	.endm
++
++	.macro	gemini_entry_ledger_require_empty_range base, count, fail
++	mov	w13, #\count
++.Lgemini_empty_range_\@:
++	ldr	w10, [\base]
++	cmp	w10, w12
++	b.ne	\fail
++	ldr	w10, [\base, #4]
++	cbnz	w10, \fail
++	ldr	w10, [\base, #8]
++	cbnz	w10, \fail
++	add	\base, \base, #1, lsl #12
++	subs	w13, w13, #1
++	b.ne	.Lgemini_empty_range_\@
++	.endm
++
++	.macro	gemini_entry_ledger_primary_store base
++	gemini_entry_ledger_store_word \base, 12, 0x3d3d, 0x3d3d
++	gemini_entry_ledger_store_word \base, 16, 0x2e30, 0x3030
++	gemini_entry_ledger_store_word \base, 20, 0x3030, 0x3030
++	gemini_entry_ledger_store_word \base, 24, 0x442d, 0x470a
++	gemini_entry_ledger_store_word \base, 28, 0x4541, 0x2d4c
++	gemini_entry_ledger_store_word \base, 32, 0x3032, 0x3632
++	gemini_entry_ledger_store_word \base, 36, 0x3830, 0x3631
++	gemini_entry_ledger_store_word \base, 40, 0x412d, 0x4520
++	gemini_entry_ledger_store_word \base, 44, 0x0a30, 0x0000
++	.endm
++
++	.macro	gemini_entry_ledger_primary_verify base, fail
++	gemini_entry_ledger_verify_word \base, 12, 0x3d3d, 0x3d3d, \fail
++	gemini_entry_ledger_verify_word \base, 16, 0x2e30, 0x3030, \fail
++	gemini_entry_ledger_verify_word \base, 20, 0x3030, 0x3030, \fail
++	gemini_entry_ledger_verify_word \base, 24, 0x442d, 0x470a, \fail
++	gemini_entry_ledger_verify_word \base, 28, 0x4541, 0x2d4c, \fail
++	gemini_entry_ledger_verify_word \base, 32, 0x3032, 0x3632, \fail
++	gemini_entry_ledger_verify_word \base, 36, 0x3830, 0x3631, \fail
++	gemini_entry_ledger_verify_word \base, 40, 0x412d, 0x4520, \fail
++	gemini_entry_ledger_verify_word \base, 44, 0x0a30, 0x0000, \fail
++	.endm
++
++	.macro	gemini_entry_ledger_switch_store base
++	gemini_entry_ledger_store_word \base, 12, 0x3d3d, 0x3d3d
++	gemini_entry_ledger_store_word \base, 16, 0x2e30, 0x3030
++	gemini_entry_ledger_store_word \base, 20, 0x3030, 0x3030
++	gemini_entry_ledger_store_word \base, 24, 0x442d, 0x470a
++	gemini_entry_ledger_store_word \base, 28, 0x4541, 0x2d4c
++	gemini_entry_ledger_store_word \base, 32, 0x3032, 0x3632
++	gemini_entry_ledger_store_word \base, 36, 0x3830, 0x3631
++	gemini_entry_ledger_store_word \base, 40, 0x412d, 0x4520
++	gemini_entry_ledger_store_word \base, 44, 0x0a31, 0x0000
++	.endm
++
++	.macro	gemini_entry_ledger_switch_verify base, fail
++	gemini_entry_ledger_verify_word \base, 12, 0x3d3d, 0x3d3d, \fail
++	gemini_entry_ledger_verify_word \base, 16, 0x2e30, 0x3030, \fail
++	gemini_entry_ledger_verify_word \base, 20, 0x3030, 0x3030, \fail
++	gemini_entry_ledger_verify_word \base, 24, 0x442d, 0x470a, \fail
++	gemini_entry_ledger_verify_word \base, 28, 0x4541, 0x2d4c, \fail
++	gemini_entry_ledger_verify_word \base, 32, 0x3032, 0x3632, \fail
++	gemini_entry_ledger_verify_word \base, 36, 0x3830, 0x3631, \fail
++	gemini_entry_ledger_verify_word \base, 40, 0x412d, 0x4520, \fail
++	gemini_entry_ledger_verify_word \base, 44, 0x0a31, 0x0000, \fail
++	.endm
++
++	.macro	gemini_entry_ledger_require_primary_or_empty base, fail
++	ldr	w10, [\base]
++	cmp	w10, w12
++	b.ne	\fail
++	ldr	w10, [\base, #4]
++	cbz	w10, .Lgemini_primary_empty_\@
++	cmp	w10, #34
++	b.ne	\fail
++	ldr	w11, [\base, #8]
++	cmp	w11, w10
++	b.ne	\fail
++	gemini_entry_ledger_primary_verify \base, \fail
++	b	.Lgemini_primary_valid_\@
++.Lgemini_primary_empty_\@:
++	ldr	w10, [\base, #8]
++	cbnz	w10, \fail
++.Lgemini_primary_valid_\@:
++	.endm
++
++	.macro	gemini_arm64_entry_ledger_primary
++	mrs	x10, CurrentEL
++	cmp	x10, #CurrentEL_EL1
++	b.eq	.Lgemini_primary_el1_\@
++	cmp	x10, #CurrentEL_EL2
++	b.ne	.Lgemini_primary_done_\@
++	mrs	x10, sctlr_el2
++	b	.Lgemini_primary_state_\@
++.Lgemini_primary_el1_\@:
++	mrs	x10, sctlr_el1
++.Lgemini_primary_state_\@:
++	tbnz	x10, #0, .Lgemini_primary_done_\@
++	tbnz	x10, #2, .Lgemini_primary_done_\@
++	movz	x9, #0xb000
++	movk	x9, #0x444b, lsl #16
++	movz	w12, #0x4244
++	movk	w12, #0x4347, lsl #16
++	mov	x14, x9
++	gemini_entry_ledger_require_empty_range x14, 4, .Lgemini_primary_done_\@
++	gemini_entry_ledger_primary_store x9
++	dsb	sy
++	movz	w13, #34
++	str	w13, [x9, #4]
++	dsb	sy
++	str	w13, [x9, #8]
++	dsb	sy
++	ldr	w10, [x9]
++	cmp	w10, w12
++	b.ne	.Lgemini_primary_done_\@
++	ldr	w10, [x9, #4]
++	cmp	w10, w13
++	b.ne	.Lgemini_primary_done_\@
++	ldr	w10, [x9, #8]
++	cmp	w10, w13
++	b.ne	.Lgemini_primary_done_\@
++	gemini_entry_ledger_primary_verify x9, .Lgemini_primary_done_\@
++.Lgemini_primary_done_\@:
++	.endm
++
++	.macro	gemini_arm64_entry_ledger_pre_switch
++	mrs	x10, CurrentEL
++	cmp	x10, #CurrentEL_EL1
++	b.eq	.Lgemini_switch_el1_\@
++	cmp	x10, #CurrentEL_EL2
++	b.ne	.Lgemini_switch_done_\@
++	mrs	x10, sctlr_el2
++	b	.Lgemini_switch_state_\@
++.Lgemini_switch_el1_\@:
++	mrs	x10, sctlr_el1
++.Lgemini_switch_state_\@:
++	tbnz	x10, #0, .Lgemini_switch_done_\@
++	tbnz	x10, #2, .Lgemini_switch_done_\@
++	movz	x9, #0xb000
++	movk	x9, #0x444b, lsl #16
++	movz	w12, #0x4244
++	movk	w12, #0x4347, lsl #16
++	mov	x14, x9
++	gemini_entry_ledger_require_primary_or_empty x14, .Lgemini_switch_done_\@
++	add	x14, x9, #1, lsl #12
++	gemini_entry_ledger_require_empty_range x14, 3, .Lgemini_switch_done_\@
++	add	x14, x9, #1, lsl #12
++	gemini_entry_ledger_switch_store x14
++	dsb	sy
++	movz	w13, #34
++	str	w13, [x14, #4]
++	dsb	sy
++	str	w13, [x14, #8]
++	dsb	sy
++	ldr	w10, [x14]
++	cmp	w10, w12
++	b.ne	.Lgemini_switch_done_\@
++	ldr	w10, [x14, #4]
++	cmp	w10, w13
++	b.ne	.Lgemini_switch_done_\@
++	ldr	w10, [x14, #8]
++	cmp	w10, w13
++	b.ne	.Lgemini_switch_done_\@
++	gemini_entry_ledger_switch_verify x14, .Lgemini_switch_done_\@
++.Lgemini_switch_done_\@:
++	.endm
+diff --git a/arch/arm64/kernel/head.S b/arch/arm64/kernel/head.S
+index a9cb9fc..bd5a79c 100644
+--- a/arch/arm64/kernel/head.S
++++ b/arch/arm64/kernel/head.S
+@@ -41,6 +41,9 @@
+ #include <asm/errno.h>
+ #include <asm/mt6797_a72_p30e.h>
+ #endif
++#ifdef CONFIG_PSTORE_GEMINI_ARM64_ENTRY_LEDGER
++#include "gemini-entry-ledger-head.S"
++#endif
+ 
+ #if (PAGE_OFFSET & 0x1fffff) != 0
+ #error PAGE_OFFSET must be at least 2MB aligned
+@@ -88,6 +91,9 @@
+ 	 */
+ SYM_CODE_START(primary_entry)
+ 	bl	record_mmu_state
++#ifdef CONFIG_PSTORE_GEMINI_ARM64_ENTRY_LEDGER
++	gemini_arm64_entry_ledger_primary
++#endif
+ 	bl	preserve_boot_args
+ 
+ 	adrp	x1, early_init_stack
+@@ -131,6 +137,9 @@ SYM_CODE_START(primary_entry)
+ 	 * the TCR will have been set.
+ 	 */
+ 	bl	__cpu_setup			// initialise processor
++#ifdef CONFIG_PSTORE_GEMINI_ARM64_ENTRY_LEDGER
++	gemini_arm64_entry_ledger_pre_switch
++#endif
+ 	b	__primary_switch
+ SYM_CODE_END(primary_entry)
+ 
+diff --git a/arch/arm64/kernel/setup.c b/arch/arm64/kernel/setup.c
+index a1e3987..7d0e7f4 100644
+--- a/arch/arm64/kernel/setup.c
++++ b/arch/arm64/kernel/setup.c
+@@ -289,6 +289,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 
+ 	early_fixmap_init();
+ 	early_ioremap_init();
++	gemini_arm64_entry_ledger_post_mmu_checkpoint();
+ 
+ 	setup_machine_fdt(__fdt_pointer);
+ 
+@@ -332,6 +333,7 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
+ 
+ 	arm64_memblock_init();
+ 	gemini_pre_ramoops_ledger_setup_checkpoint();
++	gemini_arm64_entry_ledger_post_reserved_checkpoint();
+ 
+ 	paging_init();
+ 
+diff --git a/fs/pstore/Kconfig b/fs/pstore/Kconfig
+index 3f36f99..a25cd3b 100644
+--- a/fs/pstore/Kconfig
++++ b/fs/pstore/Kconfig
+@@ -101,6 +101,31 @@ config PSTORE_GEMINI_PRE_RAMOOPS_LEDGER
+ 	  This experiment-only option does not access device storage, regulators,
+ 	  CPU admission, timers, or restart controls.  If unsure, say N.
+ 
++config PSTORE_GEMINI_ARM64_ENTRY_LEDGER
++	bool "Gemini arm64 entry retained stage ledger"
++	depends on PSTORE_RAM=y
++	depends on ARM64 && ARCH_MEDIATEK && OF
++	depends on !PSTORE_GEMINI_PRE_RAMOOPS_LEDGER
++	default n
++	help
++	  Write four short experiment records into exact dmesg zones in the
++	  existing Gemini ramoops reservation.  Two call-free checkpoints run
++	  in the arm64 primary path before the MMU is enabled, followed by one
++	  after early ioremap setup and one after the reserved-memory scan.
++
++	  The MMU-off checkpoints accept only EL1 or EL2 with both translation
++	  and data caching disabled.  They require the exact four persistent-RAM
++	  headers and preserve every boot-path register outside x9 through x15.
++	  Later checkpoints accept each earlier slot only when empty or byte-
++	  exact.  Every writer commits data before length fields and performs a
++	  complete ordered readback.
++
++	  Normal ramoops registration is skipped only on the Gemini while this
++	  isolated diagnostic is selected, so a subsequent known-good boot can
++	  recover the records.  This option does not access storage, regulators,
++	  clocks, I2C, CPU admission, timers, watchdogs, or restart controls.
++	  If unsure, say N.
++
+ config PSTORE_GEMINI_POST_RAMOOPS_CHECKPOINT
+ 	bool "Gemini post-ramoops retained checkpoint"
+ 	depends on PSTORE_RAM=y
+diff --git a/fs/pstore/Makefile b/fs/pstore/Makefile
+index c270467..c675ba4 100644
+--- a/fs/pstore/Makefile
++++ b/fs/pstore/Makefile
+@@ -12,6 +12,7 @@ pstore-$(CONFIG_PSTORE_PMSG)	+= pmsg.o
+ 
+ ramoops-objs += ram.o ram_core.o
+ obj-$(CONFIG_PSTORE_RAM)	+= ramoops.o
++obj-$(CONFIG_PSTORE_GEMINI_ARM64_ENTRY_LEDGER) += gemini_entry_ledger.o
+ 
+ pstore_zone-objs += zone.o
+ obj-$(CONFIG_PSTORE_ZONE)	+= pstore_zone.o
+diff --git a/fs/pstore/gemini_entry_ledger.c b/fs/pstore/gemini_entry_ledger.c
+new file mode 100644
+index 0000000..2d255f5
+--- /dev/null
++++ b/fs/pstore/gemini_entry_ledger.c
+@@ -0,0 +1,170 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/* Experiment-only retained entry ledger for the Planet Gemini PDA. */
++
++#include <linux/init.h>
++#include <linux/io.h>
++#include <linux/memblock.h>
++#include <linux/of_fdt.h>
++#include <linux/pstore_ram.h>
++#include <linux/string.h>
++
++#include <asm/barrier.h>
++
++#define GEMINI_ENTRY_RESERVE_BASE	0x44410000ULL
++#define GEMINI_ENTRY_RESERVE_SIZE	0x000e0000ULL
++#define GEMINI_ENTRY_BASE		0x444bb000ULL
++#define GEMINI_ENTRY_SLOT_SIZE		0x00001000UL
++#define GEMINI_ENTRY_SLOT_COUNT		4
++#define GEMINI_ENTRY_HEADER_SIZE	12
++#define GEMINI_ENTRY_SIGNATURE		0x43474244
++
++static const char * const gemini_entry_records[] __initconst = {
++	"====0.000000-D\n"
++	"GAEL-20260816-A E0\n",
++	"====0.000000-D\n"
++	"GAEL-20260816-A E1\n",
++	"====0.000000-D\n"
++	"GAEL-20260816-A E2\n",
++	"====0.000000-D\n"
++	"GAEL-20260816-A E3\n",
++};
++
++static bool __init gemini_entry_slot_empty(void __iomem *slot)
++{
++	return readl(slot) == GEMINI_ENTRY_SIGNATURE &&
++	       readl((u8 __iomem *)slot + 4) == 0 &&
++	       readl((u8 __iomem *)slot + 8) == 0;
++}
++
++static bool __init gemini_entry_slot_exact(void __iomem *slot,
++					   const char *record)
++{
++	size_t i;
++	size_t len = strlen(record);
++
++	if (readl(slot) != GEMINI_ENTRY_SIGNATURE ||
++	    readl((u8 __iomem *)slot + 4) != len ||
++	    readl((u8 __iomem *)slot + 8) != len)
++		return false;
++	for (i = 0; i < len; i++)
++		if (readb((u8 __iomem *)slot + GEMINI_ENTRY_HEADER_SIZE + i) !=
++		    record[i])
++			return false;
++
++	return true;
++}
++
++static bool __init gemini_entry_prefix_valid(void __iomem *ledger,
++					     unsigned int stage)
++{
++	unsigned int i;
++
++	for (i = 0; i < GEMINI_ENTRY_SLOT_COUNT; i++) {
++		void __iomem *slot = (u8 __iomem *)ledger +
++				       i * GEMINI_ENTRY_SLOT_SIZE;
++
++		if (i < stage) {
++			if (!gemini_entry_slot_empty(slot) &&
++			    !gemini_entry_slot_exact(slot, gemini_entry_records[i]))
++				return false;
++		} else if (!gemini_entry_slot_empty(slot)) {
++			return false;
++		}
++	}
++
++	return true;
++}
++
++static bool __init gemini_entry_write(void __iomem *slot,
++				      const char *record)
++{
++	size_t i;
++	size_t len = strlen(record);
++
++	if (!gemini_entry_slot_empty(slot) ||
++	    len > GEMINI_ENTRY_SLOT_SIZE - GEMINI_ENTRY_HEADER_SIZE)
++		return false;
++
++	memcpy_toio((u8 __iomem *)slot + GEMINI_ENTRY_HEADER_SIZE, record, len);
++	dsb(sy);
++	writel(len, (u8 __iomem *)slot + 4);
++	dsb(sy);
++	writel(len, (u8 __iomem *)slot + 8);
++	dsb(sy);
++
++	if (readl(slot) != GEMINI_ENTRY_SIGNATURE ||
++	    readl((u8 __iomem *)slot + 4) != len ||
++	    readl((u8 __iomem *)slot + 8) != len)
++		return false;
++	for (i = 0; i < len; i++)
++		if (readb((u8 __iomem *)slot + GEMINI_ENTRY_HEADER_SIZE + i) !=
++		    record[i])
++			return false;
++
++	return true;
++}
++
++static bool __init gemini_entry_exact_flat_dt(void)
++{
++	u64 addr;
++	u64 size;
++	unsigned long root = of_get_flat_dt_root();
++	const void *no_map;
++	int no_map_len;
++	int reserved;
++	int ramoops;
++
++	if (!of_flat_dt_is_compatible(root, "planet,gemini-pda"))
++		return false;
++	reserved = of_get_flat_dt_subnode_by_name(root, "reserved-memory");
++	if (reserved < 0)
++		return false;
++	ramoops = of_get_flat_dt_subnode_by_name(reserved,
++						 "ramoops@44410000");
++	if (ramoops < 0 ||
++	    !of_flat_dt_is_compatible(ramoops, "ramoops") ||
++	    !of_flat_dt_get_addr_size(ramoops, "reg", &addr, &size))
++		return false;
++	no_map = of_get_flat_dt_prop(ramoops, "no-map", &no_map_len);
++	if (!no_map || no_map_len != 0 ||
++	    addr != GEMINI_ENTRY_RESERVE_BASE ||
++	    size != GEMINI_ENTRY_RESERVE_SIZE)
++		return false;
++
++	return memblock_is_region_reserved(addr, size);
++}
++
++static void __init gemini_entry_checkpoint(unsigned int stage,
++					   bool require_reservation)
++{
++	void __iomem *ledger;
++	void __iomem *slot;
++
++	if (stage < 2 || stage >= GEMINI_ENTRY_SLOT_COUNT)
++		return;
++	if (require_reservation && !gemini_entry_exact_flat_dt())
++		return;
++
++	ledger = early_ioremap(GEMINI_ENTRY_BASE,
++			       GEMINI_ENTRY_SLOT_COUNT * GEMINI_ENTRY_SLOT_SIZE);
++	if (!ledger)
++		return;
++
++	if (!gemini_entry_prefix_valid(ledger, stage))
++		goto out;
++	slot = (u8 __iomem *)ledger + stage * GEMINI_ENTRY_SLOT_SIZE;
++	gemini_entry_write(slot, gemini_entry_records[stage]);
++out:
++	early_iounmap(ledger,
++		      GEMINI_ENTRY_SLOT_COUNT * GEMINI_ENTRY_SLOT_SIZE);
++}
++
++void __init gemini_arm64_entry_ledger_post_mmu_checkpoint(void)
++{
++	gemini_entry_checkpoint(2, false);
++}
++
++void __init gemini_arm64_entry_ledger_post_reserved_checkpoint(void)
++{
++	gemini_entry_checkpoint(3, true);
++}
+diff --git a/fs/pstore/ram.c b/fs/pstore/ram.c
+index 4375696..313605f 100644
+--- a/fs/pstore/ram.c
++++ b/fs/pstore/ram.c
+@@ -1154,6 +1154,10 @@ static int __init ramoops_init(void)
+ #ifdef CONFIG_PSTORE_GEMINI_PRE_RAMOOPS_LEDGER
+ 	if (of_machine_is_compatible("planet,gemini-pda"))
+ 		return 0;
++#endif
++#ifdef CONFIG_PSTORE_GEMINI_ARM64_ENTRY_LEDGER
++	if (of_machine_is_compatible("planet,gemini-pda"))
++		return 0;
+ #endif
+ 	ramoops_register_dummy();
+ 	ret = platform_driver_register(&ramoops_driver);
+diff --git a/include/linux/pstore_ram.h b/include/linux/pstore_ram.h
+index 62123a3..39a7c12 100644
+--- a/include/linux/pstore_ram.h
++++ b/include/linux/pstore_ram.h
+@@ -45,4 +45,14 @@ void gemini_pre_ramoops_ledger_setup_checkpoint(void);
+ static inline void gemini_pre_ramoops_ledger_setup_checkpoint(void) { }
+ #endif
+ 
++#ifdef CONFIG_PSTORE_GEMINI_ARM64_ENTRY_LEDGER
++void gemini_arm64_entry_ledger_post_mmu_checkpoint(void);
++void gemini_arm64_entry_ledger_post_reserved_checkpoint(void);
++#else
++static inline void gemini_arm64_entry_ledger_post_mmu_checkpoint(void) { }
++static inline void gemini_arm64_entry_ledger_post_reserved_checkpoint(void)
++{
++}
++#endif
++
+ #endif

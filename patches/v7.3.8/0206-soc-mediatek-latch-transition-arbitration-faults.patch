@@ -1,0 +1,114 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 10 Aug 2026 01:30:00 -0400
+Subject: [PATCH] soc: mediatek: latch transition arbitration faults
+
+The transition-generation wrapper rejects a changed or regressed generation,
+but previously left the source reusable after that rejection. Latch the
+arbitration fault, invalidate the calibrated source, and reject every later
+snapshot or identity query until the wrapper is explicitly reinitialized.
+
+This is a fail-closed lifecycle boundary, not a hardware owner. It performs no
+register, secure, regulator, firmware, device, or CPU operation and does not
+register an owner or provider. The patch is experiment-only and not
+submission-ready.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ .../mt6797-dvfsp-state-owner-arbitration.c    | 35 +++++++++++++++----
+ .../mt6797-dvfsp-state-owner-source.h         |  1 +
+ 2 files changed, 30 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-state-owner-arbitration.c b/drivers/soc/mediatek/mt6797-dvfsp-state-owner-arbitration.c
+index 3a4d337..d2d5b92 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-state-owner-arbitration.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-state-owner-arbitration.c
+@@ -19,6 +19,7 @@ static int mt6797_dvfsp_arbitration_check(
+ 	const struct mt6797_dvfsp_state_owner_arbitration *arbitration)
+ {
+ 	if (!arbitration || !arbitration->initialized ||
++	    arbitration->faulted ||
+ 	    !arbitration->source || !arbitration->source->initialized ||
+ 	    !arbitration->ops || arbitration->ops->abi !=
+ 	    MT6797_DVFSP_STATE_OWNER_ARBITRATION_ABI ||
+@@ -29,6 +30,20 @@ static int mt6797_dvfsp_arbitration_check(
+ 	return 0;
+ }
+ 
++static int mt6797_dvfsp_arbitration_fault(
++	struct mt6797_dvfsp_state_owner_arbitration *arbitration,
++	enum mt6797_dvfsp_state_invalidation_reason reason, int error)
++{
++	if (arbitration) {
++		arbitration->faulted = true;
++		if (arbitration->source)
++			mt6797_dvfsp_state_owner_source_invalidate(
++				arbitration->source, reason);
++	}
++
++	return error;
++}
++
+ static int mt6797_dvfsp_arbitration_read_generation(
+ 	struct mt6797_dvfsp_state_owner_arbitration *arbitration,
+ 	u64 *generation)
+@@ -38,10 +53,15 @@ static int mt6797_dvfsp_arbitration_read_generation(
+ 	ret = arbitration->ops->read_generation(arbitration->context,
+ 						 generation);
+ 	if (ret)
+-		return ret;
+-	if (!*generation || (arbitration->last_generation &&
+-					*generation < arbitration->last_generation))
+-		return -EPROTO;
++		return mt6797_dvfsp_arbitration_fault(arbitration,
++			MT6797_DVFSP_STATE_INVALID_CLOCK_TRANSITION, ret);
++	if (!*generation)
++		return mt6797_dvfsp_arbitration_fault(arbitration,
++			MT6797_DVFSP_STATE_INVALID_CLOCK_TRANSITION, -EPROTO);
++	if (arbitration->last_generation &&
++	    *generation < arbitration->last_generation)
++		return mt6797_dvfsp_arbitration_fault(arbitration,
++			MT6797_DVFSP_STATE_INVALID_CLOCK_TRANSITION, -EPROTO);
+ 
+ 	return 0;
+ }
+@@ -75,7 +95,8 @@ static int mt6797_dvfsp_arbitration_end(
+ 
+ 	ret = mt6797_dvfsp_arbitration_read_generation(arbitration, &after);
+ 	if (!ret && after != generation)
+-		ret = -EAGAIN;
++		ret = mt6797_dvfsp_arbitration_fault(arbitration,
++			MT6797_DVFSP_STATE_INVALID_CLOCK_TRANSITION, -EAGAIN);
+ 	if (!ret)
+ 		arbitration->last_generation = after;
+ 	arbitration->ops->unlock(arbitration->context);
+@@ -119,7 +140,8 @@ int mt6797_dvfsp_state_owner_arbitration_snapshot(
+ 	ret = mt6797_dvfsp_state_owner_source_snapshot(arbitration->source,
+ 							snapshot);
+ 	if (!ret && snapshot->generation != generation)
+-		ret = -EAGAIN;
++		ret = mt6797_dvfsp_arbitration_fault(arbitration,
++			MT6797_DVFSP_STATE_INVALID_CLOCK_TRANSITION, -EAGAIN);
+ 	finish_ret = mt6797_dvfsp_arbitration_end(arbitration, generation);
+ 	if (!ret)
+ 		ret = finish_ret;
+@@ -175,6 +197,7 @@ void mt6797_dvfsp_state_owner_arbitration_invalidate(
+ {
+ 	if (!arbitration || !arbitration->source)
+ 		return;
++	arbitration->faulted = true;
+ 	mt6797_dvfsp_state_owner_source_invalidate(arbitration->source, reason);
+ }
+ EXPORT_SYMBOL_GPL(mt6797_dvfsp_state_owner_arbitration_invalidate);
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h b/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h
+index 38c610e..54f237d 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h
+@@ -92,6 +92,7 @@ struct mt6797_dvfsp_state_owner_arbitration {
+ 	const struct mt6797_dvfsp_state_owner_arbitration_ops *ops;
+ 	void *context;
+ 	u64 last_generation;
++	bool faulted;
+ 	bool initialized;
+ };
+ 

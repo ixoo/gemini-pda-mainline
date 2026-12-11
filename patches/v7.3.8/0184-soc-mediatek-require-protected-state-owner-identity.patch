@@ -1,0 +1,182 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Thu, 6 Aug 2026 15:30:00 -0400
+Subject: [PATCH] soc: mediatek: require protected MT6797 state-owner identity
+
+The generic state-owner seam is not sufficient to admit a PCM start owner:
+the MT6797 CPU-PLL path must be held by the MCUMIXED/DVFSP owner and the
+big-cluster path by the separate BigiDVFS secure backend. Add an exact,
+default-off identity handshake before a state owner can register. The owner
+must identify both protected domains, return a nonzero opaque handle, and
+remain responsible for the generation and transition-hold callbacks.
+
+This patch does not implement either backend and does not make the existing
+clock providers or read-only A72 observer eligible. It adds no MMIO, secure
+monitor call, regulator operation, firmware image, PCM start, callback
+registration, or CPU_ON path. It is an experiment-only contract and is not
+submission-ready.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-dvfsp-handoff.c   | 49 +++++++++++++++++++
+ .../linux/soc/mediatek/mt6797-dvfsp-handoff.h | 27 ++++++++++
+ 2 files changed, 76 insertions(+)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-handoff.c b/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
+index dcd8931..98e583a 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
+@@ -151,6 +151,7 @@ struct mt6797_dvfsp_handoff {
+ 	struct mutex state_owner_lock;
+ 	const struct mt6797_dvfsp_state_owner_ops *state_owner_ops;
+ 	void *state_owner_context;
++	struct mt6797_dvfsp_state_owner_identity state_owner_identity;
+ 	bool state_hold_active;
+ 	struct mt6797_dvfsp_state_hold state_hold;
+ 	struct mutex pcm_adapter_lock;
+@@ -1607,16 +1608,41 @@ mt6797_dvfsp_state_snapshot_check(
+ 
+ 	return 0;
+ }
++static int
++mt6797_dvfsp_state_owner_identity_check(
++	const struct mt6797_dvfsp_state_owner_identity *identity)
++{
++	if (!identity ||
++	    identity->abi != MT6797_DVFSP_STATE_OWNER_IDENTITY_ABI ||
++	    identity->resource_mask != MT6797_DVFSP_STATE_OWNER_RESOURCE_ALL ||
++	    identity->cpu_pll_backend !=
++		MT6797_DVFSP_STATE_OWNER_BACKEND_MCUMIXED_DVFSP ||
++	    identity->big_cluster_backend !=
++		MT6797_DVFSP_STATE_OWNER_BACKEND_BIGIDVFS_SMCCC ||
++	    identity->reserved || !identity->owner_handle)
++		return -EPROTO;
++	return 0;
++}
+ 
+ int mt6797_dvfsp_handoff_state_owner_register(
+ 	struct mt6797_dvfsp_handoff *handoff,
+ 	const struct mt6797_dvfsp_state_owner_ops *ops, void *context)
+ {
+ 	int ret = 0;
++	struct mt6797_dvfsp_state_owner_identity identity;
+ 
+ 	if (!handoff || !ops || !ops->snapshot || !ops->validate ||
+ 	    !ops->hold || !ops->release || !ops->invalidate)
+ 		return -EINVAL;
++	if (!ops->identify)
++		return -EINVAL;
++	memset(&identity, 0, sizeof(identity));
++	ret = ops->identify(context, &identity);
++	if (ret)
++		return ret;
++	ret = mt6797_dvfsp_state_owner_identity_check(&identity);
++	if (ret)
++		return ret;
+ 
+ 	mutex_lock(&handoff->state_owner_lock);
+ 	if (handoff->state_owner_ops) {
+@@ -1624,6 +1650,7 @@ int mt6797_dvfsp_handoff_state_owner_register(
+ 	} else {
+ 		handoff->state_owner_ops = ops;
+ 		handoff->state_owner_context = context;
++		handoff->state_owner_identity = identity;
+ 	}
+ 	mutex_unlock(&handoff->state_owner_lock);
+ 
+@@ -1652,6 +1679,8 @@ int mt6797_dvfsp_handoff_state_owner_unregister(
+ 			MT6797_DVFSP_STATE_INVALID_OWNER_REMOVED);
+ 		handoff->state_owner_ops = NULL;
+ 		handoff->state_owner_context = NULL;
++		memset(&handoff->state_owner_identity, 0,
++				sizeof(handoff->state_owner_identity));
+ 	}
+ 	mutex_unlock(&handoff->state_owner_lock);
+ 
+@@ -1659,6 +1688,26 @@ int mt6797_dvfsp_handoff_state_owner_unregister(
+ }
+ EXPORT_SYMBOL_GPL(mt6797_dvfsp_handoff_state_owner_unregister);
+ 
++int mt6797_dvfsp_handoff_state_owner_identity(
++	struct mt6797_dvfsp_handoff *handoff,
++	struct mt6797_dvfsp_state_owner_identity *identity)
++{
++	int ret = 0;
++
++	if (!handoff || !identity)
++		return -EINVAL;
++
++	mutex_lock(&handoff->state_owner_lock);
++	if (!handoff->state_owner_ops)
++		ret = -EOPNOTSUPP;
++	else
++		*identity = handoff->state_owner_identity;
++	mutex_unlock(&handoff->state_owner_lock);
++
++	return ret;
++}
++EXPORT_SYMBOL_GPL(mt6797_dvfsp_handoff_state_owner_identity);
++
+ int mt6797_dvfsp_handoff_state_snapshot(
+ 	struct mt6797_dvfsp_handoff *handoff,
+ 	struct mt6797_dvfsp_state_snapshot *snapshot)
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h b/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
+index 82e3e02..0becf3f 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
+@@ -86,7 +86,10 @@ enum mt6797_dvfsp_state_invalidation_reason {
+ 	MT6797_DVFSP_STATE_INVALID_PCM_FAULT,
+ };
+ 
++struct mt6797_dvfsp_state_owner_identity;
+ struct mt6797_dvfsp_state_owner_ops {
++	int (*identify)(void *context,
++					       struct mt6797_dvfsp_state_owner_identity *identity);
+ 	int (*snapshot)(void *context,
+ 			       struct mt6797_dvfsp_state_snapshot *snapshot);
+ 	int (*validate)(void *context,
+@@ -99,6 +102,20 @@ struct mt6797_dvfsp_state_owner_ops {
+ 	void (*invalidate)(void *context,
+ 			   enum mt6797_dvfsp_state_invalidation_reason reason);
+ };
++#define MT6797_DVFSP_STATE_OWNER_IDENTITY_ABI	1
++#define MT6797_DVFSP_STATE_OWNER_RESOURCE_CPU_PLL	BIT(0)
++#define MT6797_DVFSP_STATE_OWNER_RESOURCE_BIG_CLUSTER	BIT(1)
++#define MT6797_DVFSP_STATE_OWNER_RESOURCE_ALL	GENMASK(1, 0)
++#define MT6797_DVFSP_STATE_OWNER_BACKEND_MCUMIXED_DVFSP	1
++#define MT6797_DVFSP_STATE_OWNER_BACKEND_BIGIDVFS_SMCCC	2
++struct mt6797_dvfsp_state_owner_identity {
++	u32 abi;
++	u32 resource_mask;
++	u32 cpu_pll_backend;
++	u32 big_cluster_backend;
++	u32 reserved;
++	u64 owner_handle;
++};
+ #define MT6797_DVFSP_PCM_ADAPTER_ABI		1
+ #define MT6797_DVFSP_PCM_IMAGE_HASH_BYTES	32
+ #define MT6797_DVFSP_PCM_RESOURCE_CSPM		BIT(0)
+@@ -295,6 +312,9 @@ int mt6797_dvfsp_handoff_state_release(
+ void mt6797_dvfsp_handoff_state_invalidate(
+ 	struct mt6797_dvfsp_handoff *handoff,
+ 	enum mt6797_dvfsp_state_invalidation_reason reason);
++int mt6797_dvfsp_handoff_state_owner_identity(
++	struct mt6797_dvfsp_handoff *handoff,
++	struct mt6797_dvfsp_state_owner_identity *identity);
+ int mt6797_dvfsp_handoff_pcm_adapter_register(
+ 	struct mt6797_dvfsp_handoff *handoff,
+ 	const struct mt6797_dvfsp_pcm_adapter_ops *ops, void *context);
+@@ -440,6 +460,13 @@ mt6797_dvfsp_handoff_state_invalidate(
+ 	enum mt6797_dvfsp_state_invalidation_reason reason)
+ {
+ }
++static inline int
++mt6797_dvfsp_handoff_state_owner_identity(
++	struct mt6797_dvfsp_handoff *handoff,
++	struct mt6797_dvfsp_state_owner_identity *identity)
++{
++	return -ENODEV;
++}
+ 
+ static inline int
+ mt6797_dvfsp_handoff_pcm_adapter_register(

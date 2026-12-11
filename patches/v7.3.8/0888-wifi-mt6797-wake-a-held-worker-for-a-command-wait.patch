@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 7 Dec 2026 19:29:56 -0500
+Subject: [PATCH] wifi: mt6797: wake a held worker for a command wait
+
+Every suspend ended the Wi-Fi lifetime with -110 and restarted CONSYS
+while the sleep hook was unloading it. Stopping iwd disconnects; mac80211
+first turns power save off, and that command waits 100 ms for its credit.
+On a quiet link the worker was parked for irq_holdoff_ms (1000) with the
+WLAN interrupt masked, so the credit's return went unread, the wait timed
+out, and the next pass found the credit pending past its deadline and
+stopped the lifetime.
+
+A credit or frame wait now brings a held worker's next pass forward.
+That pass sees the command pending, does not hold, and unmasks the
+interrupt as before the holdoff.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/net/wireless/mediatek/mt6797/join.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/drivers/net/wireless/mediatek/mt6797/join.c b/drivers/net/wireless/mediatek/mt6797/join.c
+index 0a80592..cabcd8f 100644
+--- a/drivers/net/wireless/mediatek/mt6797/join.c
++++ b/drivers/net/wireless/mediatek/mt6797/join.c
+@@ -3161,6 +3161,17 @@ void mt6797_mac_join_refused(struct mt6797_mac *mac, int ret)
+ 	mac->join_credit_pending = false;
+ }
+ 
++/* A worker parked by the quiet-link holdoff runs again only when the holdoff
++ * ends: the interrupt that would report the owed credit or frame stays
++ * masked. A waiter (mutex held) brings the next pass forward, which ends the
++ * hold, because a command is then pending.
++ */
++static void mt6797_mac_join_wake_held(struct mt6797_mac *mac)
++{
++	if (mac->irq_holding)
++		mod_delayed_work(system_wq, &mac->join_work, 0);
++}
++
+ int mt6797_mac_join_wait_credit(struct mt6797_mac *mac)
+ {
+ 	u64 now = ktime_get_ns(), deadline = mac->join_credit_deadline;
+@@ -3168,6 +3179,7 @@ int mt6797_mac_join_wait_credit(struct mt6797_mac *mac)
+ 
+ 	if (now >= deadline)
+ 		return -ETIMEDOUT;
++	mt6797_mac_join_wake_held(mac);
+ 	timeout = nsecs_to_jiffies(deadline - now) + 1;
+ 	mutex_unlock(&mac->mutex);
+ 	wait_for_completion_timeout(&mac->join_credit_done, timeout);
+@@ -3200,6 +3212,7 @@ int mt6797_mac_join_wait_management(struct mt6797_mac *mac)
+ 		deadline = min(mac->join_frame_deadline, mac->join_deadline);
+ 		if (now >= deadline)
+ 			return -ETIMEDOUT;
++		mt6797_mac_join_wake_held(mac);
+ 		mutex_unlock(&mac->mutex);
+ 		wait_for_completion_timeout(&mac->join_frame_done,
+ 					    nsecs_to_jiffies(deadline - now) + 1);

@@ -1,0 +1,153 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 10 Aug 2026 17:00:00 -0400
+Subject: [PATCH] soc: mediatek: bind CSPM sample to live provider
+
+The protected clock readback already captures CSPM current OPP, raw
+VPROC/VSRAM codes, and limit state inside the same semaphore transaction, but
+the live-state callback could not consume or attribute that sample. Thread the
+decoded CSPM object into the callback and require the provider to echo its
+backend-local sample generation explicitly.
+
+Keep that sample generation distinct from the provider-owned transition
+generation: the former identifies one protected readback, while the latter
+serializes the complete clock/rail transition owner. A missing or mismatched
+echo rejects the snapshot before publication. This remains a dormant,
+read-only callback boundary with no registration, MMIO write, regulator or
+clock transition, firmware operation, device action, or CPU8/CPU9 admission.
+It is experiment-only and not submission-ready.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-dvfsp-state-owner-source.c |  5 +++--
+ drivers/soc/mediatek/mt6797-dvfsp-state-source.c       | 10 ++++++++++
+ .../soc/mediatek/mt6797-dvfsp-state-owner-source.h     |  3 ++-
+ include/linux/soc/mediatek/mt6797-dvfsp-state-source.h |  5 ++++-
+ 4 files changed, 19 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-state-owner-source.c b/drivers/soc/mediatek/mt6797-dvfsp-state-owner-source.c
+index effc2cb..1f5b8b0 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-state-owner-source.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-state-owner-source.c
+@@ -192,19 +192,20 @@ static int mt6797_dvfsp_owner_fill_calibration(
+ static int mt6797_dvfsp_owner_fill_live(
+ 	void *context, const struct mt6797_dvfsp_clock_state *clock,
+ 	const struct mt6797_dvfsp_calibration_state *calibration,
++	const struct mt6797_dvfsp_cspm_state *cspm,
+ 	const struct mt6797_dvfsp_ppm_snapshot *ppm,
+ 	struct mt6797_dvfsp_state_source_live *live)
+ {
+ 	struct mt6797_dvfsp_state_owner_source *owner = context;
+ 	int ret;
+ 
+-	if (!owner || !clock || !calibration || !ppm || !live ||
++	if (!owner || !clock || !calibration || !cspm || !ppm || !live ||
+ 	    !owner->source_ops ||
+ 	    !owner->source_ops->fill_live)
+ 		return -EINVAL;
+ 
+ 	ret = owner->source_ops->fill_live(owner->source_context, clock,
+-					   calibration, ppm, live);
++					   calibration, cspm, ppm, live);
+ 	if (ret)
+ 		return ret;
+ 	if (!live->generation || live->owner_handle != owner->owner_handle ||
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-state-source.c b/drivers/soc/mediatek/mt6797-dvfsp-state-source.c
+index 2291902..5e85082 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-state-source.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-state-source.c
+@@ -70,6 +70,7 @@ int mt6797_dvfsp_state_source_snapshot(
+ 	struct mt6797_dvfsp_clock_readback clock_readback;
+ 	struct mt6797_bigidvfs_readback big_readback;
+ 	struct mt6797_eem_readback eem_readback;
++	struct mt6797_dvfsp_cspm_state cspm_state;
+ 	struct mt6797_dvfsp_ptp_handoff ptp_handoff;
+ 	struct mt6797_dvfsp_ptp_state ptp_state;
+ 	struct mt6797_dvfsp_ppm_snapshot ppm_snapshot;
+@@ -92,6 +93,11 @@ int mt6797_dvfsp_state_source_snapshot(
+ 	if (ret)
+ 		return ret;
+ 
++	memset(&cspm_state, 0, sizeof(cspm_state));
++	ret = mt6797_dvfsp_cspm_state_decode(&clock_readback, &cspm_state);
++	if (ret)
++		return ret;
++
+ 	memset(&big_readback, 0, sizeof(big_readback));
+ 	ret = ops->read_big(context, &big_readback);
+ 	if (ret)
+@@ -151,12 +157,16 @@ int mt6797_dvfsp_state_source_snapshot(
+ 
+ 	memset(&live, 0, sizeof(live));
+ 	ret = ops->fill_live(context, &clock_state, &calibration_state,
++				    &cspm_state,
+ 				    &ppm_snapshot, &live);
+ 	if (ret)
+ 		return ret;
+ 	if (!calibration_state.source_generation ||
+ 	    live.generation != calibration_state.source_generation)
+ 		return -EAGAIN;
++	if (!live.cspm_sample_generation ||
++	    live.cspm_sample_generation != cspm_state.sample_generation)
++		return -EAGAIN;
+ 	if (ppm_snapshot.table_epoch != calibration_state.provenance.table_epoch ||
+ 	    ppm_snapshot.table_epoch != live.provenance.table_epoch)
+ 		return -EAGAIN;
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h b/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h
+index 7694dfb..ab82164 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-state-owner-source.h
+@@ -12,7 +12,7 @@
+ 
+ struct mt6797_dvfsp_handoff;
+ 
+-#define MT6797_DVFSP_STATE_OWNER_SOURCE_ABI	4
++#define MT6797_DVFSP_STATE_OWNER_SOURCE_ABI	5
+ 
+ /* This identity is read from the selected silicon/PTP source, never guessed. */
+ struct mt6797_dvfsp_state_owner_source_identity {
+@@ -38,6 +38,7 @@ struct mt6797_dvfsp_state_owner_source_ops {
+ 	int (*fill_live)(void *context,
+ 				const struct mt6797_dvfsp_clock_state *clock,
+ 				const struct mt6797_dvfsp_calibration_state *calibration,
++				const struct mt6797_dvfsp_cspm_state *cspm,
+ 				const struct mt6797_dvfsp_ppm_snapshot *ppm,
+ 				struct mt6797_dvfsp_state_source_live *live);
+ 	void (*invalidate)(void *context,
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-state-source.h b/include/linux/soc/mediatek/mt6797-dvfsp-state-source.h
+index 89f1c4b..ac1e063 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-state-source.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-state-source.h
+@@ -6,6 +6,7 @@
+ 
+ #include <linux/soc/mediatek/mt6797-bigidvfs-backend.h>
+ #include <linux/soc/mediatek/mt6797-dvfsp-clock-state.h>
++#include <linux/soc/mediatek/mt6797-dvfsp-cspm-state.h>
+ #include <linux/soc/mediatek/mt6797-dvfsp-ppm.h>
+ #include <linux/soc/mediatek/mt6797-dvfsp-ppm-policy.h>
+ #include <linux/soc/mediatek/mt6797-dvfsp-ptp.h>
+@@ -13,7 +14,7 @@
+ #include <linux/soc/mediatek/mt6797-eem-calibration.h>
+ #include <linux/soc/mediatek/mt6797-eem-readback.h>
+ 
+-#define MT6797_DVFSP_STATE_SOURCE_ABI		5
++#define MT6797_DVFSP_STATE_SOURCE_ABI		6
+ 
+ /*
+  * The caller owns and holds the transition lock while this source is used.
+@@ -21,6 +22,7 @@
+  * the adapter supplies the decoded clock and calibration object pointers.
+  */
+ struct mt6797_dvfsp_state_source_live {
++	u64 cspm_sample_generation;
+ 	u64 generation;
+ 	u64 owner_handle;
+ 	u64 transition_handle;
+@@ -59,6 +61,7 @@ struct mt6797_dvfsp_state_source_ops {
+ 	int (*fill_live)(void *context,
+ 				const struct mt6797_dvfsp_clock_state *clock,
+ 				const struct mt6797_dvfsp_calibration_state *calibration,
++				const struct mt6797_dvfsp_cspm_state *cspm,
+ 				const struct mt6797_dvfsp_ppm_snapshot *ppm,
+ 				struct mt6797_dvfsp_state_source_live *live);
+ };

@@ -174,7 +174,7 @@ The repository currently layers the development path as follows:
 ```text
 retained BootROM / preloader / ATF / LK
   -> validated Android-v0 container on non-primary boot2
-  -> Linux 7.1.3 + ordered local integration patches
+  -> Linux 7.3.8 + ordered local integration patches
   -> loader-retained console, keyboard, USB gadget shell, restart
   -> CPU0-7 serviceability baseline
   -> DVFSP handoff and shared AP-DMA preservation

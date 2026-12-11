@@ -1,0 +1,269 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Fri, 7 Aug 2026 00:30:00 -0400
+Subject: [PATCH] soc: mediatek: bind protected owner to transition lock
+
+The calibrated provenance and lifecycle contracts still leave the protected
+CPU-PLL, BigiDVFS, and calibration callbacks without one enforced transition
+lock. Require the future owner to provide an explicit lock/unlock pair and
+hold it across every composite snapshot, validation, and state hold/release.
+This is the point at which the historical cpufreq/rail arbitration becomes a
+provider obligation rather than an assumption in the handoff.
+
+The lock is supplied by the real clock/rail owner; this patch does not invent
+a mutex, access EEM/PTP or DVFSP registers, call secure firmware, change a
+regulator, load PCM, register an owner, or admit CPU8/CPU9. Registration stays
+fail-closed until the provider supplies the lock and all calibrated callbacks.
+It also closes the calibration-hold leak on a failed CPU-PLL hold.
+This patch is experiment-only and not submission-ready.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-dvfsp-handoff.c   | 101 +++++++++++++++---
+ .../linux/soc/mediatek/mt6797-dvfsp-handoff.h |  10 ++
+ 2 files changed, 96 insertions(+), 15 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-handoff.c b/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
+index d8c1aef..00bc4bd 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-handoff.c
+@@ -1776,6 +1776,28 @@ mt6797_dvfsp_state_backend_check(
+ 	return 0;
+ }
+ 
++static int
++mt6797_dvfsp_protected_state_owner_transition_lock(
++	const struct mt6797_dvfsp_protected_state_owner *owner)
++{
++	if (!owner->transition_lock_ops ||
++	    owner->transition_lock_ops->abi !=
++		MT6797_DVFSP_STATE_TRANSITION_LOCK_ABI ||
++	    !owner->transition_lock_ops->lock ||
++	    !owner->transition_lock_ops->unlock)
++		return -EINVAL;
++
++	return owner->transition_lock_ops->lock(
++		owner->transition_lock_context);
++}
++
++static void
++mt6797_dvfsp_protected_state_owner_transition_unlock(
++	const struct mt6797_dvfsp_protected_state_owner *owner)
++{
++	owner->transition_lock_ops->unlock(owner->transition_lock_context);
++}
++
+ static int
+ mt6797_dvfsp_protected_state_owner_check(
+ 	const struct mt6797_dvfsp_protected_state_owner *owner)
+@@ -1796,6 +1818,12 @@ mt6797_dvfsp_protected_state_owner_check(
+ 	    owner->calibration_ops->abi !=
+ 		MT6797_DVFSP_STATE_CALIBRATION_ABI)
+ 		return -EINVAL;
++	if (!owner->transition_lock_ops ||
++	    owner->transition_lock_ops->abi !=
++		MT6797_DVFSP_STATE_TRANSITION_LOCK_ABI ||
++	    !owner->transition_lock_ops->lock ||
++	    !owner->transition_lock_ops->unlock)
++		return -EINVAL;
+ 
+ 	cpu = owner->cpu_pll_ops;
+ 	big = owner->big_cluster_ops;
+@@ -1832,7 +1860,7 @@ mt6797_dvfsp_state_snapshot_equal(
+ }
+ 
+ static int
+-mt6797_dvfsp_protected_state_owner_collect(
++mt6797_dvfsp_protected_state_owner_collect_locked(
+ 	const struct mt6797_dvfsp_protected_state_owner *owner,
+ 	struct mt6797_dvfsp_state_backend_snapshot *cpu_snapshot,
+ 	struct mt6797_dvfsp_state_backend_snapshot *big_snapshot,
+@@ -1916,6 +1944,24 @@ mt6797_dvfsp_protected_state_owner_collect(
+ 	return mt6797_dvfsp_state_snapshot_check(snapshot);
+ }
+ 
++static int
++mt6797_dvfsp_protected_state_owner_collect(
++	const struct mt6797_dvfsp_protected_state_owner *owner,
++	struct mt6797_dvfsp_state_backend_snapshot *cpu_snapshot,
++	struct mt6797_dvfsp_state_backend_snapshot *big_snapshot,
++	struct mt6797_dvfsp_state_snapshot *snapshot)
++{
++	int ret;
++
++	ret = mt6797_dvfsp_protected_state_owner_transition_lock(owner);
++	if (ret)
++		return ret;
++	ret = mt6797_dvfsp_protected_state_owner_collect_locked(
++		owner, cpu_snapshot, big_snapshot, snapshot);
++	mt6797_dvfsp_protected_state_owner_transition_unlock(owner);
++
++	return ret;
++}
+ static int
+ mt6797_dvfsp_protected_state_owner_identify(
+ 	void *context, struct mt6797_dvfsp_state_owner_identity *identity)
+@@ -1970,24 +2016,32 @@ mt6797_dvfsp_protected_state_owner_validate(
+ 	ret = mt6797_dvfsp_state_snapshot_check(snapshot);
+ 	if (ret)
+ 		return ret;
+-	ret = mt6797_dvfsp_protected_state_owner_collect(
+-		owner, &cpu_snapshot, &big_snapshot, &fresh);
++	ret = mt6797_dvfsp_protected_state_owner_transition_lock(owner);
+ 	if (ret)
+ 		return ret;
+-	if (!mt6797_dvfsp_state_snapshot_equal(snapshot, &fresh))
+-		return -EAGAIN;
++	ret = mt6797_dvfsp_protected_state_owner_collect_locked(
++		owner, &cpu_snapshot, &big_snapshot, &fresh);
++	if (ret)
++		goto out_unlock;
++	if (!mt6797_dvfsp_state_snapshot_equal(snapshot, &fresh)) {
++		ret = -EAGAIN;
++		goto out_unlock;
++	}
+ 
+ 	ret = owner->calibration_ops->validate(owner->calibration_context,
+ 						&fresh.provenance);
+ 	if (ret)
+-		return ret;
++		goto out_unlock;
+ 
+ 	ret = owner->cpu_pll_ops->validate(owner->cpu_pll_context,
+ 					    &cpu_snapshot);
+ 	if (ret)
+-		return ret;
+-	return owner->big_cluster_ops->validate(owner->big_cluster_context,
++		goto out_unlock;
++	ret = owner->big_cluster_ops->validate(owner->big_cluster_context,
+ 						&big_snapshot);
++out_unlock:
++	mt6797_dvfsp_protected_state_owner_transition_unlock(owner);
++	return ret;
+ }
+ 
+ static int
+@@ -2061,18 +2115,23 @@ mt6797_dvfsp_protected_state_owner_hold(
+ 	ret = mt6797_dvfsp_state_snapshot_check(snapshot);
+ 	if (ret)
+ 		return ret;
+-	ret = mt6797_dvfsp_protected_state_owner_collect(
+-		owner, &cpu_snapshot, &big_snapshot, &fresh);
++	ret = mt6797_dvfsp_protected_state_owner_transition_lock(owner);
+ 	if (ret)
+ 		return ret;
+-	if (!mt6797_dvfsp_state_snapshot_equal(snapshot, &fresh))
+-		return -EAGAIN;
++	ret = mt6797_dvfsp_protected_state_owner_collect_locked(
++		owner, &cpu_snapshot, &big_snapshot, &fresh);
++	if (ret)
++		goto out_unlock;
++	if (!mt6797_dvfsp_state_snapshot_equal(snapshot, &fresh)) {
++		ret = -EAGAIN;
++		goto out_unlock;
++	}
+ 
+ 	memset(&calibration_hold, 0, sizeof(calibration_hold));
+ 	ret = owner->calibration_ops->hold(owner->calibration_context, &fresh,
+ 						&calibration_hold);
+ 	if (ret)
+-		return ret;
++		goto out_unlock;
+ 	calibration_held = true;
+ 	if (calibration_hold.generation != fresh.generation ||
+ 	    calibration_hold.transition_handle != owner->transition_handle ||
+@@ -2087,7 +2146,7 @@ mt6797_dvfsp_protected_state_owner_hold(
+ 	ret = owner->cpu_pll_ops->hold(owner->cpu_pll_context,
+ 					&cpu_snapshot, &cpu_hold);
+ 	if (ret)
+-		return ret;
++		goto rollback;
+ 	cpu_held = true;
+ 	if (cpu_hold.generation != cpu_snapshot.generation ||
+ 	    cpu_hold.cluster_mask != cpu_snapshot.cluster_mask ||
+@@ -2121,7 +2180,8 @@ mt6797_dvfsp_protected_state_owner_hold(
+ 	hold->owner_handle = owner->owner_handle;
+ 	hold->transition_handle = owner->transition_handle;
+ 	hold->provenance = fresh.provenance;
+-	return 0;
++	ret = 0;
++	goto out_unlock;
+ 
+ rollback:
+ 	rollback_ret = mt6797_dvfsp_protected_state_owner_release_pair(
+@@ -2137,6 +2197,8 @@ mt6797_dvfsp_protected_state_owner_hold(
+ 		MT6797_DVFSP_STATE_INVALID_PCM_FAULT);
+ 	if (rollback_ret)
+ 		ret = -EIO;
++out_unlock:
++	mt6797_dvfsp_protected_state_owner_transition_unlock(owner);
+ 	return ret;
+ }
+ 
+@@ -2157,6 +2219,9 @@ mt6797_dvfsp_protected_state_owner_release(
+ 	    hold->reserved || hold->owner_handle != owner->owner_handle ||
+ 	    hold->transition_handle != owner->transition_handle)
+ 		return -EPROTO;
++	ret = mt6797_dvfsp_protected_state_owner_transition_lock(owner);
++	if (ret)
++		return ret;
+ 
+ 	cpu_hold = *hold;
+ 	cpu_hold.cluster_mask = owner->cpu_pll_ops->cluster_mask;
+@@ -2172,6 +2237,7 @@ mt6797_dvfsp_protected_state_owner_release(
+ 			owner->big_cluster_context,
+ 			MT6797_DVFSP_STATE_INVALID_PCM_FAULT);
+ 	}
++	mt6797_dvfsp_protected_state_owner_transition_unlock(owner);
+ 
+ 	return ret;
+ }
+@@ -2181,15 +2247,20 @@ mt6797_dvfsp_protected_state_owner_invalidate(
+ 	void *context, enum mt6797_dvfsp_state_invalidation_reason reason)
+ {
+ 	const struct mt6797_dvfsp_protected_state_owner *owner = context;
++	bool locked = false;
+ 
+ 	if (!owner)
+ 		return;
++	if (!mt6797_dvfsp_protected_state_owner_transition_lock(owner))
++		locked = true;
+ 	if (owner->cpu_pll_ops && owner->cpu_pll_ops->invalidate)
+ 		owner->cpu_pll_ops->invalidate(owner->cpu_pll_context, reason);
+ 	if (owner->big_cluster_ops && owner->big_cluster_ops->invalidate)
+ 		owner->big_cluster_ops->invalidate(owner->big_cluster_context, reason);
+ 	if (owner->calibration_ops && owner->calibration_ops->invalidate)
+ 		owner->calibration_ops->invalidate(owner->calibration_context, reason);
++	if (locked)
++		mt6797_dvfsp_protected_state_owner_transition_unlock(owner);
+ }
+ 
+ static const struct mt6797_dvfsp_state_owner_ops
+diff --git a/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h b/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
+index 8c3914c..98ea72a 100644
+--- a/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
++++ b/include/linux/soc/mediatek/mt6797-dvfsp-handoff.h
+@@ -201,6 +201,14 @@ struct mt6797_dvfsp_state_calibration_ops {
+ 			enum mt6797_dvfsp_state_invalidation_reason reason);
+ };
+ 
++#define MT6797_DVFSP_STATE_TRANSITION_LOCK_ABI	1
++
++struct mt6797_dvfsp_state_transition_lock_ops {
++	u32 abi;
++	int (*lock)(void *context);
++	void (*unlock)(void *context);
++};
++
+ /* Keep the backend descriptors and callbacks immutable while registered. */
+ struct mt6797_dvfsp_protected_state_owner {
+ 	const struct mt6797_dvfsp_state_backend_ops *cpu_pll_ops;
+@@ -211,6 +219,8 @@ struct mt6797_dvfsp_protected_state_owner {
+ 	u64 transition_handle;
+ 	const struct mt6797_dvfsp_state_calibration_ops *calibration_ops;
+ 	void *calibration_context;
++	const struct mt6797_dvfsp_state_transition_lock_ops *transition_lock_ops;
++	void *transition_lock_context;
+ 	struct mt6797_dvfsp_state_provenance provenance;
+ };
+ #define MT6797_DVFSP_PCM_ADAPTER_ABI		1

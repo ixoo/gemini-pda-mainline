@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Fri, 6 Nov 2026 22:05:04 -0500
+Subject: [PATCH] usb: mtu3: reconnect after a suspend taken with a suspended
+ bus
+
+With a suspended bus allowed to suspend the system, the gadget can go
+to sleep still marked connected. The system suspend powers the device
+IP and port down, which drops the link and the D+ pullup, and resume
+powers them on again without either: on the Gemini the gadget stayed
+"not attached" after a replug until a soft disconnect and connect from
+userspace.
+
+Doing that disconnect at suspend does not work: taking the pullup down
+on a suspended bus keeps the IP from sleeping ("ip sleep failed") and
+the system suspend aborts. So leave the suspend as it is and repeat the
+userspace cure at resume: report the disconnect a VBUS drop would have,
+drop the connection's runtime PM reference, and cycle the pullup so the
+host can enumerate the device afresh.
+
+[Rebased onto v7.3.8: upstream soft-disconnects on system suspend, which
+fails on a suspended bus; with connected && bus_suspended that
+disconnect is skipped and the reconnect cycle runs at resume, otherwise
+upstream restores soft connect.]
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/usb/mtu3/mtu3.h      |  1 +
+ drivers/usb/mtu3/mtu3_core.c | 40 +++++++++++++++++++++++++++++++++---
+ 2 files changed, 38 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/usb/mtu3/mtu3.h b/drivers/usb/mtu3/mtu3.h
+index 320a5e3..597bb4b 100644
+--- a/drivers/usb/mtu3/mtu3.h
++++ b/drivers/usb/mtu3/mtu3.h
+@@ -368,6 +368,7 @@ struct mtu3 {
+ 	unsigned gen2cp:1;
+ 	unsigned connected:1;
+ 	unsigned bus_suspended:1;
++	unsigned reconnect_on_resume:1;
+ 	unsigned async_callbacks:1;
+ 	unsigned separate_fifo:1;
+ 
+diff --git a/drivers/usb/mtu3/mtu3_core.c b/drivers/usb/mtu3/mtu3_core.c
+index 71e6a4a..310af06 100644
+--- a/drivers/usb/mtu3/mtu3_core.c
++++ b/drivers/usb/mtu3/mtu3_core.c
+@@ -1046,8 +1046,14 @@ int ssusb_gadget_suspend(struct ssusb_mtk *ssusb, pm_message_t msg)
+ 	if (mtu->connected && PMSG_IS_AUTO(msg) && !mtu->bus_suspended)
+ 		return -EBUSY;
+ 
++	/*
++	 * Leave a suspended link as it is, or the IP will not sleep: the
++	 * reconnection waits for resume.
++	 */
++	mtu->reconnect_on_resume = mtu->connected && mtu->bus_suspended;
++
+ 	/* Perform soft disconnect for system suspend */
+-	if (mtu->softconnect && !PMSG_IS_AUTO(msg))
++	if (mtu->softconnect && !PMSG_IS_AUTO(msg) && !mtu->reconnect_on_resume)
+ 		mtu3_dev_on_off(mtu, 0);
+ 
+ 	mtu3_dev_suspend(mtu);
+@@ -1065,9 +1071,37 @@ int ssusb_gadget_resume(struct ssusb_mtk *ssusb, pm_message_t msg)
+ 
+ 	mtu3_dev_resume(mtu);
+ 
+-	/* Restore soft connect for system resume */
+-	if (mtu->softconnect && !PMSG_IS_AUTO(msg))
++	/*
++	 * The power-down dropped the link and the D+ pullup, so the host has
++	 * to enumerate the device afresh: report the disconnect that a VBUS
++	 * drop would have, then cycle the pullup, which resume alone does not
++	 * restore.
++	 */
++	if (mtu->reconnect_on_resume) {
++		unsigned long flags;
++
++		mtu->reconnect_on_resume = 0;
++		spin_lock_irqsave(&mtu->lock, flags);
++		if (mtu->softconnect)
++			mtu3_dev_on_off(mtu, 0);
++		mtu->connected = 0;
++		mtu->bus_suspended = 0;
++		mtu3_gadget_disconnect(mtu);
++		mtu->g.speed = USB_SPEED_UNKNOWN;
++		spin_unlock_irqrestore(&mtu->lock, flags);
++		/* The reference the connection took in mtu3_link_isr(). */
++		pm_runtime_put(mtu->dev);
++
++		if (mtu->is_active && mtu->softconnect) {
++			usleep_range(10000, 20000);
++			spin_lock_irqsave(&mtu->lock, flags);
++			mtu3_dev_on_off(mtu, 1);
++			spin_unlock_irqrestore(&mtu->lock, flags);
++		}
++	} else if (mtu->softconnect && !PMSG_IS_AUTO(msg)) {
++		/* Restore soft connect for system resume */
+ 		mtu3_dev_on_off(mtu, 1);
++	}
+ 
+ 	return 0;
+ }

@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 10 Aug 2026 16:00:00 -0400
+Subject: [PATCH] soc: mediatek: fix calibrated provider PPM source context
+
+The PPM source adapter's generated owner callbacks receive a
+struct mt6797_dvfsp_ppm_source context. The calibrated-provider binding was
+passing its enclosing provider instead, so the first lock or snapshot call
+could not reach the validated source contract. Pass the embedded source and
+exercise the callback context in the hardware-free provider test.
+
+This changes no hardware or registration behavior.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider-test.c | 5 +++++
+ drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider.c      | 2 +-
+ 2 files changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider-test.c b/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider-test.c
+index 0ef05cd..6f6bdd2 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider-test.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider-test.c
+@@ -242,6 +242,11 @@ static void mt6797_dvfsp_provider_binds_and_exits(
+ 			&provider, &owner_ops), 0);
+ 	KUNIT_EXPECT_TRUE(test, !!owner_ops.snapshot);
+ 	KUNIT_EXPECT_TRUE(test, !!owner_ops.hold);
++	KUNIT_EXPECT_EQ(test,
++		provider.source.ppm_owner_ops->lock(
++			provider.source.ppm_owner_context), -EOPNOTSUPP);
++	KUNIT_EXPECT_PTR_EQ(test, provider.source.ppm_owner_context,
++			&provider.ppm_source);
+ 	KUNIT_EXPECT_EQ(test,
+ 		mt6797_dvfsp_calibrated_provider_exit(&provider), 0);
+ 	KUNIT_EXPECT_FALSE(test, owner.source_bound);
+diff --git a/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider.c b/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider.c
+index 4f8c735..01a4719 100644
+--- a/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider.c
++++ b/drivers/soc/mediatek/mt6797-dvfsp-calibrated-provider.c
+@@ -270,7 +270,7 @@ int mt6797_dvfsp_calibrated_provider_bind_sources(
+ 
+ 	ret = mt6797_dvfsp_calibrated_provider_init(provider, resource_owner,
+ 			&provider->bound_source_ops, provider,
+-			&provider->bound_ppm_ops, provider,
++			&provider->bound_ppm_ops, &provider->ppm_source,
+ 			owner_handle, transition_handle);
+ 	if (ret)
+ 		return ret;

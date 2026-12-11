@@ -1,0 +1,157 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Thu, 6 Aug 2026 00:00:00 -0400
+Subject: [PATCH] arm64: bind P30E slot physical address and target identity
+
+Make the dormant P30E request carry the exact physical slot address selected
+by the controller and validate it against the linker symbol before arming.
+Keep a separate target-expected boot identity in the reserved slot metadata;
+MMU-off claim rejects a wire identity that does not match that expectation.
+
+The 20-word wire layout is unchanged. This remains default-off, has no
+secondary_entry caller, and cannot issue CPU_ON/OFF or publish Linux
+membership.
+
+This experiment-only change has no certifying sign-off and is not
+submission-ready.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ arch/arm64/include/asm/mt6797_a72_p30e.h | 11 ++++++++++-
+ arch/arm64/kernel/mt6797_a72_p30e.c      | 23 +++++++++++++++++++++++
+ arch/arm64/kernel/mt6797_a72_p30e_asm.S  | 12 ++++++++++++
+ 3 files changed, 45 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm64/include/asm/mt6797_a72_p30e.h b/arch/arm64/include/asm/mt6797_a72_p30e.h
+index 3c4b44a..97a7dbc 100644
+--- a/arch/arm64/include/asm/mt6797_a72_p30e.h
++++ b/arch/arm64/include/asm/mt6797_a72_p30e.h
+@@ -4,6 +4,7 @@
+ 
+ #define ARM64_MT6797_A72_P30E_WIRE_WORDS	20
+ #define ARM64_MT6797_A72_P30E_WIRE_BYTES	160
++#define ARM64_MT6797_A72_P30E_TARGET_BOOT_ID_BYTES	32
+ #define ARM64_MT6797_A72_P30E_SLOT_BYTES	2048
+ #define ARM64_MT6797_A72_P30E_MAGIC		0x5033304557495245
+ #define ARM64_MT6797_A72_P30E_ABI_AND_SIZE	0x0000000100000014
+@@ -44,6 +45,9 @@
+ #define ARM64_MT6797_A72_P30E_TARGET_ENTRY_PC_WORD	17
+ #define ARM64_MT6797_A72_P30E_TARGET_ENTRY_SP_WORD	18
+ #define ARM64_MT6797_A72_P30E_CRC64_WORD	19
++#define ARM64_MT6797_A72_P30E_BOOT_ID0_OFF	16
++#define ARM64_MT6797_A72_P30E_TARGET_BOOT_ID_OFF	160
++#define ARM64_MT6797_A72_P30E_TARGET_BOOT_ID_WORDS	4
+ 
+ #define ARM64_MT6797_A72_P30E_MAGIC_OFF	0
+ #define ARM64_MT6797_A72_P30E_ABI_OFF	8
+@@ -73,12 +77,16 @@ struct arm64_mt6797_a72_p30e_wire {
+ 
+ struct arm64_mt6797_a72_p30e_slot {
+ 	struct arm64_mt6797_a72_p30e_wire wire;
++	__le64 target_boot_identity[ARM64_MT6797_A72_P30E_TARGET_BOOT_ID_WORDS];
+ 	u8 reserved[ARM64_MT6797_A72_P30E_SLOT_BYTES -
+-		    ARM64_MT6797_A72_P30E_WIRE_BYTES];
++		    ARM64_MT6797_A72_P30E_WIRE_BYTES -
++		    ARM64_MT6797_A72_P30E_TARGET_BOOT_ID_BYTES];
+ };
+ 
+ struct arm64_mt6797_a72_p30e_request {
+ 	u64 boot_identity[4];
++	u64 target_boot_identity[4];
++	u64 slot_pa;
+ 	u64 operation;
+ 	u64 generation;
+ 	u64 cookie;
+@@ -89,6 +97,7 @@ arm64_mt6797_a72_p30e_cpu8_slot;
+ extern struct arm64_mt6797_a72_p30e_slot
+ arm64_mt6797_a72_p30e_cpu9_slot;
+ 
++phys_addr_t arm64_mt6797_a72_p30e_slot_pa(unsigned int cpu);
+ int arm64_mt6797_a72_p30e_arm(unsigned int cpu,
+ 				      const struct arm64_mt6797_a72_p30e_request *request);
+ int arm64_mt6797_a72_p30e_readback(unsigned int cpu,
+diff --git a/arch/arm64/kernel/mt6797_a72_p30e.c b/arch/arm64/kernel/mt6797_a72_p30e.c
+index 54bcf42..8f215c2 100644
+--- a/arch/arm64/kernel/mt6797_a72_p30e.c
++++ b/arch/arm64/kernel/mt6797_a72_p30e.c
+@@ -17,6 +17,7 @@
+ 
+ #include <asm/barrier.h>
+ #include <asm/cacheflush.h>
++#include <asm/memory.h>
+ #include <asm/mt6797_a72_p30e.h>
+ 
+ static_assert(sizeof(struct arm64_mt6797_a72_p30e_wire) ==
+@@ -52,6 +53,18 @@ static u64 p30e_mpidr(unsigned int cpu)
+ 		ARM64_MT6797_A72_P30E_MPIDR_CPU9;
+ }
+ 
++phys_addr_t arm64_mt6797_a72_p30e_slot_pa(unsigned int cpu)
++{
++	switch (cpu) {
++	case ARM64_MT6797_A72_P30E_CPU8:
++		return __pa_symbol(&arm64_mt6797_a72_p30e_cpu8_slot);
++	case ARM64_MT6797_A72_P30E_CPU9:
++		return __pa_symbol(&arm64_mt6797_a72_p30e_cpu9_slot);
++	default:
++		return 0;
++	}
++}
++
+ static u64 p30e_word(const struct arm64_mt6797_a72_p30e_wire *wire,
+ 			     unsigned int index)
+ {
+@@ -128,6 +141,9 @@ int arm64_mt6797_a72_p30e_arm(unsigned int cpu,
+ 	if (!request || !p30e_slot(cpu) ||
+ 	    (request->operation != ARM64_MT6797_A72_P30E_OPERATION_CPU8_UP &&
+ 	     request->operation != ARM64_MT6797_A72_P30E_OPERATION_CPU9_UP) ||
++	    !request->slot_pa ||
++	    request->slot_pa != arm64_mt6797_a72_p30e_slot_pa(cpu) ||
++	    request->slot_pa & (ARM64_MT6797_A72_P30E_SLOT_BYTES - 1) ||
+ 	    (cpu == ARM64_MT6797_A72_P30E_CPU8 &&
+ 	     request->operation != ARM64_MT6797_A72_P30E_OPERATION_CPU8_UP) ||
+ 	    (cpu == ARM64_MT6797_A72_P30E_CPU9 &&
+@@ -135,6 +151,10 @@ int arm64_mt6797_a72_p30e_arm(unsigned int cpu,
+ 	    !request->generation || !request->cookie)
+ 		return -EINVAL;
+ 
++	for (i = 0; i < ARRAY_SIZE(request->target_boot_identity); i++)
++		if (!request->target_boot_identity[i])
++			return -EINVAL;
++
+ 	slot = p30e_slot(cpu);
+ 	raw_spin_lock_irqsave(&p30e_lock, flags);
+ 	if (p30e_word(&slot->wire,
+@@ -156,6 +176,9 @@ int arm64_mt6797_a72_p30e_arm(unsigned int cpu,
+ 		p30e_put(&slot->wire,
+ 			 ARM64_MT6797_A72_P30E_BOOT_ID0_WORD + i,
+ 			 request->boot_identity[i]);
++	for (i = 0; i < ARRAY_SIZE(request->target_boot_identity); i++)
++		WRITE_ONCE(slot->target_boot_identity[i],
++			   cpu_to_le64(request->target_boot_identity[i]));
+ 	p30e_put(&slot->wire, ARM64_MT6797_A72_P30E_OPERATION_WORD,
+ 		 request->operation);
+ 	p30e_put(&slot->wire, ARM64_MT6797_A72_P30E_TARGET_CPU_WORD, cpu);
+diff --git a/arch/arm64/kernel/mt6797_a72_p30e_asm.S b/arch/arm64/kernel/mt6797_a72_p30e_asm.S
+index a718de5..8096a22 100644
+--- a/arch/arm64/kernel/mt6797_a72_p30e_asm.S
++++ b/arch/arm64/kernel/mt6797_a72_p30e_asm.S
+@@ -126,6 +126,18 @@ SYM_FUNC_START(arm64_mt6797_a72_p30e_target_claim)
+ 	cmp	x4, x2
+ 	mov	x5, #3
+ 	b.ne	p30e_publish_failure
++	mov	x6, #0
++.Lp30e_boot_identity:
++	add	x3, x1, #ARM64_MT6797_A72_P30E_BOOT_ID0_OFF
++	ldr	x4, [x3, x6, lsl #3]
++	add	x3, x1, #ARM64_MT6797_A72_P30E_TARGET_BOOT_ID_OFF
++	ldr	x7, [x3, x6, lsl #3]
++	cmp	x4, x7
++	mov	x5, #9
++	b.ne	p30e_publish_failure
++	add	x6, x6, #1
++	cmp	x6, #ARM64_MT6797_A72_P30E_TARGET_BOOT_ID_WORDS
++	b.lo	.Lp30e_boot_identity
+ 	ldr	x4, [x1, #ARM64_MT6797_A72_P30E_OPERATION_OFF]
+ 	cmp	x2, #ARM64_MT6797_A72_P30E_CPU8
+ 	b.ne	.Lp30e_operation_cpu9

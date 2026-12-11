@@ -1,0 +1,46 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Tue, 14 Jul 2026 10:20:00 -0400
+Subject: [PATCH] spi: mediatek: add MT6797 compatible alias
+
+The MT6797 vendor controller uses the legacy SPI register block with
+16-bit chip-select and clock timing fields, pad selection, mandatory TX
+dummy data, and extended DMA addressing.  These properties match the
+existing spi-mt65xx mt6765_compat profile.
+
+Add the MT6797 compatible to the binding and select that profile in the
+driver.  Board nodes remain disabled until their pinctrl, clocks, and a
+safe runtime transfer are validated.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml | 1 +
+ drivers/spi/spi-mt65xx.c                                       | 3 +++
+ 2 files changed, 4 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
+index 3bf3eb1..b82f11a 100644
+--- a/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
++++ b/Documentation/devicetree/bindings/spi/mediatek,spi-mt65xx.yaml
+@@ -27,6 +27,7 @@ properties:
+       - items:
+           - enum:
+               - mediatek,mt6779-spi
++              - mediatek,mt6797-spi
+               - mediatek,mt8186-spi
+               - mediatek,mt8192-spi
+               - mediatek,mt8195-spi
+diff --git a/drivers/spi/spi-mt65xx.c b/drivers/spi/spi-mt65xx.c
+index b845a59..5cef42d 100644
+--- a/drivers/spi/spi-mt65xx.c
++++ b/drivers/spi/spi-mt65xx.c
+@@ -253,6 +253,9 @@ static const struct of_device_id mtk_spi_of_match[] = {
+ 	{ .compatible = "mediatek,mt6765-spi",
+ 		.data = (void *)&mt6765_compat,
+ 	},
++	{ .compatible = "mediatek,mt6797-spi",
++		.data = (void *)&mt6765_compat,
++	},
+ 	{ .compatible = "mediatek,mt6991-spi",
+ 		.data = (void *)&mt6991_compat,
+ 	},

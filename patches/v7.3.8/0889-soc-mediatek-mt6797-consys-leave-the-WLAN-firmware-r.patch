@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Mon, 7 Dec 2026 20:32:28 -0500
+Subject: [PATCH] soc: mediatek: mt6797-consys: leave the WLAN firmware running
+ at unload
+
+A deep SPM suspend hung twice right after the sleep hook's unload had
+stopped the WLAN firmware cleanly (power-off status 0, FW own set,
+VCN33-WIFI off) before CONN was powered off. About nine deep suspends
+passed after unloads whose stop was refused (-95, -5) or skipped, which
+power CONN off with the firmware still running. After either unload the
+SPM's CONN inputs, the CONN power state and the infra bus protection
+read the same, so the cause is not known.
+
+unload_wlan_stop, writable at run time and off by default, decides
+whether an unload stops the firmware first. Off, the unload logs the
+skip and powers CONN off as after a refused stop. A firmware restart
+takes the same path.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-consys.c | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-consys.c b/drivers/soc/mediatek/mt6797-consys.c
+index d3673ee..18c289f 100644
+--- a/drivers/soc/mediatek/mt6797-consys.c
++++ b/drivers/soc/mediatek/mt6797-consys.c
+@@ -1170,6 +1170,15 @@ void mt6797_consys_wlan_request_restart(void)
+ EXPORT_SYMBOL_GPL(mt6797_consys_wlan_request_restart);
+ 
+ #if IS_MODULE(CONFIG_MT6797_MAC80211)
++/* Off (the default): an unload powers CONN off with the WLAN firmware still
++ * running, as when the stop is refused, instead of stopping it first. A deep
++ * SPM suspend hung twice right after a clean stop; about nine passed after
++ * refused or skipped ones. The cause is not known.
++ */
++static bool unload_wlan_stop;
++module_param(unload_wlan_stop, bool, 0644);
++MODULE_PARM_DESC(unload_wlan_stop, "Stop the WLAN firmware before CONN is powered off at unload (default off)");
++
+ /*
+  * The stop half of a firmware restart (experiment R1), once per boot, with
+  * the mac layer detached: the vendor's adapter stop, NIC_POWER_CTRL power
+@@ -2857,8 +2866,12 @@ static void mt6797_consys_remove(struct platform_device *pdev)
+ 	mutex_lock(&mt6797_consys_lock);
+ #if IS_MODULE(CONFIG_MT6797_MAC80211)
+ 	mutex_lock(&mt6797_consys_wlan_lock);
+-	if (owner->wlan_ready)
++	if (owner->wlan_ready && !READ_ONCE(unload_wlan_stop)) {
++		stop = -ECANCELED;
++		dev_info(dev, "WLAN stop skipped: firmware left running\n");
++	} else if (owner->wlan_ready) {
+ 		stop = mt6797_consys_wlan_stop(dev, owner);
++	}
+ 	mutex_unlock(&mt6797_consys_wlan_lock);
+ #endif
+ #if IS_ENABLED(CONFIG_MT6797_HIF_CORE)
