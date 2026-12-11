@@ -166,6 +166,36 @@ and the Gemini DTB SHA-256 is
 All package manifest checks pass after export to the host's ignored artifacts
 tree.
 
+## What the display's swiotlb lines are (2026-12-10)
+
+Observed on the station, image 146 (Linux 7.3.8), boot `781f7f5c`; the
+same lines appear on the 7.1.3 images.
+
+- The station runs the display without the M4U: `m4u` stays disabled,
+  `CONFIG_MTK_IOMMU` and `CONFIG_MTK_SMI` are off in the station display
+  fragment, and the station board tree deletes `iommus` from `ovl0`,
+  `ovl0_2l`, `ovl1_2l` and `rdma0`. `/sys/kernel/iommu_groups` is empty.
+- mediatek-drm uses `ovl0` as its DMA device with the default 32-bit mask.
+  RAM runs to `0x13fffffff`, so 1 GB of it is above 4 GB.
+- `mediatek-disp-ovl 1400b000.ovl: swiotlb buffer is full` was logged 9
+  times in the first minutes, for 0.5, 2, 8 and 9 MB. Those are imports of
+  panfrost-exported client buffers into the display: dma-buf debugfs shows
+  the four panfrost buffers with no device attached, while the display's
+  own five buffers are attached to the GPU.
+- The display scans out one plane: plane-0 holds Umbriel's 1080x2160 XR24
+  buffer allocated through mediatek-drm; plane-1 to plane-5 are unused.
+
+Reading: Umbriel tries to put client buffers straight on the display, the
+import fails, and it composites them with the GPU instead, which works.
+Without an IOMMU the display can only scan out physically contiguous
+buffers below 4 GB. A GPU buffer is scattered pages, so the import would
+fail even below 4 GB; above 4 GB it fails first in swiotlb, whose bounce
+slots take at most 256 KB, and that is the logged line. Nothing is shown
+wrong on screen. What is lost is direct scanout and the overlay planes:
+every frame is composited by the GPU. Enabling the M4U for the display
+would give those back; it is the first runtime use of this record's
+driver and has not been tried.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
