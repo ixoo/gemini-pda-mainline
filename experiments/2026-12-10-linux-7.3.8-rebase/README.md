@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-12-10-linux-7.3.8-rebase` |
-| Status | `running`: the series is rebased and reproduces exactly; a VM compile of the station-dvfs profile passed; the Buildbox build and a boot are pending |
+| Status | `running`: the series is rebased and reproduces exactly; the station-dvfs profile builds on Buildbox (package `c3f77bd3`); a boot is pending |
 | Subsystem | Kernel baseline, all station patches |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-12-10 |
@@ -90,6 +90,13 @@ unchanged.
   as author and carries his `Signed-off-by`. This replaces placeholder authors
   on 552 patches and placeholder sign-offs on 29; the 7.1.3 originals keep
   theirs.
+- Buildbox built `mt6797-a53-station-dvfs` with modules from `6b3f59d96`,
+  after the Qualcomm-only `CONFIG_QCOM_PBS=y` was dropped from the station
+  fragment (7.3.8 no longer kept it). Package inventory
+  `c3f77bd31fcccacc6188bca44e78ca49462fdaf506ee4e0e3ae7334234c53ea7`,
+  config `aab7ac1646cfc408d0cf86ecd5414894b28133e88e40348805bd016bdd55501e`,
+  `Image.gz` `b1b1ac5dc01121fc112b236925c104ae5eb21cb1d5ae06da3f865bfc4f16d26a`,
+  313 modules, 128 device trees; the fetched copy matches its checksums.
 
 ## Analysis
 
@@ -104,6 +111,4 @@ a system suspend.
 
 ## Follow-up
 
-- Build the `mt6797-a53-station-dvfs` profile on Buildbox and validate the
-  package.
 - Boot it on boot2 and check the USB gadget across a system suspend.
