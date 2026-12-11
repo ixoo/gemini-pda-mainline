@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Fri, 11 Dec 2026 00:30:00 -0500
+Subject: [PATCH] drm/mediatek: stop a loader's running overlay at probe
+
+The first CRTC enable programs the mutex and pulses the overlay's reset
+before it starts the overlay, but never stops it first: on a cold start
+it is idle. When the loader leaves OVL0 scanning out its splash and the
+overlay can still read it, for example through an identity mapping
+behind the M4U, the reset lands on a busy engine and OVL0 never signals
+another frame; every commit then times out.
+
+Clear the enable bit at probe, next to the interrupt quiesce and behind
+the same open-gate check, so the first enable starts from an idle
+overlay. The panel shows no splash from probe to the first modeset.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index dba7a2419..bde416333 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -649,6 +649,12 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+ 	if (__clk_is_enabled(priv->clk)) {
+ 		writel(0x0, priv->regs + DISP_REG_OVL_INTEN);
+ 		writel(0x0, priv->regs + DISP_REG_OVL_INTSTA);
++		/*
++		 * Stop its scanout too: the first CRTC enable resets the
++		 * overlay without stopping it, which a block still reading
++		 * the loader's frame does not survive.
++		 */
++		writel(0x0, priv->regs + DISP_REG_OVL_EN);
+ 	}
+ 
+ 	ret = devm_request_irq(dev, irq, mtk_disp_ovl_irq_handler,
