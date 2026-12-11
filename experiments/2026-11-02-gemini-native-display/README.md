@@ -666,7 +666,9 @@ detile patch, run from `/tmp` for mpv only (`LD_LIBRARY_PATH`, `GBM_BACKENDS_PAT
 
 - **A Mesa 26.3 regression first.** Stock 26.3.1 failed with `CREATE_BO … err=28` and the
   patched overlay with `err=12`; one run drove a global out-of-memory that killed WirePlumber
-  (restarted at once; later runs went in a `MemoryMax=900M` user scope). Panfrost's GEM list
+  (restarted at once; later runs went in a `MemoryMax=900M` user scope). During that run the
+  kernel logged two `WARNING`s at `panfrost_mmu_map` (`panfrost_mmu.c:483`), a mapping that
+  failed under the memory exhaustion, which tainted the boot (`W`). Panfrost's GEM list
   showed about 120 render targets of 7.9 MB (`r8g8b8a8_uint`, 480x4080, u-interleaved) within
   half a second. 26.3 converts MTK-tiled resources bound as shader images to u-interleaved;
   the detile binds its tiled sources as images, the conversion's blit is the detile, and so
