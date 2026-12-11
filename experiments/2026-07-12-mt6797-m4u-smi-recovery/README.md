@@ -531,6 +531,26 @@ profile plus 1039 and 1040; `mt6797-a53-station-dvfs` is unchanged.
   image 148 goes back over USB SSH. Oops or no USB SSH: image 148 through
   Gemian's reviewed guard.
 
+**Boot (`27c21806`, image 151, 2026-12-11).** Boot2 read back `f991ef0b…`.
+
+- One `not able to establish FW requested direct mapping` warning at 13.61 s, as
+  expected; group 0 lists `0x7dfb0000 0x7ff3ffff direct`; no oops, no M4U fault,
+  no vblank or flip timeout, taint 0 [O].
+- OVL0 raised frame interrupts from the start (1,171 by the first check), and
+  the session drew. `display-regs.py` matched image 148's working pipeline but
+  for the interrupt enables and status of that instant [O].
+- `mpv --fs` on a 10 s 1080p H.264 clip: direct scanout active, 2 dropped,
+  470 OVL0 frame interrupts, still no fault or timeout [O].
+
+Analysis: stopping the loader's overlay at probe lets the first CRTC enable
+reset an idle engine, and with the splash mapped the handover is clean [O for
+the outcome; the busy-reset mechanism stays inferred, since image 150's stall
+itself was not dumped]. Conclusion for the splash mapping: `confirmed` on this
+unit with 1038, 1039 and 1040. All three are now in `series-a53-station`; the
+`mt6797-a53-station-m4u-splash` profile, which differed only by those two, is
+removed. Open: the occasional first-modeset vblank timeout seen once on image 148
+(`874ccebd`), which this change may also cover but was not shown to.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
