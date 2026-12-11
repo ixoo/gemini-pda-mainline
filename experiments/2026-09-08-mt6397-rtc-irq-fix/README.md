@@ -97,3 +97,85 @@ the project's selected baseline.
 
 Authorship, sign-off and the kernel's current rules on assisted
 contributions remain the owner's to settle.
+
+## Upstream refresh (prepared 2026-12-11)
+
+Checked against torvalds `master`
+`b3b75d4f18c4fe2f2be3cb718095483d46330808` (after v7.4-rc6, committed
+2026-12-10), in a shallow clone deepened to 2026-08-01.
+
+- **Applies cleanly.** Plain `git am` of
+  [0001](../../patches/upstream-4d7d9486/rtc/0001-rtc-mt6397-preserve-interrupt-enables-on-alarm.patch)
+  and [0002](../../patches/upstream-4d7d9486/rtc/0002-rtc-mt6397-report-alarm-IRQ-wake-errors.patch),
+  with no three-way fallback. No rebase was needed, so there is no
+  `rebased-*` directory.
+- **Not merged or superseded.** The handler still writes `IRQ_EN` from a
+  value derived from `IRQ_STA` (`irqen = irqsta & ~RTC_IRQ_EN_AL`). Since
+  2026-08-01 the driver had only `1aaaf94a61` ("rtc: mt6397: expose the spare
+  bytes of the alarm registers as nvmem"), which arrived with the `rtc-7.4`
+  merge and doesn't touch the alarm IRQ path. Mailing-list archives weren't
+  searched.
+- **Tests.** [`test-alarm-mask.py`](test-alarm-mask.py) passes all 200 cases
+  on the patched source and aborts on the unpatched one. With `W=1`,
+  `rtc-mt6397.o` built with no warnings.
+- **`checkpatch.pl --strict`.** 0001 has only the missing `Signed-off-by`.
+  0002 is missing it too, and also gets a warning ("Non-standard signature:
+  Assisted-by:") and an error ("Unrecognized email address: 'LLM'") for its
+  `Assisted-by: LLM` trailer. A `Name:model` value gets the same two findings.
+  There are no code style findings. There are no DT changes, so no DT check
+  was needed.
+- **Maintainers** (`get_maintainer.pl --nogit`). The MediaTek RTC driver
+  maintainers (Eddie Huang, Sean Wang), the RTC subsystem maintainer, whose
+  tree takes the patch (Alexandre Belloni), and the MediaTek SoC maintainers
+  (Matthias Brugger, AngeloGioacchino Del Regno). The lists are the RTC list
+  and the moderated MediaTek lists.
+- **Authorship.** 0001 has the placeholder author "Gemini Mainline
+  Experiment" and 0002 has "Gemini PDA contributors". Neither has a sign-off.
+
+### The kernel's rules on assisted contributions
+
+Read in `Documentation/process/` at the same upstream commit, and the same
+on docs.kernel.org (7.4.0-rc6):
+
+- **`coding-assistants.rst` ("AI Coding Assistants").** "AI agents MUST NOT
+  add Signed-off-by tags." Only a human can certify the DCO. The human
+  submitter reviews all the generated code, checks licensing compatibility
+  (GPL-2.0-only compatible, with SPDX identifiers), adds their own
+  `Signed-off-by` and takes full responsibility. For bugs found with an
+  assistant, the fix carries a `Fixes:` tag, and anything that couldn't be
+  built, tested or reproduced has to be stated. The assistant never sends
+  anything itself.
+- **`generated-content.rst` ("Kernel Guidelines for Tool-Generated
+  Content").** These rules apply when a meaningful amount of the content came
+  from a tool rather than from someone in the `Signed-off-by` chain. That
+  includes changelogs written by AI. Disclose it in the changelog and the
+  cover letter: which tools, what you gave them (the prompts, or a summary
+  for long sessions), which parts they affected, and how it was tested. A
+  tool that found the bug should be named in the changelog. Maintainers
+  decide how to treat such patches, and may reject them outright. You have to
+  understand everything you submit and be able to defend it.
+- **No disclosure tag is defined.** Neither document, nor
+  `submitting-patches.rst`, defines an `Assisted-by:` tag, and `checkpatch.pl`
+  reports it as non-standard. Even so, merged mainline commits since
+  2026-08-01 carry about 4,500 `Assisted-by:` trailers in several forms,
+  `LLM` and `Tool:model` among them, so maintainers accept it in practice
+  (inference from the log). Keep the prose disclosure the documents ask for
+  either way.
+- **`submitting-patches.rst`.** `Signed-off-by` certifies the DCO 1.1 under a
+  known identity. Every `Co-developed-by:` must be followed immediately by
+  that co-author's `Signed-off-by:`. The last `Signed-off-by:` belongs to the
+  submitter. A tool is not a co-developer.
+
+The owner's remaining steps:
+
+1. Review both patches until you can defend them in review.
+2. Replace or reword the `Assisted-by: LLM` trailer, and add the
+   tool disclosure to 0001, which has none.
+3. Decide whether 0001 gets a `Fixes:` tag for the commit that introduced
+   the `IRQ_STA`-to-`IRQ_EN` assignment. It wasn't identified here.
+4. Make yourself the author and add your own `Signed-off-by` as a single
+   step, which is the DCO certification: with your own identity set, run
+   `git rebase --exec 'git commit --amend --no-edit --reset-author -s' BASE`.
+5. On the RTC maintainer's `rtc-next`, re-run `checkpatch.pl --strict` and
+   `get_maintainer.pl`, search the archives for overlapping work, and send
+   the patches yourself.

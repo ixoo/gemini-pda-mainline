@@ -108,3 +108,51 @@ The pinned maintainer file routes the driver to Sebastian Reichel and
 `linux-pm` through the power-supply tree. No upstream message has been sent.
 Remove this local patch when an accepted equivalent reaches the selected
 upstream baseline and the regression passes there.
+
+## Upstream refresh (prepared 2026-12-11)
+
+Checked against torvalds `master`
+`b3b75d4f18c4fe2f2be3cb718095483d46330808` (after v7.4-rc6, committed
+2026-12-10), in a shallow clone deepened to 2026-08-01.
+
+- **Applies cleanly.** Plain `git am` of the
+  [single patch](../../patches/upstream-4d7d9486/power-supply/0001-power-supply-bq25890-resolve-IRQ-before-initializing.patch),
+  with no three-way fallback. No rebase was needed, so there is no
+  `rebased-*` directory.
+- **Not merged or superseded.** Probe still calls `bq25890_hw_init()` before
+  `bq25890_irq_probe()`. Since 2026-08-01 the driver had only the treewide
+  `devm_kzalloc_obj()` conversion (`4dd10fbbeb`), the `for-v7.4`
+  power-supply merge and a comment typo fix. None of them overlaps.
+  Mailing-list archives weren't searched.
+- **Tests.** [`test-probe.py`](test-probe.py) no longer compiles against the
+  new source, because its fixture lacks `devm_kzalloc_obj()`. With a one-line
+  stand-in macro added outside the repository, the patched source passes all
+  11 cases, and the unpatched source fails with "hardware initialization
+  precedes IRQ resolution". With `W=1`, `bq25890_charger.o` built with no
+  warnings. The script in this repository is unchanged, so it needs the same
+  stand-in before it can be reused on a 7.4 base.
+- **`checkpatch.pl --strict`.** The `Signed-off-by` is missing, and the
+  `Assisted-by: LLM` trailer gets a warning ("Non-standard signature") and an
+  error ("Unrecognized email address: 'LLM'"). There are no code style
+  findings. There are no DT changes, so no DT check was needed.
+- **Maintainers** (`get_maintainer.pl --nogit`). The power-supply subsystem
+  maintainer (Sebastian Reichel) and the power-supply list.
+- **Authorship.** The placeholder author is "Gemini PDA contributors" and
+  there is no sign-off. The `Fixes:` tag that this record already calls for
+  isn't in the patch yet.
+
+The kernel's current rules on assisted contributions are summarized in the
+[RTC record](../2026-09-08-mt6397-rtc-irq-fix/README.md#the-kernels-rules-on-assisted-contributions).
+
+The owner's remaining steps:
+
+1. Review the patch until you can defend it in review.
+2. Add
+   `Fixes: 4aeae9cb0dad ("power_supply: Add support for TI BQ25890 charger chip")`.
+3. Replace or reword the `Assisted-by: LLM` trailer with the tool disclosure.
+4. Make yourself the author and add your own `Signed-off-by` as a single
+   step, which is the DCO certification: with your own identity set, run
+   `git commit --amend --no-edit --reset-author -s`.
+5. On the power-supply tree's `for-next`, re-run `checkpatch.pl --strict`
+   and `get_maintainer.pl`, search the archives for overlapping work, and
+   send the patch yourself.
