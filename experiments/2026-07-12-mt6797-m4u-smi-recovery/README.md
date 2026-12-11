@@ -214,6 +214,12 @@ adds this section, composed as image 146 but with
 `STATION_DTB=mt6797-gemini-pda-station-m4u.dtb`. Image 146 stays the
 fallback.
 
+Built: job `c7aa39eb…-mt6797-a53-station-dvfs-m1` (after `c7aa39eb` let the
+M4U module select its page-table format, which the GPU fragment had turned
+off), package `linux-7.3.8-gemini-11fba38e…`, checksums verified.
+**Image 147**, boot2 `91b764566742c93e6e29688e793e3b2f2dd2798bc6db1c3d405827b6cb5ae997`,
+13,121,536 bytes, the same packed module set as image 146.
+
 **Hypothesis.** With the M4U translating the display's reads, mediatek-drm
 binds, the panel keeps showing a picture, and client GPU buffers can be
 imported for scanout.
@@ -241,6 +247,23 @@ imported for scanout.
 | Card appears, repeated faults or a wrong picture | Port, larb or 4 GiB-mode error; capture `dmesg`, write image 146 back from the station |
 | No card, no fault | Probe ordering or larb binding; read the deferred-probe list |
 | Hang | Power-cycle; the image still loads nothing at boot, so boot2 comes back without the M4U; write image 146 back |
+
+**Video comparison, once the display runs behind the M4U.** The same
+1080p30 clips (10 s, fullscreen, VA-API with CPU detile unless noted),
+repeated on image 146 and on the M4U image in one session each, so that
+only the display path differs:
+
+| Row | Earlier result | Source |
+| --- | --- | --- |
+| mpv default (`gpu-next`, high-quality scalers) | 145 to 149 of 300 dropped | [Arch root, gemini-base 58](../2026-11-06-gemini-arch-root/README.md#mpvs-fast-profile-by-default-gemini-base-58-2026-11-12) |
+| mpv `profile=fast` (the default since gemini-base 58) | 1 to 2 dropped; GPU fragment time 5.4 s per 7 s | same |
+| mpv `--vo=dmabuf-wayland` | 1 dropped; BT.601 colours | same |
+| zero-copy H.264, HEVC, VP9 (patched Mesa overlay) | 140 to 147 dropped, CPU idle 79 to 81 % | [video codec V20](../2026-11-09-mt6797-video-codec/README.md#v20-result-zero-copy-with-patched-mesa) |
+| qutebrowser, VA-API | H.264 36, VP9 24 dropped | [video codec V18](../2026-11-09-mt6797-video-codec/README.md#v18-result) |
+
+Each run reads dropped frames, CPU idle, Panfrost fragment time from
+`fdinfo`, which planes carry a framebuffer, and the `swiotlb` count. The
+earlier rows ran on 7.1.3 images, so image 146 is the baseline, not them.
 
 ## Conclusion
 
