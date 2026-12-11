@@ -460,6 +460,14 @@ lands at attach (12.77 s on this boot), before the display binds and switches it
 ports (13.25 s on image 148) [I, strong]. Negative result for image 149; the
 corrected patch goes to a new image.
 
+**Image 150 (predeclared).** Package `ff46f700…` from commit `c4eaf6e39`, otherwise
+as image 149 (same board tree): boot2
+`aaf73e2cca1d2c28aab74526495fd550418e785a038916d04fc4fa247351e078`, 13,133,824
+bytes. Image 148 stays the fallback. Hypothesis: one `not able to establish FW
+requested direct mapping` warning, no oops, a `direct` region at `0x7dfb0000` in
+group 0, and no M4U fault at the handover. Branches as for image 149; an oops or
+no session means image 148 goes back over USB SSH.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
