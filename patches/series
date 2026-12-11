@@ -1038,6 +1038,8 @@ v7.3.8/1034-soc-mediatek-mt6797-spm-sleep-let-s2idle-freeze-the-.patch
 v7.3.8/1035-soc-mediatek-mt6797-spm-sleep-wake-from-a-long-suspe.patch
 v7.3.8/1036-soc-mediatek-mt6797-spm-sleep-a-timer-backstop-for-t.patch
 v7.3.8/1037-arm64-dts-mediatek-gemini-pda-add-a-station-with-the.patch
+v7.3.8/1038-iommu-mediatek-honour-device-tree-reserved-regions.patch
+v7.3.8/1039-arm64-dts-mediatek-gemini-pda-map-the-splash-for-OVL.patch
 upstream-4d7d9486/0001-clk-mediatek-reject-out-of-bank-SET-CLEAR-reset-IDs.patch
 upstream-4d7d9486/0002-clk-mediatek-test-reset-translation-bounds.patch
 upstream-4d7d9486/0003-dt-bindings-reset-mediatek-add-MT6797-infracfg-reset.patch
