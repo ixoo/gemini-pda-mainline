@@ -3050,3 +3050,8 @@ Not shown yet: the M4U at boot (image 148, the
 without which the scanout imports fail; and Umbriel 1.0.0's carried patches in use (the
 keyboard groups and Fn layer, the cheatsheet, video colour, the idle frame tick and a
 fullscreen column beside the panel).
+
+gemini-base 78 (2026-12-10) carries the station's `display-start` that loads the SMI and
+M4U before the display; 77 was built before that script changed, so its copy, the one
+`gemini-display.service` runs on the card, still bound the display without the M4U on
+boot `b781f66f`. Installed on card-32.
