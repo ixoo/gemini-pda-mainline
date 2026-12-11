@@ -436,6 +436,30 @@ display binds, then one fullscreen mpv run for direct scanout.
 - No picture: if the station's USB SSH answers, write image 148 back with
   `flash-boot2` and power off; otherwise recover through Gemian's reviewed guard.
 
+**Boot (`aae5f7ce`, image 149).** Boot2 read back `9c128d41…`. The graphical session
+did not start; the owner saw kernel messages on the console [O].
+
+- At 12.77 s, as the four display blocks joined IOMMU group 0, `mtk_iommu_probe`
+  oopsed: a NULL dereference in `mtk_iommu_iova_to_phys`, called from
+  `iommu_create_device_direct_mappings` in `iommu_setup_default_domain` [O].
+- At 13.17 s a second oops in `mtk_smi_larb_config_port_mt8167` from the larb's
+  runtime resume, since the M4U never finished probing [O]. Taint `D`; reading the
+  group's `reserved_regions` hung; Wi-Fi SSH dropped soon after, USB SSH stayed.
+- Recovery as predeclared: image 148 written back over USB SSH with `flash-boot2`
+  (predecessor `9c128d41…`, readback `5f446f07…`), the kernel log and journal kept,
+  then power off.
+
+Analysis: the region did reach the IOMMU core, which maps direct regions before
+the first attach. `mtk_iommu` allocates its page table and picks its bank only at
+attach, so the lookup dereferenced a NULL page table [O, from the trace and the
+source]. The core already retries after the attach when the first try returns an
+error. Patch 1038 now makes `iova_to_phys` return 0, `map` return `-ENODEV` and
+`iotlb_sync` return early until the domain is attached, as `flush_iotlb_all`
+already does; a zero-length unmap does not reach the driver. The mapping then
+lands at attach (12.77 s on this boot), before the display binds and switches its
+ports (13.25 s on image 148) [I, strong]. Negative result for image 149; the
+corrected patch goes to a new image.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
