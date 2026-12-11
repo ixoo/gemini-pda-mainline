@@ -43,3 +43,51 @@ Before a submission, derive a coherent current-base topic containing the
 required MT6797 match and restart semantics, compile it through Buildbox, and
 obtain actual human authorship and DCO certification. No local patch, profile,
 candidate or device queue changes follow from this source review alone.
+
+## Upstream refresh (prepared 2026-12-11)
+
+Checked against torvalds `master`
+`b3b75d4f18c4fe2f2be3cb718095483d46330808` (after v7.4-rc6, committed
+2026-12-10), in a shallow clone deepened to 2026-08-01. The decision above
+still stands: this topic has no submission patch. So nothing was rebased,
+and there is no `rebased-*` directory. Writing the coherent current-base
+patch is development, and it waits on the gates above.
+
+- **The local patches don't apply.** `git apply --check` fails on
+  `mtk_wdt.c` for [0081](../../patches/v7.1.3/0081-watchdog-mtk-set-MT6797-auto-restart-mode.patch),
+  [0087](../../patches/v7.1.3/0087-watchdog-mtk-prioritize-MT6797-TOPRGU-restart.patch)
+  and [0543](../../patches/v7.1.3/0543-watchdog-mtk-minimal-MT6797-restart.patch).
+- **Not merged or superseded.** Upstream still has no `mediatek,mt6797-wdt`
+  match data, never sets `WDT_MODE_AUTO_START`, and keeps restart priority
+  128.
+- **Upstream changes the next draft has to start from.** Since 2026-08-01:
+  - `6276c8195e` ("watchdog: mediatek: Apply the driver's mode to a watchdog
+    left running") now programs the IRQ, dual-stage and reset-output bits of
+    a watchdog that firmware left running. That covers part of what 0081
+    normalized on adoption.
+  - `ea9514f06a` stops a watchdog left running across system sleep.
+  - `3ada899b7c` registers the TOPRGU reset controller before the watchdog
+    device.
+  - There are also the mt6589 and mt8167 additions, pretimeout acknowledgement,
+    and the `devm_kzalloc_obj()` conversion.
+
+  A new draft would keep only the MT6797 match, auto-start on the restart path
+  and the priority change, on top of those commits.
+- **Not run.** `checkpatch.pl` and `get_maintainer.pl` on a current-base
+  patch, because none exists.
+- **Maintainers** (`get_maintainer.pl --nogit -f drivers/watchdog/mtk_wdt.c`).
+  The watchdog maintainers (Wim Van Sebroeck, Guenter Roeck), the MediaTek
+  SoC maintainers (Matthias Brugger, AngeloGioacchino Del Regno), the
+  watchdog list and the MediaTek lists.
+
+The kernel's current rules on assisted contributions are summarized in the
+[RTC record](../2026-09-08-mt6397-rtc-irq-fix/README.md#the-kernels-rules-on-assisted-contributions).
+All three local patches have the placeholder author "Gemini Mainline
+Experiment" and no sign-off.
+
+The owner's remaining steps:
+
+1. Settle the ramoops refusal and the priority and mode question above.
+2. Decide whether to commission a current-base draft.
+3. When one exists, review it, add the tool disclosure, make yourself the
+   author and add your own `Signed-off-by`, then send it yourself.

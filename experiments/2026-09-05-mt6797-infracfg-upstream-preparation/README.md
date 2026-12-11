@@ -406,3 +406,66 @@ For the six-patch `series-mt6797-infracfg-revised-kunit` selection:
 The earlier KUnit and schema results stay valid for the touched files, which
 are unchanged at mainline HEAD. Certification and routing remain the
 owner's.
+
+## Upstream refresh (prepared 2026-12-11)
+
+Checked against torvalds `master`
+`b3b75d4f18c4fe2f2be3cb718095483d46330808` (after v7.4-rc6, committed
+2026-12-10), in a shallow clone deepened to 2026-08-01. The six patches are
+the ones [`series-mt6797-infracfg-revised-kunit`](../../patches/series-mt6797-infracfg-revised-kunit)
+selects, unchanged.
+
+- **Applies cleanly.** Plain `git am` of all six, in order, with no three-way
+  fallback. No rebase was needed, so there is no `rebased-*` directory.
+- **Not merged or superseded.** The out-of-bank check is still missing from
+  `reset.c`, `clk-mt6797.c` still registers no reset provider, and
+  `mt6797-resets.h` doesn't exist. Since 2026-08-01 the touched files had only
+  `8d5fa37307` ("clk: mediatek: reset: Fix device registration kernel-doc").
+  It doesn't overlap. The MT6797 common-probe conversion named in the
+  [ordering inquiry](ORDERING_INQUIRY_DRAFT.md) hasn't landed, so that question
+  is still open. Mailing-list archives weren't searched.
+- **Build.** With the three upstream topics applied together, `allnoconfig`
+  plus the profile fragments, the touched objects built with `W=1` and no
+  warnings, both KUnit test objects included. The KUnit suites weren't run on
+  this base.
+- **DT.** `make dt_binding_check DT_SCHEMA_FILES=mediatek,infracfg.yaml`
+  passed, with dtschema 2026.6. `CHECK_DTBS=y` on `mt6797-evb.dtb` and
+  `mt6797-x20-dev.dtb` gave no warnings before or after the series, and the
+  patched DTB has `#reset-cells = <1>` on the infracfg node.
+- **`checkpatch.pl --strict`.** Every patch has the expected missing
+  `Signed-off-by` error. Patches 1, 2, 4, 5 and 6 also have commit-message
+  lines over 75 columns. Patches 1 to 5 also get the "does MAINTAINERS need
+  updating" warning for new files, but `get_maintainer.pl` already maps every
+  new file to an existing section. There are no code style findings.
+  Earlier records said only the sign-off was missing. That was either from a
+  narrower run or an older checkpatch.
+- **Maintainers** (`get_maintainer.pl --nogit`). Patches 1, 2, 4 and 5 go to
+  the MediaTek clock drivers maintainer (AngeloGioacchino Del Regno), the
+  common clock framework maintainers (Stephen Boyd, Brian Masney, Jerome
+  Brunet) and the MediaTek SoC maintainer (Matthias Brugger). The lists are
+  the MediaTek clock list and the moderated MediaTek and ARM lists. Patch 3,
+  the header, goes to the reset controller maintainer (Philipp Zabel), the DT
+  binding maintainers (Rob Herring, Krzysztof Kozlowski, Conor Dooley) and the
+  MediaTek SoC maintainers, with the devicetree list. Patch 6, the DTS, goes
+  to the DT binding and MediaTek SoC maintainers.
+- **Authorship.** All six have the placeholder `From:` and no sign-off. None
+  says that tools were used.
+
+The owner's remaining steps:
+
+1. Settle the ordering question: reset first, or the conversion first.
+2. Apply the six patches to the chosen base and review each one until you
+   can defend it in review.
+3. Rewrap the commit messages to 75 columns.
+4. Add the tool disclosure that the kernel's `generated-content.rst` asks for,
+   in each changelog and in the cover letter: which tools, which parts, and
+   how it was tested. See the summary in the
+   [RTC record](../2026-09-08-mt6397-rtc-irq-fix/README.md#upstream-refresh-prepared-2026-12-11).
+5. Make yourself the author and add your own `Signed-off-by` as a single
+   step, which is the DCO certification: with your own `user.name` and
+   `user.email` set, run
+   `git rebase --exec 'git commit --amend --no-edit --reset-author -s' BASE`.
+6. Re-run the KUnit suites on the final base, then `checkpatch.pl --strict`
+   and `get_maintainer.pl`, and search the archives for overlapping work.
+7. Update the [unsigned cover draft](UNSIGNED_COVER_LETTER.md) and send the
+   series yourself.

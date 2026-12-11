@@ -118,6 +118,10 @@ Owner action throughout: real authorship, a truthful DCO and the choice of targe
   [MT6397 RTC wake errors](../experiments/2026-09-08-mt6397-rtc-irq-fix/README.md) and the
   [TOPRGU restart](../experiments/2026-09-06-mt6797-toprgu-minimal-restart/UPSTREAM_READINESS.md).
   Check the kernel's current rules on assisted contributions first.
+- Refresh against mainline `b3b75d4f18c4`, 2026-12-11: infracfg, RTC and BQ25890 apply
+  cleanly and none has been merged. TOPRGU still has no current-base patch. The rules on
+  assisted contributions are in the [RTC record](../experiments/2026-09-08-mt6397-rtc-irq-fix/README.md#the-kernels-rules-on-assisted-contributions),
+  and each record's refresh section lists the owner's steps.
 - [Review findings](RELEASE_READINESS.md#upstream-blockers-from-the-patch-review) to resolve
   in each topic.
 
