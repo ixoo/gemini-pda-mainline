@@ -10,8 +10,11 @@ CONFIG_DRM_MEDIATEK=m
 CONFIG_DRM_PANEL_NOVATEK_NT36672E=m
 # CONFIG_DRM_MEDIATEK_DP is not set
 # CONFIG_DRM_MEDIATEK_HDMI is not set
-# CONFIG_MTK_SMI is not set
-# CONFIG_MTK_IOMMU is not set
+# The M4U and SMI drivers, for the station-m4u board tree only
+# (2026-07-12-mt6797-m4u-smi-recovery). Modules that nothing loads at boot;
+# every other station tree keeps their nodes disabled.
+CONFIG_MTK_SMI=m
+CONFIG_MTK_IOMMU=m
 # CONFIG_MTK_CMDQ is not set
 # The console on the native path, when the module loads: binding unregisters
 # simplefb and fbcon moves to the DRM framebuffer. Adds the fbdev helper code to the
