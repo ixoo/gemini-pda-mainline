@@ -121,7 +121,8 @@ unchanged.
   failed unit; USB SSH, Wi-Fi (associated, ping out), Bluetooth (`hci0`),
   the DSI panel with backlight, Noctalia and PipeWire are up. The kernel
   warnings seen also appear on 7.1.3 boots, including the display's
-  `swiotlb buffer is full` lines; new in 7.3.8 are the DRM core's
+  `swiotlb buffer is full` lines
+  ([explained](../2026-07-12-mt6797-m4u-smi-recovery/README.md#what-the-displays-swiotlb-lines-are-2026-12-10)); new in 7.3.8 are the DRM core's
   "blend mode not setup" notes for the six overlay planes and a deprecated
   workqueue notice from `mac`.
 - **Suspend with the cable in** (one try, RTC alarm 60 s, deep): refused.
