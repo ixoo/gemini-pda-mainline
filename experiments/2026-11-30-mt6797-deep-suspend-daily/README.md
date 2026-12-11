@@ -298,3 +298,391 @@ SODI to deep-suspend hang.
 - Show whether 0879 recovers a hang (enough SODI-then-suspend rounds to
   expect hangs), then unmask `gemini-sodi`.
 - s2idle with a frozen tick (0874) is not measured.
+
+## SODI-then-suspend hang: offline analysis and test proposal (prepared 2026-12-11)
+
+Offline only: no device access, no build on Buildbox. Sources: the module as
+built (the v7.3.8 series through 1036, which is 0879 in `patches/proposals`),
+the decoded `pcm_suspend` and `pcm_sodi` listings, the vendor's driver, and the
+private console and journal captures of the boots named above. [O] marks an
+observation, [I] an inference.
+
+### What a SODI period leaves for the next suspend
+
+- **The suspend's own set-up** [O, source]. `spm_run()` saves 18 SPM words, the
+  16 event vectors, the ten `WFI_EN` words and the 32 PMIC-wrapper slot words
+  before every run and puts them back after it, and before each kick it writes
+  again everything the vendor's sequence writes: PCM reset, `PCM_CON0`/`CON1`,
+  `SW_INT` clear, IM pointer and fetch, `r0` and `r7` from `POWER_ON_VAL0/1`,
+  vectors, `AP_STANDBY_CON`, the request and mask words, `WFI_EN`, timer, wake
+  mask, IRQ mask, pause masks, `SW_FLAG`, `SW_RSV_0`. The suspend never reuses
+  IM (`reused=0`, fetch settled at 0 µs, in every log).
+- **What `pcm_sodi` writes outside that set** [O, listings]: `SW_DEBUG` (the
+  suspend program clears it at `0x406`), `PASR_DPD_0` (restored),
+  `CPU_EXT_BUCK_ISO` (only on its CPU power-down path; the suspend print reads
+  `2` after every suspend, with and without SODI), the CG handler's
+  `AP_STANDBY_CON` bits 24, 25 and 27 (restored, then rewritten at the kick),
+  and `PCM_EVENT_VECTOR_EN`. The rest (TOPCKGEN `0x10000004/44/48`, APMIXED
+  `0x1000cf38/cf4c`, `0x10229004/8`, `0x100a4034`/`0x100a0020`, I2C6, the
+  `I2C_APPM` gate) the suspend program writes too, or the module restores.
+  With flag 9 set, SODI does not touch the VSRAM_L words `0x10001f9c/fa0`.
+- **`PCM_EVENT_VECTOR_EN` is the one SPM word a SODI period leaves different**
+  [O]. It survives the PCM reset and neither the vendor's driver nor the module
+  writes it. After SODI a suspend starts with `0xc0c0` (vectors 6, 7, 14, 15),
+  after a suspend with `0xf3f3`, after boot with `0`. With S1's flags (bit 10
+  clear) `pcm_suspend` skips its own clear at `0x419` and sets `0xf3f3` only at
+  `0x477`, so the stale enable is live through the entry wait (`0xd00f0000`).
+- **Every other logged field is the same with and without SODI** [O]: in the
+  `wake:` lines of boots 94113c70, 9e520f02, 1f882f0d, 7299efc7, 40530f56 and
+  ab49b33c, `fsm`, the three infra gate words, `clk_cfg_0`, `r12_ext`, `ext`,
+  `r13`, `debug`, `event`, `isr`, `pc`, `dummy1`, `pasr_dpd_0`, `r6`,
+  `src2_mask`, the IM state, `val0`, `val1`, `r0` and `r7` match.
+- **Not visible to the module** [I]: CPU-side state. Each SODI period powers
+  CPU0, MP0, MP_TOP and MCUSYS down through PSCI `CPU_SUSPEND` `0x1010000` and
+  the secure firmware brings them back; the suspend keeps all of them powered.
+  CPU0's operating point at the kick is not logged anywhere. The wake line's
+  `cpu pdn 1` in suspends is misprinted from the SODI scenario's flags; S1
+  runs with flag bit 0 set, CPU0 powered [O, source].
+- **Against the vendor flow** [O, source]: the module's reset and
+  initialisation match the vendor's step for step. The vendor also hands off a
+  resident program first (`r1` 1, never the case on mainline), clones edge
+  interrupts into SYS_CIRQ for suspend and sets other VCORE flags. The material
+  difference is the CPU entry: the vendor's suspend flags do not include
+  `DIS_CPU_PDN`, so its suspend powers CPU0 and the cluster down through PSCI
+  like its SODI; WFI with CPU0 powered is a legacy build option there. The
+  module's S1 sets bit 0 and keeps CPU0 powered in WFI.
+
+### The counts again
+
+- Suspends that began with the SODI program's vector enable, so after SODI
+  residency, returned at least 7 times [O]: boot 40530f56 round 1, the four on
+  image 145 (ab49b33c), and one each on 01b6074c and 56315b76, the last two
+  outside the natural-idle tally. Four hung (94113c70, 7299efc7, 9e520f02,
+  40530f56 round 2), all idle-triggered after at least 8 min with CPU0 alone.
+  For idle-triggered suspends after SODI that is 4 hung of 9 [O].
+- Without SODI residency and with CPU0 alone, 7 of 7 returned (rows 2, 3 and 5
+  of the table above). Against the 5 of 9 that returned after SODI, all four
+  hangs would fall on the SODI side by chance about 7 % of the time [I,
+  Fisher's exact test]. So SODI residency probably matters, but the split
+  alone does not prove it, and no SPM register shows how.
+- Suspends that began with `0xf3f3`, a superset of `0xc0c0`, returned at least
+  11 times (94113c70, 9e520f02) [O].
+
+### Ranked hypotheses
+
+1. **The S1 entry's own hazard, made likelier by SODI** [I]. S1 keeps CPU0
+   powered and coherent in WFI while the program pauses the bus masters.
+   `pcm_suspend` uses deep idle's pause masks (`0x6ff00b07`, `0xfe00f000` at
+   `0x43c`/`0x43f`), which include bit 25. In SODI periods this exact entry
+   hung at low operating points, at the first kick at 221 MHz, with deep
+   idle's masks too (variant 8), and bit 25 alone carries the hazard
+   (D5ap-D5aw); the PSCI power-down entry removed it (D6a, D6h). For: the hang
+   lies in the program step; CPU0 prints nothing once inside, as in the SODI
+   hangs, where even the CNTP backstop could not wake CPU0 (D5i); the vendor
+   never runs this entry in suspend; every hang followed a long idle with CPU0
+   alone. Against: the same idle with SODI off returned 1 of 1, CPU0 alone with
+   the screen on 6 of 6, and image 145 4 of 4. How SODI would raise the odds is
+   open: CPU0's operating point at the kick (never logged), or cluster and
+   MCUSYS state as the firmware restores it after its power-down. It predicts
+   that a hang under 1036 leaves no `backstop=1` line, and that the PSCI entry
+   removes the hang.
+2. **Other CPU-side state after the firmware's power cycles** [I], such as the
+   redistributor, the CPU interface or MCUCFG settings as restored, which stops
+   CPU0 resuming from WFI rather than the pause. For: SODI matters and no SPM
+   word differs. Against: nothing direct; no read of MCUCFG or the CCI after
+   SODI exists. The same test answers it as hypothesis 1, since the PSCI entry
+   power-cycles the cluster through the path SODI already uses.
+3. **The DRAM path after SODI's self-refresh entries** [I]. SODI, with the
+   display pair masked, takes DRAM into self-refresh in CG mode in most
+   entries; the suspend program's PDN-mode handlers then take the PHY and
+   MEMPLL down. A step left half-done would stall CPU0's first fetch. Against:
+   both programs drive the same `r7` handshakes and read-modify-write
+   `0x1000cf4c`; the SODI exit undoes self-refresh under the right condition
+   (program session); memory stayed intact over 864 entries (D7e). The PSCI
+   test does not touch it, so a hang there points here next.
+4. **The stale vector enable `0xc0c0`** [O, I]. Live through the entry wait,
+   but `0xf3f3` enables the same four vectors and more, and returned at least
+   11 times; a `0xc0c0` start returned at least 7 times. Low.
+5. **An SPM register outside the saved set** [I]. The listings leave none that
+   the suspend program reads before writing, apart from the vector enable, and
+   the logged state is identical. Low.
+
+### Proposed test T-PDN: the suspend with CPU0 powered down
+
+[`proposals/0001`](proposals/0001-soc-mediatek-mt6797-spm-sleep-optionally-power-CPU0-.patch)
+(module only, the owner's code) adds `sleep_cpu_pdn`, off by default and read
+at each suspend. When set, the suspend program runs with flag bit 0 clear and
+CPU0 takes the same PSCI cluster power-down as the SODI idle state, as the
+vendor's suspend does. The syscore step has already run `cpu_pm_enter()` in a
+suspend, so it is not called twice. The wake line now reports this run's
+entry, and `prepare` logs CPU0's rate once cpufreq is suspended. It builds
+with `W=1` and no warning against the station's 7.3.8 tree, and checkpatch
+`--strict` is quiet. A build without `CONFIG_CPU_IDLE` was not possible
+(other options select it). Its refusal message still says `sodi pdn`.
+
+- **Hypothesis (predeclared).** Ranks 1 and 2: the hang belongs to S1's
+  CPU-kept-powered entry. With CPU0 powered down through PSCI, an idle suspend
+  after SODI residency returns as often as one without.
+- **Unique observation.** Whether idle-triggered deep suspends after SODI
+  residency return with the PSCI entry, with `cpu pdn 1 ret 0`, `returned=1`
+  and the PCM-timer `r12` in each wake line, and the CPU0 rate at each.
+- **Set-up.** The station's current image with only `mt6797-spm-sleep.ko`
+  changed (the module cannot be swapped live), as for images 141, 144 and 145.
+  Boot setup as on ab49b33c: cable out, battery above 60 %, SODI enabled
+  through sysfs for this boot only (`gemini-sodi` stays masked), the watchdog
+  hook for 31 s around each suspend, `console_suspend` off, log level 8,
+  `reserve_pct=99` for a 15 s battery period, `timer_resleep` off.
+- **Steps.**
+  1. Control: one screen-on suspend with `sleep_cpu_pdn=1` and no SODI
+     residency. It must return with `cpu pdn 1 ret 0`.
+  2. Up to six natural-idle rounds (screen off, `cpus-dark`, idle suspend after
+     8 min) with `sleep_cpu_pdn=1`. A round counts only if the `sodi_idle`
+     entered count rose by at least 500 since the last one. Read the SODI
+     count, the `suspend:` lines and the `wake:` lines after each.
+  3. Afterwards: `sleep_cpu_pdn=0`, SODI disabled, the hook removed, parameters
+     back to 600 s and 5 %, `console_suspend` and the log level restored.
+- **Decision branches.**
+  - Control and 6 of 6 rounds return: under the hang rate so far (4 of 9) the
+    chance of that is about 3 %. Take the PSCI entry as the suspend's default
+    in a follow-up, measure its draw (the cpuidle record's S2 estimate was
+    10-20 mA saved), soak it overnight, then propose unmasking `gemini-sodi`.
+  - A round hangs (watchdog reset, console record ends at the CPU step):
+    ranks 1 and 2 are out for that round's entry. Preserve the console record
+    first. Next: one read-only module change that logs MCUCFG, APMIXED and the
+    SPM words above at each kick, with and without SODI, for rank 3.
+  - The control does not return or is refused (`-EBUSY`, `ret` not 0,
+    `returned=0`): the entry itself needs work; nothing about the hang
+    follows. Restore S1.
+  - Any round with CPU0 above 1500 MHz is reported but still counts; the
+    rate list is kept for rank 1's question about the operating point.
+- **Stop conditions.** The first hang or refused suspend; any Oops, warning or
+  taint; Wi-Fi, USB or CPU bring-up failing after a resume; battery below
+  40 %; two hours from the first suspend; any write not listed below. No
+  retry after a hang without a new review.
+
+**Writes it needs (owner approval list).**
+
+1. Commit the patch into the v7.3.8 series and push it (standing approval
+   covers reviewed module code).
+2. A Buildbox build of the station profile, and an image with only the module
+   changed.
+3. `flash-boot2` of that image from the station (standing approval), then
+   `poweroff` and the owner's boot2 selection.
+4. Temporarily reversing the 2026-12-09 decision for one boot: SODI enabled
+   through sysfs, not unmasked.
+5. The watchdog release and the temporary `systemd-sleep` hook (as on
+   40530f56), removed afterwards.
+6. Runtime parameter writes: `sleep_cpu_pdn`, `reserve_pct`, `timer_resleep`,
+   `console_suspend`, the console log level, the cpuidle state's `disable`.
+7. **The new firmware path:** PSCI `CPU_SUSPEND` `0x1010000` inside a system
+   suspend, with the program powering infra down as well. SODI takes this call
+   thousands of times an hour (8,946 entries in four rounds on ab49b33c), but
+   never in a suspend; the cpuidle record left S2
+   to the owner's decision.
+8. After a hang: the warm reset lands in Gemian; a bounded read-only Gemian
+   read of the console record, and the owner's boot2 selection.
+
+## Wi-Fi after a battery-timer wake: diagnosis (prepared 2026-12-11)
+
+Offline, from the kept card-32 journals and the gemini-base scripts; no device
+access. The case is the 0878 self-wake on image 144 (boot `7299efc7`,
+2026-12-09), the only resume after which Wi-Fi did not come back. Supplicant
+and network-manager lines are summarized, not quoted.
+
+**What the hooks did** [O]. Both halves of `sleep-radios` ran on that wake as
+on every other resume. Pre: iwd and Bluetooth stopped, the mac module
+detached with the firmware kept, CONSYS unloaded (`WLAN stop=-125`, the
+skip default), then `PM: suspend entry (deep)`. The PCM timer ended the
+suspend (`battery wake after 60 s`, `r12=00000001`). Post: the three Wi-Fi
+modules loaded again, the WMT negotiation and common init completed
+(285/285), the firmware started and answered its capability query (status 0),
+the record and regulatory configuration returned 0, phy1 registered, and
+Bluetooth and FM came back. iwd was started again about 1.2 s before the
+phy appeared, as at boot.
+
+**What went wrong** [O]. iwd saw the new phy without its default
+interface, then reported that bringing an interface up failed with
+"Operation not supported". 60 ms later it noted `wlan0`, and networkd
+began configuring `wlan0`, but iwd made no further attempt: no scan, join or
+authentication line in the kernel log for the next 590 s, until the idle
+suspend that hung. Neither line appears anywhere else in the kept card-32
+journals.
+
+**Not the timer wake** [O]. Counting every iwd restart by `sleep-radios` in
+the kept card-32 journals: 33 resumes on 12 boots, 32 rejoined (a kernel
+`associated` line before the next suspend). 16 of them were battery-timer
+wakes on images 144 and 145 (boots `9e520f02` 8, `ab49b33c` 4, `5c29d61f` 2,
+`40530f56` 1, `1f882f0d` 1), and the 7 draw-test resumes on image 143 (boot
+`94113c70`) all rejoined. So "after a battery-timer wake" describes the one
+failing case, not its cause.
+
+**Causes, ranked.**
+
+1. **A start-up race between iwd and the driver** [I, strongest]. In the
+   mac driver, `mt6797_mac_add_interface()` returns `-EOPNOTSUPP` until
+   CONSYS calls its `scan_ready`, which comes after `ieee80211_register_hw()`
+   (where cfg80211 announces the phy and mac80211 creates `wlan0`), the
+   record load and the TX-status check [O, source: 0568, 0569]. The module
+   had just been reloaded, so neither `closing` nor `first_error` could be
+   set. An iwd that is already running acts on the phy as a hotplug event,
+   and the interface up iwd requested fell inside that window of a few tens
+   of milliseconds. iwd does not retry a failed first up. Every boot and
+   every resume start iwd before the phy exists (`wifi-start` returns once
+   `modprobe` does, before the firmware runs), so all 33 resumes and every
+   boot faced the race, and this one lost it.
+2. **iwd's fallback interface refused** [I, weaker, same fix]. Finding no
+   default interface, iwd may have created its own interface. The driver
+   accepts a single station interface with the permanent address, so it
+   could also have refused that interface. The summarized lines cannot
+   separate this from 1. Both follow from iwd acting before the netdev
+   exists.
+3. **Ruled out** [O]. The post hook not running; the firmware or WMT start
+   (status 0 throughout); networkd raising the link (`ActivationPolicy=manual`,
+   no link up after the resume); rfkill (`systemd-rfkill` masked, nothing
+   logged); the timer wake itself (above).
+
+**Prepared fix, untested** (gemini-base, no `pkgver` bump).
+[`wifi-start`](../2026-11-06-gemini-arch-root/gemini-base/wifi-start) now
+returns only once a netdev with `phy80211` exists (at most 10 s, then
+`on-no-netdev` and exit 0), plus 1 s. iwd starts after it on both paths: at
+boot through `gemini-wifi.service` (`Before=iwd.service`), and after a
+suspend through `sleep-radios`, which loads Wi-Fi first and starts iwd last
+(its header comment is updated). iwd then finds `wlan0` when it starts, the
+path a plain `systemctl restart iwd` with `wlan0` present already takes
+(gemini-base 76). The margin is many times the logged time from phy
+registration to the end of the configuration. Cost: the post hook, and so
+the thaw of the session, takes about 1.5-2 s longer, and at boot iwd and
+Bluetooth start about 2 s later. ShellCheck and `sh -n` pass. The real fix
+belongs to the driver: no announced netdev should refuse an up during
+start-up. Either register the hardware only after the record load and the
+TX-status check, or let `add_interface` accept and wait as it does for
+`restart_pending` (0884). That is for the Wi-Fi driver session.
+
+**Test.** A 1-in-33 race has no cheap decisive test. One proposal: with the
+package installed, confirm in the journal of each resume (and boot) that iwd
+logs its start after the phy is registered, and that neither the
+no-default-interface nor the interface-up error line appears. Over the
+station's normal deep-suspend use, about 50 resumes with a join after each
+and no such line make a recurrence unlikely at the observed rate, without a
+proof. Each resume costs one join under the existing rejoin rules. If the
+race recurs before the package is installed, a recovery to try is
+`systemctl restart iwd` while `wlan0` exists [I]. If the netdev is gone,
+`iw phy <phy> interface add wlan0 type managed` first, as in the
+gemini-base 65 note in the arch-root record.
+
+Evidence: private, under `artifacts/card-32/` (`7299efc7/journal-hang.txt`
+and the other boots named above).
+
+## The 54 vs 41-45 mA gap: difference list and A/B plan (prepared 2026-12-11)
+
+Offline, from the records, the manifests and series at both commits, and the
+kept captures; no device access. "D3" is the T2 windows of
+[D3 item 1](../2026-11-08-cpu-power-test-plan/README.md#d3-item-1-s1-as-the-stations-suspend-2026-11-08)
+(boot2 `1f201b4e…` from `5ed802b4`, boot `1d20d160`, 2026-11-08). "Now" is
+R0 above (image 143, boot `94113c70`), plus other card-32 captures where
+named. No regulator or power-domain summary was taken just before a deep
+suspend on either side, so rail states below come from source or inference.
+Captures, private: `artifacts/station-work-94/item1/`,
+`artifacts/station-work-95/item4/`, `artifacts/card-32/94113c70/`,
+`artifacts/card-32/56315b76/`, `artifacts/card-32/bl/` (boot `4b7955ba`, a
+clock summary taken unplugged and blanked just before a lid suspend).
+
+### Difference table
+
+| Area | D3 | Now | Basis |
+| --- | --- | --- | --- |
+| Kernel | 7.1.3, `mt6797-a53-station-dvfs`, 847-patch series | 7.3.8, the same profile plus the decoder fragment, 1,040-patch series; image 148 adds M4U and SMI at boot, image 151 is the `-m4u-splash` profile | [O] manifest, series |
+| Command line | `maxcpus=8`, `clk_ignore_unused`, consoles on ttyS0 and tty1 | identical | [O] both boot logs |
+| Root and userspace | RAM root (busybox init, one test script); eMMC data partition mounted read-write; the microSD enumerated at SDR104 but not mounted | card-32 Arch root on the microSD; systemd, journald, iwd, networkd, UPower, the graphical session; frozen during the sleep | [O] |
+| Modules at suspend | 24: display (mediatek-drm, panel, MMSYS, DSI PHY, MM clocks), audio (AFE, codec, amplifier, machine), lid, AW9120, haptic, `mt6797-spm-sleep`; radios unloaded by hand | 68: all of D3's plus the A53 DVFS stack (DA9214 and VSRAM regulators, `clk-mt6797-mcusys`, `cpufreq-dt`, `mtk-cci-devfreq`), GPU (MFG clock, RT5735, Panfrost), camera, sensors, touch, decoder, `mt6797-gate-unused`, Bluetooth and FM; radios unloaded by `sleep-radios` | [O] initcall lists |
+| A53 rail at entry | no cpufreq: the boot state on a fresh D3 boot, LL 897 MHz, CCI 630 MHz, VPROC1 1000 mV (DA9214 `0xd7` `0x46`), VSRAM_L 1100 mV | schedutil on every policy. Before a card-32 lid suspend the CCI PLL ran at 884 MHz, the L PLL at 1703 MHz and the LL PLL at 481 MHz [O]; `vproc1` read 1,140,000 µV after a card-root suspend (station-work-127, [DVFS record](../2026-11-08-mt6797-a53-dvfs/README.md#i2c6-lost-after-s2idle-image-126)) [O]. No `opp-suspend` in the board tree, so cpufreq leaves the last point at suspend [O, source]; an inactive policy's request stays on the shared rail, as 0961 records for VPROC2 [I] | as stated |
+| CPUs at program entry | CPU1-7 offlined by hand before; CPU0 alone | offlined by the suspend's own hotplug; CPU0 alone (the module's precondition) | [O]; the same PSCI `CPU_OFF` either way [I] |
+| A72s | module not loaded, CPU8-9 never online | the same at boot (`a72-at-boot` off); VPROC2 has an 880 mV floor in the tree (0961); its state in the sleep is not read on either side | [O], [I] |
+| SPM program, flags | the hash-pinned `pcm_suspend.bin`, flags `000d02b1`, timer 300 s | the same hash and flags, timer 600 s; `r6=fd0d02b1` | [O] |
+| SPM wake read-back | `r12_ext=000020a0 ext=0002aaaa misc=00080000 r13=00060000 idle=000001f7 debug=000000ff event=90100000 isr=00000018` | identical | [O] |
+| Masks | wake `0xffffffbe`, `SPM_SRC_MASK` `0x10aa007e`, `SPM_SRC2_MASK` `0x00f1001f` (S11, S12, S16) | SRC2 logged as `00f1001f`; the others unchanged in the suspend path | [O] SRC2; [I] others, from the series |
+| PMIC sleep modes | off (T2 off a, off b) | off (R0); R1 with them on changed nothing | [O] |
+| Infra gates before the sleep | cg0/1/2 `00001800` `02020014` `050402e7` | `03eff900` `02464816` `25fe36ff`, with `mt6797-gate-unused` loaded | [O]; a set status bit is a gated clock, so more are gated now [I]; not a cost |
+| Clocks awake, pre-suspend | the D3-family boot state (station-work-95, A0) | the same set plus the three A53 PLLs (DVFS), VDECPLL and the camera gates; MFGPLL prepared on both | [O] |
+| GPU rail | GPU drivers not loaded; the VGPU buck as the loader left it | RT5735 bound; Panfrost keeps VGPU and the GPU LDOs on while loaded and has no MT6797 rail-off at suspend (0663's note) | [I, source] |
+| Display at entry | `fb0` blanked, no compositor | compositor; R0-R4 ran with the lid open and idle inhibited, so the panel was probably lit at entry | [O] procedure, [I] |
+| microSD in the sleep | inserted, initialised, never written; VMCH always on (0580); VMC off at suspend | the root; 0950/0951 drop VMCH for 100 ms at suspend and take it back for card detect, so the card sleeps powered but uninitialised; resume re-initialises it | [O] series and tree; card current [I] |
+| eMMC | data partition read-write | every partition read-only | [O]; suspended either way |
+| Wi-Fi, CONSYS | unloaded by hand; the firmware stopped at unload (the default then); CONN `0x112` | unloaded by the hook with the firmware left running (0889 default); CONN off (precondition); VCN33-WIFI, CONN, VCN28, VCN18 off at unload | [O] CONN; [O, source] rails |
+| Bluetooth, FM, GNSS | not loaded | unloaded by the hook | [O] |
+| USB | gadget bound, cable out, D+ dropped and PHY down at suspend | cable out; role none on VBUS loss (0981, 0982), controller already runtime-suspended (`mtu3` suspend returned in 2 µs) | [O] |
+| Audio | loaded, card suspended with the system | the same | [O] |
+| Measurement | `charge_counter` on the vendor's 17-bit slice (103 µAh steps); 300.75 s windows with about 0.7 s awake (CPU0 alone); 81-86 %, 4.09-4.13 V; four back-to-back windows fell 44.6 to 40.9 mA | `charge_now` and `charge_counter` on the whole counter with its fraction, same units (0903); 604-605 s wall for 600.4 s asleep, so about 3.6 s awake per window (radio unload and reload, CPUs 0-7, session thaw); 95-98 %, 4.00-4.06 V | [O] logs; units [O, source] |
+
+### Ranked candidates
+
+1. **The A53 rail during the sleep: +4 to +10 mA** [I, moderate]. The
+   program's "CPU stays powered" path keeps CPU0, the LL cluster, MCUSYS and
+   the CCI powered on VPROC1 and their SRAMs on VSRAM_L, and with no
+   VPROC/VSRAM DVS and flag bit 9 it leaves both rails where Linux left them.
+   D3 slept at the boot state, 1000 and 1100 mV. Now schedutil and the CCI
+   devfreq set them, the CCI at 884 MHz and L at 1703 MHz before a suspend and
+   1140 mV read after one; an L policy whose CPUs went offline keeps its last
+   request on the shared rail. Leakage rises steeply with voltage; the S1-era
+   estimate put CPU0, LL, MCUSYS and the CCI at 10-20 mA of D3's 42 mA, so
+   about 140 mV more can plausibly cost several mA. It also fits the R windows:
+   the leaf drivers unloaded there are not on this path. Item 3's VSRAM_L at
+   1200 mV cost about 18 mA awake.
+2. **The window's awake part: +1.5 to +3 mA** [I, arithmetic]. 3.6 s awake at
+   300-600 mA inside a 604 s window adds 1.8-3.6 mA; D3's 0.7 s at about
+   270 mA inside 300.75 s adds 0.6 mA. On this reading R0's asleep current is
+   about 51-53 mA. The prepared Wi-Fi fix above lengthens the post hook by
+   about 2 s, which adds to it.
+3. **GPU rail and LDOs left on: +0.5 to +3 mA** [I, weak]. Not loaded on D3.
+   MFGPLL was prepared on both, so only the VGPU buck and the GPU LDOs differ.
+4. **The microSD sleeping powered but uninitialised, after the root's writes:
+   0 to +2 mA** [I, weak]. Both sides keep VMCH on in the sleep, so the card
+   is powered on both; the state it sleeps in and any housekeeping after
+   writes differ.
+5. **The display's state at entry: 0 to +2 mA** [I, weak]. The same drivers
+   suspend it on both sides; only the entry path (lit and under the compositor
+   versus blanked by fbcon) differs.
+6. **Drift and battery state: about ±1-2 mA** [O, a confound, not a cause].
+   D3's four windows fell about 1.2 mA each; they ran at 81-86 % against
+   95-98 % now.
+7. **The WLAN firmware not stopped before CONN goes off: 0 to +1 mA** [I,
+   weak]. The rails it could hold are switched off on every unload path in
+   source.
+
+Ruled out or equal on both sides: the program, its flags, wake read-back and
+masks [O]; `pmic_modes` [O, R1]; the camera, sensor, touch, haptic, LED,
+decoder, Bluetooth and FM groups [O, R2-R3]; the command line [O]; audio
+(loaded on both) [O]; the infra gates (more gated now) [O]; the A72s (off on
+both) [O]; USB (cable out, controller down on both) [O, I]. Candidates 1 and 2
+together span about 6-13 mA, which covers the 9-13 mA gap without the others.
+
+### A/B plan: 600 s windows
+
+Common to every window, as in R0-R4: cable out, lid open, idle inhibited,
+started over Wi-Fi by a script on the station that reads the gauge just
+before `systemctl suspend` and as soon as BOOTTIME moves; `timer_sec=600`,
+`timer_resleep` off, `gemini-sodi` masked. Each change runs base, change,
+base, so drift shows. Before each window the script also reads, read-only:
+the regulator, clock and power-domain summaries from debugfs, `vproc1` and
+`vsram` microvolts, every policy's and the CCI devfreq's current frequency,
+the panel's DPMS state and `card_off_ms`. A change counts when both pairs
+move the asleep figure by 2 mA or more (1 mA for 3-5). Stops as for R0-R4: a
+wake other than the timer, a resume error or `WARNING`, the battery under
+30 %. Keep every wake line.
+
+| # | One change | How, without a reboot | What decides it | Approvals |
+| --- | --- | --- | --- | --- |
+| A0 | none, on the live image (148 and 151 add M4U and SMI at boot) | none | the new baseline; if it is not about 54 mA, later figures are compared with it, not with R0 | standing device-test authority after the custodian's review; the owner unplugs the cable |
+| A1 | window length: 300 s, 600 s, 300 s, 600 s, state unchanged | `timer_sec` parameter | the slope (Q600 − Q300)/300 s is the asleep current; the intercept is the per-window cost. Correct R0 and D3 by it | as A0 |
+| A2 | the A53 floor before the suspend | with CPUs 0-7 still online: every policy's `scaling_max_freq` to `cpuinfo_min_freq`, the CCI devfreq's `max_freq` to its lowest; wait until `vproc1` reads its floor; restore after | 3 mA or more lower: a gemini-base sleep hook that caps before and restores after (no image), later an `opp-suspend` in the next image batch. Under 1 mA: candidate 1 is out | ordinary cpufreq and devfreq limits within the approved A53 DVFS work; as A0 |
+| A3 | the microSD keeps its power and state | `card_off_ms` to 0 before, back to 100 after | 1 mA or more lower: weigh the card's suspend state against 0950's recovery | none new: D3's behaviour; as A0 |
+| A4 | screen off at entry | the session's DPMS off (the screen-off step, not `cpus-dark`) before the suspend, as D3's blanked `fb0` | 1 mA or more lower: blank first in the sleep path | as A0 |
+| A5 | GPU group out | stop the graphical session, unload Panfrost, RT5735 and the MFG clock, blank fbcon; after, `hw-load gpu` and restart the session | 1 mA or more lower: switch VGPU off at suspend in Panfrost's MT6797 ops (a module, iterated by unload and load) | the owner's agreement: it interrupts the session |
+| A6 | the WLAN firmware stopped at unload | `unload_wlan_stop=1` for the window | 1 mA or more lower: revisit 0889 | the owner's explicit agreement: two deep-suspend hangs followed this path before 0889 (since tied to SODI residency, not proven); with the watchdog-kept console hook |
+| A7 | only if more than 3 mA remains after A1-A6: D3's state on today's image | RAM root by a key at the boot prompt; D3's procedure (CPU0 alone, radios out, `fb0` blanked, no DVFS stack) | 41-45 mA there: the card root's state or userspace holds the rest; about 54 mA: the kernel or image | a power-off and the owner's key at boot; no boot2 write |
+
+Order: A0, A1, A2, A3, A4, then A5-A7 only as needed: about 15 windows,
+roughly 3 h on battery at about 55 mA, so start at 80 % or more. A2-A4 add no
+polling or wakeups; their fixes are one-shot writes in the sleep path. The
+overnight excess over these windows (about 6 mA) is separate: 0873's
+re-sleeps resume no device, so A1's per-window cost does not measure it.

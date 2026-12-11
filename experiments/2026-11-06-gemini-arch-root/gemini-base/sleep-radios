@@ -8,7 +8,8 @@
 # pre: stop iwd, bluetoothd and the GNSS daemon (which holds /dev/gnss0), unload the radio
 # modules, and record what was running.
 # post: load back only what was loaded, Wi-Fi first through wifi-start (its proven boot
-# order), then Bluetooth, FM and GNSS, and start the daemons that were running.
+# order, which returns once the Wi-Fi netdev exists), then Bluetooth, FM and GNSS, and start
+# the daemons that were running, so iwd finds the netdev at its start.
 # usage (from systemd-sleep): sleep-radios pre|post suspend|hibernate|...
 state=/run/gemini/sleep-radios
 # Unload order: CONSYS's users first, then CONSYS, then the Wi-Fi core, which stays busy
