@@ -242,6 +242,24 @@ fixed as a fallback.
   suspends alone. SODI disabled and the hook removed afterwards;
   `gemini-sodi` stays masked.
 
+**The RTC alarm as a deep-suspend wake (2026-12-10 to 11).** On image 148 (boot
+`135084ab`, cable out) a 40 s RTC alarm fell about 37 s into a deep suspend that
+ran 310 s (`timer_out` `0x009b11e9`) and ended on a key (`r12=0x40`, `raw=0x40`):
+the alarm did not wake the SPM [O]. The PCM-timer battery wake was not involved:
+it programs the SPM timer, not the RTC. On boot `c5534ac6` (cable in, owner away)
+two attempts were refused before sleeping, first by CONSYS (`-16`, Wi-Fi on, from
+a direct `echo mem`) and then by `bq25890_suspend` (`-16`, cable in); the station
+came back each time with its settings restored. The first attempt's alarm then
+fired while awake and the RTC interrupt counted it (0 to 1) [O]. In the PMIC's
+interrupt chip, the RTC's `enable_irq_wake` in its suspend runs the bus-sync
+that rewrites `INT_CON` with every enabled line, so the RTC stays unmasked during
+sleep like CHRDET, which does wake deep sleep [O, source]. So the alarm works
+awake and is not masked in the PMIC; why it does not end an SPM sleep is open.
+The draft [wake-order patch](../../patches/upstream-4d7d9486/mt6351/0010-mfd-mt6397-order-wake-masks-after-child-suspend.patch)
+is a valid cleanup but not this bug. Next: one cable-out deep suspend with a 20 s
+alarm and re-sleep off (script kept privately), reading the RTC and PMIC
+interrupt counts and the wake line.
+
 ## Analysis
 
 - Deep suspend sleeps for real on this station (BOOTTIME advances), and

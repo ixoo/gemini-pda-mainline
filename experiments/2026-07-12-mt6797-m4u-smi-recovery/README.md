@@ -505,6 +505,32 @@ OVL0's interrupt count rose during the dump (2,687 to 2,716) while RDMA0's staye
 zero OVL0 interrupts mean OVL0 never finished a frame [I, strong]. Not done: the
 image 150 dump at the stall and the comparison. The raw dumps stay private.
 
+**Image 151 (predeclared 2026-12-11).** Offline reading of image 150's stall: the
+first CRTC enable programs the mutex and pulses OVL0's reset before starting it,
+and never stops it, since a cold start leaves it idle. Under the loader OVL0 is
+still enabled and streaming the splash. On image 148 the M4U faults abort those
+reads before the reset; on image 150 the reads succeed, so the reset lands on a
+busy engine [I, moderate: from the source and the zero OVL0 interrupts, not
+measured]. [1040](../../patches/v7.3.8/1040-drm-mediatek-stop-a-loader-s-running-overlay-at-prob.patch)
+clears OVL0's enable bit at probe, next to 0681's interrupt quiesce and behind
+the same open-gate check. Profile `mt6797-a53-station-m4u-splash` is the station
+profile plus 1039 and 1040; `mt6797-a53-station-dvfs` is unchanged.
+
+- **Candidate.** Package `a5ba0132…` from commit `1eef44b1a`, image 148's parent
+  RAM root and tools, image 150's board tree: **image 151**, boot2
+  `f991ef0b37ba7f9de7c2aae28631eaad0110cb5affaead2e103aaae8cbf0c19f`, 13,133,824
+  bytes. Image 148 stays the fallback.
+- **Hypothesis.** No oops, no M4U fault, the `direct` region in group 0, OVL0
+  interrupts counting and no vblank or flip timeout; the session draws. The panel
+  shows no splash from OVL0's probe to the first modeset.
+- **Unique observation.** OVL0's interrupt count and the timeouts, then
+  `display-regs.py` once while running.
+- **Branches.** Works: the stall was the reset on a busy overlay; check direct
+  scanout once and decide on 1039/1040 for the station series. Still stalls:
+  `display-regs.py` at the stall shows the engine state with OVL0 stopped, then
+  image 148 goes back over USB SSH. Oops or no USB SSH: image 148 through
+  Gemian's reviewed guard.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
