@@ -196,6 +196,52 @@ every frame is composited by the GPU. Enabling the M4U for the display
 would give those back; it is the first runtime use of this record's
 driver and has not been tried.
 
+## The display behind the M4U: first runtime test (predeclared 2026-12-10)
+
+**Change.** Patch 1037 adds the `mt6797-gemini-pda-station-m4u` board tree:
+the DVFS station with `m4u`, `smi_common`, `larb0` and `larb5` enabled, and
+the M4U ports given back to `ovl0`, `ovl0_2l`, `ovl1_2l` and `rdma0`. The
+SMI nodes name no power domain, as the display blocks already do, so the MM
+domain stays as the loader left it. The station display fragment builds
+`mtk-smi` and `mtk_iommu` as modules. They are not packed into the RAM root,
+so nothing loads them at boot; every other station tree keeps the nodes
+disabled. `CHECK_DTBS` trades the four "`iommus` is required" warnings for
+three "`power-domains` is required" ones on the SMI nodes; both modules
+build with `W=1` and no warning.
+
+**Candidate.** The `mt6797-a53-station-dvfs` package from the commit that
+adds this section, composed as image 146 but with
+`STATION_DTB=mt6797-gemini-pda-station-m4u.dtb`. Image 146 stays the
+fallback.
+
+**Hypothesis.** With the M4U translating the display's reads, mediatek-drm
+binds, the panel keeps showing a picture, and client GPU buffers can be
+imported for scanout.
+
+**Procedure** (one boot, owner selects boot2):
+
+1. At boot `display-start` should report `no-card`: the display blocks
+   wait for the IOMMU. The loader's picture and simplefb stay; the card root
+   comes up without a DRM device. USB SSH is the control path.
+2. Copy `mtk-smi.ko` and `mtk_iommu.ko` from the package and `insmod` them
+   in that order. Read `dmesg` for the M4U and larb probe, any translation
+   fault, and the deferred OVL probe completing; `/dev/dri/card0` and the
+   console on the DRM framebuffer.
+3. Remove `/mnt/data/native-display-loading`, which the `no-card` boot
+   leaves, so the next boot loads the display as usual. Restart the
+   compositor's session.
+4. Read `/sys/kernel/iommu_groups`, the dma-buf attachments, the plane
+   state and the `swiotlb buffer is full` count.
+
+**Readings.**
+
+| Observation | Reading and next step |
+| --- | --- |
+| Card appears, picture correct, at most a few faults at the takeover | The M4U works for the display; next, load it at boot |
+| Card appears, repeated faults or a wrong picture | Port, larb or 4 GiB-mode error; capture `dmesg`, write image 146 back from the station |
+| No card, no fault | Probe ordering or larb binding; read the deferred-probe list |
+| Hang | Power-cycle; the image still loads nothing at boot, so boot2 comes back without the M4U; write image 146 back |
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and

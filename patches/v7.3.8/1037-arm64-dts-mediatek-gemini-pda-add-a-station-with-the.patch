@@ -1,0 +1,95 @@
+From 203f09d111ad468b757c81ea58fa9d6dc613a875 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Thu, 10 Dec 2026 19:58:51 -0500
+Subject: [PATCH] arm64: dts: mediatek: gemini-pda: add a station with the
+ display behind the M4U
+
+Without an IOMMU the display can only scan out buffers that are
+physically contiguous and below 4 GiB, so a client buffer from the GPU
+can never be shown directly and the compositor redraws every frame.
+
+Add a station variant that enables the M4U, SMI common and the two
+display larbs, and gives OVL0, OVL0_2L, OVL1_2L and RDMA0 their M4U
+ports back. Like the display blocks, the SMI nodes name no power
+domain, so the MM domain stays as the loader left it. Nothing here runs
+until the mtk-smi and mtk_iommu modules load; the display waits for
+them.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ arch/arm64/boot/dts/mediatek/Makefile         |  1 +
+ .../mt6797-gemini-pda-station-m4u.dts         | 50 +++++++++++++++++++
+ 2 files changed, 51 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/mediatek/mt6797-gemini-pda-station-m4u.dts
+
+diff --git a/arch/arm64/boot/dts/mediatek/Makefile b/arch/arm64/boot/dts/mediatek/Makefile
+index c3dd14a..6841919 100644
+--- a/arch/arm64/boot/dts/mediatek/Makefile
++++ b/arch/arm64/boot/dts/mediatek/Makefile
+@@ -15,6 +15,7 @@ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-gemini-pda-wifi-service.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-gemini-pda-station.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-gemini-pda-station-a72.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-gemini-pda-station-dvfs.dtb
++dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-gemini-pda-station-m4u.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt6797-x20-dev.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-rfb1.dtb
+ dtb-$(CONFIG_ARCH_MEDIATEK) += mt7622-bananapi-bpi-r64.dtb
+diff --git a/arch/arm64/boot/dts/mediatek/mt6797-gemini-pda-station-m4u.dts b/arch/arm64/boot/dts/mediatek/mt6797-gemini-pda-station-m4u.dts
+new file mode 100644
+index 0000000..40be257
+--- /dev/null
++++ b/arch/arm64/boot/dts/mediatek/mt6797-gemini-pda-station-m4u.dts
+@@ -0,0 +1,50 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * Copyright (c) 2026 Julien Etienne
++ *
++ * The DVFS station with the display behind the M4U. The OVLs and RDMA0 read
++ * through the IOMMU, so the display can scan out buffers that are scattered
++ * or above 4 GiB, such as a client GPU buffer imported for direct scanout.
++ *
++ * SMI common and the two display larbs name no power domain, like the
++ * display blocks: the MM domain stays as the loader left it. Nothing here
++ * runs until the mtk-smi and mtk_iommu modules load, and the display blocks
++ * wait for them.
++ */
++
++#include "mt6797-gemini-pda-station-dvfs.dts"
++
++&m4u {
++	status = "okay";
++};
++
++&smi_common {
++	/delete-property/ power-domains;
++	status = "okay";
++};
++
++&larb0 {
++	/delete-property/ power-domains;
++	status = "okay";
++};
++
++&larb5 {
++	/delete-property/ power-domains;
++	status = "okay";
++};
++
++&ovl0 {
++	iommus = <&m4u M4U_PORT_DISP_OVL0>;
++};
++
++&ovl0_2l {
++	iommus = <&m4u M4U_PORT_DISP_2L_OVL0_LARB0>;
++};
++
++&ovl1_2l {
++	iommus = <&m4u M4U_PORT_DISP_2L_OVL1>;
++};
++
++&rdma0 {
++	iommus = <&m4u M4U_PORT_DISP_RDMA0>;
++};
+-- 
+2.43.0
+
