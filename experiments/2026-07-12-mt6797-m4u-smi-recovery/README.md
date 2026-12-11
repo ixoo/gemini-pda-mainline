@@ -404,6 +404,38 @@ Conclusion: `confirmed` for the display behind the M4U from boot, through a
 suspend and resume, on this unit (image 148, gemini-base 78). Open: the seven
 handover faults, and the RTC alarm as a wake source under SPM sleep.
 
+## The splash mapping (image 149, predeclared 2026-12-10)
+
+**Change.** [1038](../../patches/v7.3.8/1038-iommu-mediatek-honour-device-tree-reserved-regions.patch)
+makes `mtk_iommu` append the generic device-tree reserved regions, as the Arm SMMU
+drivers do. [1039](../../patches/v7.3.8/1039-arm64-dts-mediatek-gemini-pda-map-the-splash-for-OVL.patch)
+gives OVL0 a 1:1 mapping of the splash (`0x7dfb0000`, `0x1f90000` bytes) through
+`iommu-addresses`. The mapping hangs off the existing `simple-framebuffer` node, not a
+`/reserved-memory` entry: the retained loader appends its own splash reservation
+and loops forever on any overlapping DT reservation
+([LK audit](../2026-07-13-lk-fdt-fixup-recovery/README.md)). The schema does not
+expect `iommu-addresses` on that node; the kernel code does not check where it is.
+
+**Candidate.** Package `4365338c…` from commit `31fb868d1`
+(`mt6797-a53-station-dvfs`), image 148's parent RAM root and tools,
+`STATION_DTB=mt6797-gemini-pda-station-m4u.dtb`: **image 149**, boot2
+`9c128d419a5ed351b383808f638f328165302f02eaa885c0e2b7b1b30cdcc878`, 13,133,824 bytes.
+Image 148 stays the fallback.
+
+**Hypothesis.** IOMMU group 0 lists a `direct` reserved region at `0x7dfb0000`, and
+the handover logs no M4U fault; everything else is as on image 148.
+
+**Unique observation.** M4U faults and the group's `reserved_regions` after the
+display binds, then one fullscreen mpv run for direct scanout.
+
+**Branches.**
+
+- Region listed, no fault: the fix works; check scanout once and record it.
+- Region listed, faults remain: the faulting addresses decide; read them before changing anything.
+- Region missing: the DT region did not reach the group; read the IOMMU probe log.
+- No picture: if the station's USB SSH answers, write image 148 back with
+  `flash-boot2` and power off; otherwise recover through Gemian's reviewed guard.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
