@@ -629,6 +629,35 @@ Analysis:
 Raw runs and the Wayland traces are private (`artifacts/card-32/prerotate/`). The
 station went back to the stock session at scale 2.3 afterwards.
 
+### Why mpv's GPU time rises when it draws rotated (boot `135084ab`, 2026-12-10)
+
+The scanout default ([arch-root record](../2026-11-06-gemini-arch-root/README.md)) runs with
+the M4U at boot (image 148). Ten-second H.264 1080p30 clip, fullscreen, mpv fragment time
+over its first 9 s, two runs each; "composited" is the same mpv kept off scanout with
+`--target-colorspace-hint=yes`:
+
+| Source frames | Destination | Composited (unrotated) | Scanout (rotated) |
+| --- | --- | --- | --- |
+| CPU-detiled linear NV12 (default) | AFBC / linear | 1.86, 1.84 s | 2.38, 2.45 s |
+| the same | everything linear (`PAN_MESA_DEBUG=linear`) | 1.83, 1.89 s | 2.36, 2.30 s |
+| `--hwdec=vaapi-copy` (GPU texture) | AFBC / linear | 9.2, 9.7 ms per shown frame | 8.6, 9.6 ms per shown frame |
+
+Observed: Wayland traces show composited mpv drawing into AFBC
+(`0x0800000000000051`) and scanned-out mpv into LINEAR, but forcing linear everywhere
+left the composited cost unchanged. With `vaapi-copy` about half the frames dropped (the
+copy is CPU-bound), so that row is per shown frame; rotated and unrotated match there.
+The decoder's tiled zero-copy export (`LIBVA_V4L2_REQUEST_MM21_EXPORT=1`) crashed mpv on
+stock Mesa (`DRM_IOCTL_PANFROST_CREATE_BO failed (err=28)`); it needs the GPU session's
+Mesa detile patch, which is not on the card.
+
+Analysis: the extra cost, about 1.8 ms a frame (+27%), is not the buffer layout [O]. It
+follows the source: it appears when the rotated pass samples the decoder's linear NV12 and
+not with a GPU-tiled texture [O]. Our reading: a 90-degree pass reads the linear source
+down its columns, so each texture fetch lands a row apart and the texture cache helps
+little [I, strong]. The total GPU time still drops by about a quarter with scanout.
+Candidate remedy: a tiled source, either the MM21 zero-copy export with the Mesa detile
+patch (which also removes the CPU detile) or a GPU-native copy; not tested.
+
 ## A blanked display relit by a resume (fixed by 0684)
 
 The power tests found the display on after a `mem` resume that had started blanked
