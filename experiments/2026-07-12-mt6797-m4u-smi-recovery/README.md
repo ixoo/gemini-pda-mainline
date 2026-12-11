@@ -551,6 +551,23 @@ unit with 1038, 1039 and 1040. All three are now in `series-a53-station`; the
 removed. Open: the occasional first-modeset vblank timeout seen once on image 148
 (`874ccebd`), which this change may also cover but was not shown to.
 
+Timing across the five boots with kept logs (OVL0 probe, M4U faults, mediatek-drm
+init, vblank timeouts) [O]:
+
+| Boot | Image | Faults | First-last fault (s) | OVL0 probe | DRM init | Timeouts |
+| --- | --- | --- | --- | --- | --- | --- |
+| `135084ab` | 148 | 7 | 13.251-13.333 | 13.251 | 13.329 | 0 |
+| `874ccebd` | 148 | 4 | 13.340-13.354 | 13.340 | 13.411 | 1 |
+| `c5534ac6` | 148 | 10 | 13.296-13.398 | 13.296 | 13.391 | 0 |
+| `45dc99b8` | 150 | 0 | - | 13.362 | 13.441 | 4 |
+| `27c21806` | 151 | 0 | - | 13.850 | 13.939 | 0 |
+
+The faults start within a millisecond of OVL0's probe, so its port moves to the M4U
+there. The one image 148 boot that stalled had the fewest faults; that fits a reset
+landing on an overlay still partly reading the splash, but one boot is weak support
+[I, weak]. 1040 stops the overlay at probe on every boot, so it covers that path
+too; more boots of image 151 or later will show whether the stall is gone.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
