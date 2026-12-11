@@ -1038,3 +1038,4 @@ v7.3.8/1037-arm64-dts-mediatek-gemini-pda-add-a-station-with-the.patch
 v7.3.8/1038-iommu-mediatek-honour-device-tree-reserved-regions.patch
 v7.3.8/1039-arm64-dts-mediatek-gemini-pda-map-the-splash-for-OVL.patch
 v7.3.8/1040-drm-mediatek-stop-a-loader-s-running-overlay-at-prob.patch
+v7.3.8/1041-soc-mediatek-mt6797-spm-sleep-optionally-power-CPU0-.patch

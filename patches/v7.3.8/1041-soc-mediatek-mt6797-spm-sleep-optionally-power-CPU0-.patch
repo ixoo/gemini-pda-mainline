@@ -1,4 +1,4 @@
-From c5b14745822a586979096726a9e2763923899fd9 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Julien Etienne <julien.etienne@gmail.com>
 Date: Fri, 11 Dec 2026 08:07:30 -0500
 Subject: [PATCH] soc: mediatek: mt6797-spm-sleep: optionally power CPU0 down
