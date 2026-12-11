@@ -1,0 +1,78 @@
+libplacebo rotates target-relative overlays with a rotated target (gemini-pda-mainline, LGPL-2.1-or-later).
+
+Upstream-ready message:
+
+  renderer: rotate dst-relative overlays with the target
+
+  A rotated target (pl_frame.rotation) describes a rotated display, but
+  overlays given relative to DST_FRAME or DST_CROP were drawn in the raw,
+  unrotated plane coordinates, so an OSD drawn on a rotated swapchain came
+  out sideways. There is no way to express a 90 degree turn with overlay
+  part rectangles, so the caller cannot compensate.
+
+  Treat dst-relative overlay coordinates as being in the target's displayed
+  orientation and map them onto the raw planes. Overlays only change for
+  targets with a rotation set; image rotation is unaffected.
+
+Needed by mpv's gemini-buffer-transform.patch, so that the OSD and subtitles stay upright
+on a rotated swapchain. Not yet sent upstream.
+
+diff --git a/src/include/libplacebo/renderer.h b/src/include/libplacebo/renderer.h
+index 7c29871..7418292 100644
+--- a/src/include/libplacebo/renderer.h
++++ b/src/include/libplacebo/renderer.h
+@@ -509,6 +509,10 @@ enum pl_overlay_coords {
+     // `dst`, then any overlays relative to SRC_FRAME or SRC_CROP will be
+     // rotated alongside the image, while overlays relative to DST_FRAME or
+     // DST_CROP will not.
++    //
++    // Overlays relative to DST_FRAME or DST_CROP are given in the target's
++    // displayed orientation: if `target->rotation` is set, they are rotated
++    // along with it, so they appear upright on the rotated display.
+ };
+ 
+ struct pl_overlay_part {
+diff --git a/src/renderer.c b/src/renderer.c
+index 312725d..2062519 100644
+--- a/src/renderer.c
++++ b/src/renderer.c
+@@ -908,6 +908,28 @@ static void draw_overlays(struct pass_state *pass, pl_tex fbo,
+     pl_rect2df_rotate(&dst_crop, -pass->rotation);
+     pl_rect2df_normalize(&dst_crop);
+ 
++    // Overlays relative to `dst` are given in the target's displayed
++    // orientation; map them onto the raw (unrotated) target planes.
++    pl_tex dst_ref = target->planes[pass->dst_ref].texture;
++    const float rw = dst_ref->params.w, rh = dst_ref->params.h;
++    pl_transform2x2 dst_rot = pl_transform2x2_identity;
++    switch (pl_rotation_normalize(target->rotation)) {
++    case PL_ROTATION_90:
++        dst_rot = (pl_transform2x2) { .mat = {{{ 0, 1 }, { -1, 0 }}}, .c = { 0, rh } };
++        break;
++    case PL_ROTATION_180:
++        dst_rot = (pl_transform2x2) { .mat = {{{ -1, 0 }, { 0, -1 }}}, .c = { rw, rh } };
++        break;
++    case PL_ROTATION_270:
++        dst_rot = (pl_transform2x2) { .mat = {{{ 0, -1 }, { 1, 0 }}}, .c = { rw, 0 } };
++        break;
++    }
++
++    pl_transform2x2 dst_unrot = dst_rot;
++    pl_transform2x2_invert(&dst_unrot);
++    pl_transform2x2_apply_rc(&dst_unrot, &dst_crop);
++    pl_rect2df_normalize(&dst_crop);
++
+     for (int n = 0; n < num; n++) {
+         struct pl_overlay ol = overlays[n];
+         if (!ol.num_parts)
+@@ -935,8 +957,9 @@ static void draw_overlays(struct pass_state *pass, pl_tex fbo,
+             case PL_OVERLAY_COORDS_DST_CROP:
+                 tf.c[0] = dst_crop.x0;
+                 tf.c[1] = dst_crop.y0;
+-                break;
++                // fall through
+             case PL_OVERLAY_COORDS_DST_FRAME:
++                pl_transform2x2_rmul(&dst_rot, &tf);
+                 break;
+             case PL_OVERLAY_COORDS_AUTO:
+             case PL_OVERLAY_COORDS_COUNT:

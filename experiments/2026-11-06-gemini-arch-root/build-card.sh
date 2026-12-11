@@ -13,7 +13,8 @@
 #   - the kernel, linux-firmware and mkinitcpio packages removed, and ignored;
 #   - upgraded from the official repositories, with iwd, iw, wireless-regdb and sudo;
 #   - Umbriel built from ./umbriel's pinned commit, Noctalia from ./noctalia (the
-#     repository's version with a patch), and gemini-base built from
+#     repository's version with a patch), libplacebo and mpv from ./libplacebo and
+#     ./mpv (Arch's recipes with a patch each), and gemini-base built from
 #     ./gemini-base, both installed, with gemini-base's units enabled, and the GNSS
 #     daemon built from ../2026-11-10-gemini-gnss-daemon, installed but not enabled;
 #   - root locked and the default alarm user removed; sshd masked;
@@ -158,6 +159,10 @@ build_local() {
 }
 umbriel_sha=$(build_local umbriel Umbriel)
 noctalia_sha=$(build_local noctalia Noctalia)
+# mpv drawing in the panel's rotation, for direct scanout; libplacebo first, which mpv
+# builds against.
+libplacebo_sha=$(build_local libplacebo libplacebo)
+mpv_sha=$(build_local mpv mpv)
 # The VA-API driver for the video decoder, the video session's recipe; gemini-base depends
 # on it, so it comes first.
 libva_sha=$(build_local ../2026-11-09-mt6797-video-codec/libva-v4l2-request "the VA-API driver" libva-v4l2-request-mt6797)
@@ -293,6 +298,8 @@ cat >"$out/card.json" <<EOF
   "packages_added": "${EXTRA[*]}",
   "umbriel_sha256": "$umbriel_sha",
   "noctalia_sha256": "$noctalia_sha",
+  "libplacebo_sha256": "$libplacebo_sha",
+  "mpv_sha256": "$mpv_sha",
   "libva_v4l2_request_sha256": "$libva_sha",
   "gemini_base_sha256": "$base_sha",
   "gnss_mt6797d_sha256": "$gnss_sha",
