@@ -265,6 +265,68 @@ Each run reads dropped frames, CPU idle, Panfrost fragment time from
 `fdinfo`, which planes carry a framebuffer, and the `swiotlb` count. The
 earlier rows ran on 7.1.3 images, so image 146 is the baseline, not them.
 
+### Result (boot `611b5b2c`, image 147, 2026-12-10, owner-approved)
+
+Observed:
+
+- **Baseline first.** On image 146 (boot `781f7f5c`) the video rows ran
+  three times; the third, with Panfrost `profiling` on and each GPU client
+  counted once, is the baseline below. The swiotlb count rose by 12 over
+  the five rows. Raw output is private (`artifacts/card-32/vcmp-img146*.txt`).
+- **The boot did not wait.** `display-start` loaded the display, the four
+  display blocks returned `-EPROBE_DEFER` at 13 s, and at 23.5 s
+  mediatek-drm bound them without the M4U: the deferred-probe timeout let
+  them give up on the optional IOMMU. The desktop came up in bypass, as on
+  image 146. So reading row 1 of the table did not happen as predicted.
+- **Modules by hand.** `mtk-smi` probed SMI common, larb0 and larb5;
+  `mtk_iommu` bound both larbs. The bound display blocks stayed in bypass.
+- **Reload.** The display record's T4 reload: `gemini-session@julien`
+  stopped, `rmmod mediatek_drm` (refcount 0), `insmod`. The four display
+  blocks joined IOMMU group 0, the console moved to the DRM framebuffer,
+  the panel answered, and the session restarted with Umbriel and Noctalia.
+  Each block logged `late IOMMU probe at driver bind` (a `WARNING`, taint
+  `W`), since it had bound once without an IOMMU.
+- **No translation fault:** the M4U interrupt (SPI 156) stayed at 0
+  through the reload and the five video rows.
+- **Imports work.** Four panfrost-exported buffers are attached to
+  `1400b000.ovl` (none on image 146), and no swiotlb line was logged during
+  the video rows.
+- **Still one plane.** plane-0 holds Umbriel's buffer at rotation 0; the
+  other five stay empty. Umbriel's output is set to `transform = "90"`.
+
+| Row (10 s, 1080p30, fullscreen) | Dropped, 146 → 147 | Compositor GPU, 146 → 147 | mpv GPU first 9 s, 146 → 147 |
+| --- | --- | --- | --- |
+| H.264, `profile=fast` | 1 → 3 | 2.03 → 2.02 s | 1.86 → 1.48 s |
+| HEVC, `profile=fast` | 7 → 2 | 2.02 → 2.03 s | 1.86 → 1.86 s |
+| VP9, `profile=fast` | 13 → 3 | 1.97 → 2.02 s | 1.85 → 1.86 s |
+| H.264, `profile=high-quality` | 148 → 148 | 2.94 → 1.05 s | 6.27 → 6.61 s |
+| H.264, `--vo=dmabuf-wayland` | 4 → 17 | 6.03 → 6.57 s | 0 → 0 |
+
+CPU idle was within one point between the images in every row. The
+compositor figure covers each run's whole window (about 10 to 13 s).
+
+Analysis:
+
+- The M4U translates the display's reads with no fault, so the MT6797
+  M4U and SMI records work for the display ports: the first runtime use of
+  this record's driver [O].
+- Performance is unchanged within the run-to-run spread (the image 146
+  reruns alone ranged 1 to 6, 7 to 30 and 11 to 13 dropped in the first
+  three rows) [O]. The reason is the output rotation [I, strong]: the panel
+  is portrait and the desktop landscape, so every frame needs a 90°
+  rotation, and the OVLs scan out at 0° or 180° only. A client buffer can
+  be imported now, but never shown as it is, so Umbriel composites every
+  frame with or without the M4U. On image 146 the swiotlb lines were the
+  failed attempts; on image 147 the attempts import and are then not used.
+- What the M4U does give: scanout buffers no longer need contiguous memory
+  below 4 GiB, so the display's 512 MiB CMA pool becomes optional; and the
+  swiotlb failures are gone. Neither was measured as a performance change.
+
+Conclusion: `confirmed` for the display behind the M4U on this unit
+(display ports of larb0 and larb5, image 147, loaded after boot). Not
+shown: loading it before the display at boot, suspend and resume with it,
+and any other larb.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
