@@ -1844,8 +1844,24 @@ of it:
 | Video drops more frames than in A | That arm is out, whatever it saves |
 
 **Stops.** The charger, the battery under 30 %, a taint or kernel warning, a CPU that does not
-come back, the SoC at 80 C. `balanced` is set however the run ends. The harness that runs the
-loads is not written.
+come back, the SoC at 80 C. `balanced` is set however the run ends.
+
+**Script** (written 2026-12-12, not run on the station):
+[`profile-draw.py`](scripts/profile-draw.py) sets each arm through `cpu-profile`, runs the
+three loads and logs one line per window; `report` prints the table the branches need.
+
+- It also stops if the screen goes off, the brightness or a cap changes, or mpv does not
+  decode in hardware. Noctalia's caffeine holds the screen on.
+- The charge comes from `charge_now`, on the same counter as `charge_counter`, and each
+  window logs the mean current, voltage, highest temperature, CPU time used and time at each
+  rate.
+- The video has no sound, so the audio path is not part of the figures. The clip is
+  synthetic: 60 s of H.264 High, 1080p30, about 5 Mbit/s, from ffmpeg's `mandelbrot` source,
+  played from RAM.
+- Checked against a simulated station [O]: the full order, and eight faults (charger, screen
+  off, heat, taint, brightness, low battery, a lost CPU, a kernel warning), each ending with
+  `balanced` set and the idle behaviour given back. Not checked: the real session commands,
+  mpv, and the burst size, which a short trial on the station sets first.
 
 **Performance** is not measured here. Its CPUs 8-9 wait for the
 [ten-core retest](../2026-11-01-mt6797-all-cores/README.md), and on battery
