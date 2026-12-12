@@ -1784,6 +1784,65 @@ Fix, in the station init:
 A better source for the gap is the gauge itself: it knows the start-up OCV at probe,
 and could report a headroom from it at once. That is for the fuel-gauge session.
 
+**T12: the gap retest and dark suspends with the A72s (predeclared 2026-12-12, not run).**
+
+Candidate: image 155 (boot2 `ce03f656…`). Its init carries the fix above, and its package
+has `mt6797-a72.ko` and `battery-headroom.ko` [O]. No new image is needed. `a72-at-boot` is
+renamed back on for the run, with `cpufreq-at-boot` set. Not before the suspend draw test in
+the [deep-suspend record](../2026-11-30-mt6797-deep-suspend-daily/README.md) is over.
+
+Hypothesis: with the cap in place before schedutil, a boot at about 16 % on battery no
+longer loses power; and with the A72s taken down first, dark idle and deep suspends work as
+they do on eight cores.
+
+Unique observation: the first 20 s of a low-battery boot with all ten CPUs online and the
+1 A fallback cap set, which no boot has shown.
+
+Stages, each only if the one before passed:
+
+1. **Cable in, one boot.** The init reports the A72s loaded with CPUs 0-9 online,
+   `battery-headroom` in its cpufreq line, the fallback caps (338/325/897 MHz for
+   A72/L/LL) and then the gauge's at about 20 s. Taint 0, and equal hashes on CPU0, 8 and 9.
+2. **Battery above 60 %, one boot.** The same checks, then `t7.sh 300`.
+3. **Battery at 15-17 % on the gauge and about 3.73 V open-circuit, three boots,** each
+   left idle for 3 min. No added load. The owner backs up the card's own files first, since
+   a power loss can damage them.
+4. **Dark, above 60 %, SODI first.** Needs the `cpus-dark` change (below). Screen off:
+   `online` reads 0 and SODI entries count. Screen on: 0-9 are back with three policies, the
+   driver logs `cluster prepared again for CPU8`, and the hashes are equal. Ten times.
+5. **One 60 s deep suspend from dark, then nine more.** Same checks after each wake. The
+   cluster was down at entry in no suspend with the CPU0 power-down so far.
+
+Conditions for stage 5:
+- **The A72s must be offline before any deep suspend,** also one by lid or menu with the
+  screen still on. Otherwise the kernel brings CPU8 back while I2C6 is still suspended. The
+  driver's prepare step reads the DA9214 there, so it should fail, and CPU9 is refused
+  without CPU8 [I, from the source]. The station would resume on eight cores.
+- `cpus-dark` covers only the idle path. A systemd-sleep hook that takes CPU9 and CPU8 down
+  and brings them back after the resume is still to be written, before this stage.
+
+Branches:
+
+| Result | Reading | Next |
+| --- | --- | --- |
+| 1-3 pass | The boot gap is closed as far as three boots show; not a proof | Stage 4 |
+| 1 or 2: no fallback cap, or caps missing | The fix does not act | Flag off, read the init |
+| 3: a power loss | The cap is too late, too high or not the cause | Flag off for battery boots, no repeat |
+| 4: CPU8 does not come back | Hotplug at the rail's current point fails | Flag off, read the `not prepared` line |
+| 4 or 5: a hang | The A72 path is not safe with SODI or the power-down | Flag off, `gemini-sodi` stays as without A72s |
+| All pass | The A72s can load at boot again | The owner decides whether the flag stays on |
+
+Stops: any branch above but the passes; a kernel warning or taint; the SoC at 80 C; under
+load, the battery at 3.5 V in stage 2. The flag goes back to `.off` after any stop.
+
+Cost to weigh at the end: two idle A72s drew about 100-130 mW more than the cluster down
+(Step 3), and below about 3.9 V the cap holds them at 338 MHz.
+
+The `cpus-dark` change (gemini-base, written 2026-12-12, not packaged or installed): it now
+takes the A72s too, CPU9 and CPU8 first, and brings them back last with CPU8 first, which the
+driver requires. Run against a substituted CPU tree with ten, nine, eight and one CPU online
+and with the screen lit [O]: the order is right, and with the A72s offline it does as before.
+
 **T4b: A72 voltage.** Profile `mt6797-a53-station-dvfs`, DVFS tree, after the
 cpufreq session's own A53 voltage test passes on that profile. Same loading
 order: the A72 module, then the cpufreq session's modules, as in the init.

@@ -5,9 +5,11 @@
 # Run by Noctalia's cpus-dark idle behavior (idle-timeout), through sudo: "off" at the same
 # idle timeout as the screen-off, "on" at the first activity after it.
 #   off: wait, up to 10 s, for the panel's DPMS to read Off (the screen-off fades first), then
-#        take CPUs 1-7 offline and record which it took.
+#        take every other CPU offline and record which it took.
 #   on:  bring back exactly the CPUs it took.
-# The A72 cores (8-9) are left as they are. One run at a time; no polling outside the wait.
+# The A72 cores (8-9) are online only when a72-at-boot loaded them. They go down first, CPU9
+# then CPU8, and come back last, CPU8 then CPU9: the driver refuses CPU9 as the first back.
+# One run at a time; no polling outside the wait.
 # usage: cpus-dark off|on
 set -u
 dpms=/sys/class/drm/card0-DSI-1/dpms
@@ -39,11 +41,13 @@ off)
         sleep 0.5
     done
     taken=
-    for n in 1 2 3 4 5 6 7; do
+    for n in 9 8 1 2 3 4 5 6 7; do
         [ "$(cat "$cpus/cpu$n/online" 2>/dev/null)" = 1 ] || continue
         echo 0 >"$cpus/cpu$n/online" 2>/dev/null && taken="$taken $n"
     done
-    echo "$taken" >"$state"
+    # Ascending, the order they come back in.
+    # shellcheck disable=SC2086 # one CPU number per line
+    printf '%s\n' $taken | sort -n >"$state"
     # Woken while taking them: give them back.
     dark || bring_back
     ;;
