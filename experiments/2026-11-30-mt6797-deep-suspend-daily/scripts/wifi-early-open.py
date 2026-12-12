@@ -11,7 +11,7 @@ It stops at the first failure and always puts the old modules back, with the
 radios and daemons that were running. One JSON line per step, with no address or
 network name.
 """
-import errno, fcntl, json, os, re, shutil, socket, struct, subprocess, sys, time
+import errno, json, os, re, shutil, socket, struct, subprocess, sys, time
 
 MODDIR = f"/lib/modules/{os.uname().release}"
 FILES = ("mac.ko", "mt6797-consys.ko")
@@ -19,13 +19,14 @@ UNLOAD = ("mac", "btmt6797", "gnss-mt6797", "radio-mt6797", "mt6797-consys",
           "mt6797-wlan-core")
 UNITS = ("iwd", "bluetooth", "gnss-mt6797")
 ARMS = ["control"] * 2 + ["forced"] * 3 + ["iwd"] * 4
-SIOCGIFFLAGS, SIOCSIFFLAGS, SIOCGIFINDEX, IFF_UP = 0x8913, 0x8914, 0x8933, 1
-BAD = re.compile(r"WARNING|BUG|Oops|Call trace|submission stopped|firmware stopped"
-                 r"|hung task", re.I)
+BAD = re.compile(r"WARNING:|BUG:|Oops|Call trace:|regulatory submission stopped|firmware stopped"
+                 r"|blocked for more than")
 KEEP = {
     "attach_line": re.compile(r"WLAN attach done with the interface up: (.*)"),
     "scan": re.compile(r"passive WLAN scan: (status=.*)"),
     "admitted": re.compile(r"passive WLAN scan: (admitted=1.*)"),
+    "scan_refused": re.compile(r"passive WLAN submission stopped: (.*)"),
+    "early_up": re.compile(r"wifi-early-open: (.*)"),
     "restart": re.compile(r"WLAN restart: (.*)"),
     "associated": re.compile(r"wlan0: (associated)$"),
     "ready": re.compile(r"TX status: (snapshot=2 status=\S+)"),
@@ -111,8 +112,9 @@ def install(src):
 
 
 def load():
-    for m in ("mt6797-wlan-core", "mt6797-consys", "mac"):
-        sh("modprobe", m, check=True)
+    """Started, not waited for: the attach can run inside the last modprobe."""
+    return subprocess.Popen(["sh", "-c", "for m in mt6797-wlan-core mt6797-consys mac; do "
+                                         "modprobe $m || exit 1; done"])
 
 
 def attr(kind, data):
@@ -141,40 +143,59 @@ class Nl80211:
             return -struct.unpack_from("=i", data, 16)[0]
         return data
 
+    def link_up(self, ifindex):
+        body = struct.pack("=BxHiII", 0, 0, ifindex, 1, 1)
+        self.s.send(struct.pack("=IHHII", 16 + len(body), 16, 5, 1, 0) + body)
+        return -struct.unpack_from("=i", self.s.recv(65536), 16)[0]
+
     def scan(self, ifindex):
         return self.call(self.family, 33, attr(3, struct.pack("=I", ifindex)))
 
 
 def early_up(nl, scan):
-    """Raise wlan0 the moment it exists; retry a refusal, which iwd would not."""
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    name = struct.pack("16s24x", b"wlan0")
+    """Raise wlan0 the moment it exists; retry a refusal, which iwd would not.
+
+    By index over rtnetlink, after watching sysfs: an ioctl by name makes the
+    kernel try to load a module each time the name is missing, which costs
+    more than the window lasts.
+    """
+    route = Nl80211.__new__(Nl80211)
+    route.s = socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, 0)
+    route.s.settimeout(5)
+    path = "/sys/class/net/wlan0/ifindex"
     end = time.monotonic() + 15
-    while True:
-        try:
-            idx = struct.unpack_from("i", fcntl.ioctl(s, SIOCGIFINDEX, name), 16)[0]
-            break
-        except OSError:
-            if time.monotonic() > end:
-                raise Stop("no wlan0 in 15 s")
-    seen = time.monotonic()
-    refused = {}
-    while True:
-        try:
-            flags = struct.unpack_from("H", fcntl.ioctl(s, SIOCGIFFLAGS, name), 16)[0]
-            fcntl.ioctl(s, SIOCSIFFLAGS, struct.pack("16sH22x", b"wlan0", flags | IFF_UP))
-            break
-        except OSError as e:
-            key = errno.errorcode.get(e.errno, str(e.errno))
+    os.sched_setscheduler(0, os.SCHED_FIFO, os.sched_param(10))
+    try:
+        while True:
+            try:
+                with open(path) as f:
+                    idx = int(f.read())
+                break
+            except (OSError, ValueError):
+                if time.monotonic() > end:
+                    raise Stop("no wlan0 in 15 s")
+        seen = time.monotonic()
+        refused = {}
+        while True:
+            err = route.link_up(idx)
+            if not err:
+                break
+            key = errno.errorcode.get(err, str(err))
             refused[key] = refused.get(key, 0) + 1
             if time.monotonic() > seen + 5:
                 return {"refused": refused, "up": False}
-    up = time.monotonic()
-    out = {"refused": refused, "up": True, "seen_at": round(seen, 4), "up_at": round(up, 4)}
-    if scan:
-        err = nl.scan(idx)
-        out["scan_errno"] = errno.errorcode.get(err, err)
-        out["scan_ms"] = round(1000 * (time.monotonic() - up), 2)
+        up = time.monotonic()
+        out = {"refused": refused, "up": True, "up_ms": round(1000 * (up - seen), 2)}
+        if scan:
+            err = nl.scan(idx)
+            out["scan_errno"] = errno.errorcode.get(err, err)
+            out["scan_ms"] = round(1000 * (time.monotonic() - up), 2)
+    finally:
+        os.sched_setscheduler(0, os.SCHED_OTHER, os.sched_param(0))
+    # Place the up on the kernel log's clock, which is not CLOCK_MONOTONIC.
+    with open("/dev/kmsg", "w") as f:
+        f.write(f"wifi-early-open: up {1000 * (time.monotonic() - up):.2f} ms before this line, "
+                f"seen {1000 * (up - seen):.2f} ms before the up")
     return out
 
 
@@ -189,6 +210,9 @@ def check(kmsg):
 
 
 def step(n, arm, kmsg, nl, base):
+    # A D-Bus client starts a stopped iwd again, so mask it while it must be out.
+    if arm != "iwd":
+        sh("systemctl", "mask", "--runtime", "iwd", check=True)
     sh("systemctl", "stop", "iwd", check=True)
     unload()
     install(os.path.join(base, "old" if arm == "control" else "new"))
@@ -196,11 +220,13 @@ def step(n, arm, kmsg, nl, base):
         sh("systemctl", "start", "iwd", check=True)
         time.sleep(2)
     kmsg.mark()
-    load()
-    out = {}
+    loading = load()
+    out = {} if arm == "iwd" else early_up(nl, scan=True)
+    if loading.wait(30):
+        raise Stop("modprobe failed")
     if arm != "iwd":
-        out = early_up(nl, scan=True)
         kmsg.wait("scan", 12)
+        sh("systemctl", "unmask", "--runtime", "iwd", check=True)
         sh("systemctl", "start", "iwd", check=True)
     joined = kmsg.wait("associated", 60)
     time.sleep(5)
@@ -216,6 +242,7 @@ def step(n, arm, kmsg, nl, base):
 
 
 def restore(base, had, units):
+    sh("systemctl", "unmask", "--runtime", "iwd")
     sh("systemctl", "stop", "iwd")
     unload()
     install(os.path.join(base, "old"))

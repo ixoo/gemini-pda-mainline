@@ -717,7 +717,7 @@ start-up. Either register the hardware only after the record load and the
 TX-status check, or let `add_interface` accept and wait as it does for
 `restart_pending` (0884). Prepared below.
 
-**Driver fix, prepared and compiled, not run** (2026-12-12).
+**Driver fix, tested by module reload** (2026-12-12; result below).
 [1043](../../patches/v7.3.8/1043-wifi-mt6797-let-the-interface-come-up-before-the-att.patch)
 takes the second way, without the wait [O, source]:
 
@@ -735,9 +735,9 @@ takes the second way, without the wait [O, source]:
 On boot `95ad870c` the window was at most about 10 ms at the boot and 2 ms after the first
 resume, from the record load to the last TX-status line [O].
 
-Checked: a VM build with `W=1` and lock checking configured, without a warning, and
-`checkpatch --strict`. Not checked: sparse (the VM's copy is too old), lockdep at run time,
-and the station. Its mac and CONSYS modules must be loaded together.
+Checked before the test: a VM build with `W=1` and lock checking configured, without a
+warning, and `checkpatch --strict`. Not checked: sparse (the VM's copy is too old) and
+lockdep at run time. Its mac and CONSYS modules must be loaded together.
 
 **Candidate: image 155** (built 2026-12-12, not installed). Package `70ce745d…` of
 `mt6797-a53-station-dvfs` from commit `ee2e1f79f`, with image 154's parent RAM root, tools
@@ -776,7 +776,37 @@ image 154's modules back:
 - **Stops.** Any of those failures, a kernel warning, a taint, a module that does not
   unload, the battery under 30 %. Image 154's modules go back however it ends.
 
-gemini-base 79's wait stays until that test passes.
+**Result (2026-12-12, boot `95ad870c`, over USB, on the charger): the fix works in the
+window it is for.** All nine reloads joined, with taint 0 and no kernel warning [O].
+
+| Arm | Modules | First up | Scan held | Joined |
+| --- | --- | --- | --- | --- |
+| control | image 154's | refused with `EOPNOTSUPP`, 2 of 2 | - | 2 of 2, the helper having retried |
+| forced | 1043 | accepted, 3 of 3, with the new line | 1 of 3, completed | 3 of 3 |
+| iwd | 1043 | iwd's own came after the window | - | 4 of 4 |
+
+- The control reproduces the failure: the same early up that 1043 accepts is refused twice
+  by the old modules. iwd, which does not retry, stays down there.
+- The held scan was exercised once at load. In the other two the scan came after the attach
+  was done.
+- None of the four plain reloads under iwd fell in the window, so they show only that the
+  normal path still works.
+- Not exercised: a failed attach, and a cancel or a stop while a scan is held. The line
+  after a firmware restart appeared 3 of 3, where the interface simply stays up.
+- Image 154's modules were put back (hashes checked); Wi-Fi, Bluetooth and SODI are active.
+
+Two earlier runs stopped in the control arm on faults of the script and never loaded the new
+modules: its warning filter matched `debug=0`, and the helper was late, first because it
+started after `modprobe` returned, then because an ioctl by name makes the kernel look for a
+module each time. The old modules were put back after each. The script here is the third.
+
+**Seen on the way, not fixed by 1043** [O]. When iwd takes an interface that is already up,
+it closes the lifetime and the firmware restarts. A scan during that restart, about 2 s, is
+refused, and the next one came about 8 to 15 s after the restart began, on both module sets.
+Wi-Fi joins, late.
+
+gemini-base 79's wait can go once an image with 1043 is installed. It costs about 1.5-2 s
+per resume and does no harm meanwhile.
 
 **Test.** A 1-in-33 race has no cheap decisive test. One proposal: with the
 package installed, confirm in the journal of each resume (and boot) that iwd
