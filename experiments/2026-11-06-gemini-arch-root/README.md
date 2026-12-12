@@ -3085,13 +3085,13 @@ not set `sleep_cpu_pdn`.
 #### Power profiles in the desktop (gemini-base 80, owner, 2026-12-12)
 
 Power-saver, balanced and performance now show in the Power tab of Noctalia's control centre
-and can be set there, in the emulator; **not yet installed on a Gemini**.
+and can be set there. Installed on card-32 the same day.
 
 - `power-profiles` is a small D-Bus service on `org.freedesktop.UPower.PowerProfiles`, the
   name Noctalia already looks for, so Noctalia needs no patch or setting. It runs
   [`cpu-profile`](gemini-base/cpu-profile), whose values come from the
   [measurement](../2026-11-06-gemini-power-management/README.md#result-power-save-is-four-cpus-capped-2026-12-12).
-- The first client starts it over D-Bus. It has no timer; it stays at about 3 MB.
+- The first client starts it over D-Bus. It has no timer; it stays at about 5 MB.
 - Root and `wheel` may set a profile, anyone may read it. A change is refused while the
   screen is off. The last choice is put back at the next boot's first session.
 - `performance` is balanced with a quicker schedutil until the A72s are on again.
@@ -3109,5 +3109,19 @@ and can be set there, in the emulator; **not yet installed on a Gemini**.
   all three profiles through Noctalia, CPUs 0-3 or 0-7 online to match, the Power tab, no
   failed unit and no kernel warning. The model has no cpufreq, so the caps were not seen there.
 
-Still to check on the Gemini: the caps, a screen-off and a suspend in power-saver, and the
-choice coming back after a boot.
+On card-32 (boot `5bec6f96`, image 155, charger in) [O]:
+
+- installed with `pacman -U`, no failed unit, taint 0, no kernel warning;
+- through Noctalia: power-saver gave CPUs 0-3 with LL at 897 MHz; balanced and performance
+  gave CPUs 0-7 at 1547 and 2002 MHz, with schedutil's limit at 10000 and 2000 us;
+- in power-saver, a screen-off left CPU0 alone, refused a change, and the screen-on brought
+  back CPUs 1-3 only, with the cap still in place;
+- no wakeup of the service in 20 s.
+
+In those screen-offs SODI was entered 0 times in 20 s, in balanced as in power-saver, so the
+profile is not the cause. The charger was in; with it out the same state entered SODI 59 to 85
+times in 15 s earlier in this boot
+([deep-suspend record](../2026-11-30-mt6797-deep-suspend-daily/README.md)).
+
+Still to check: a suspend in power-saver, and the choice coming back after a boot. `balanced`
+was left set. Rollback: gemini-base 79.
