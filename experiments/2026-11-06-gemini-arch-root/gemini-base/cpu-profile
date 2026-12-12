@@ -1,11 +1,10 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # CPU profiles: which CPUs are online, the top rate of each A53 cluster, and how soon
-# schedutil may change a rate again. First version, not packaged; the values come from the
-# voltage tables, not yet from a measurement (experiments/2026-11-06-gemini-power-management,
-# "CPU profiles").
-#   power-save   CPUs 0-7, LL at most 897 MHz and L at most 1209 MHz, which need 1.00 V on
-#                the rail they share against 1.20 V at the top
+# schedutil may change a rate again. Not packaged yet. power-save was measured with the screen
+# on (experiments/2026-11-06-gemini-power-management, "CPU profiles").
+#   power-save   CPUs 0-3, LL at most 897 MHz, which needs 1.00 V on the rail against 1.20 V
+#                at the top (L is capped at 1209 MHz, its 1.00 V point, before it goes down)
 #   balanced     CPUs 0-7, no cap: the state the station boots in
 #   performance  as balanced, with a quicker schedutil, and CPUs 8-9 if the A72 driver is loaded
 # The caps are cpufreq's user limits, so the battery and thermal limits still apply under them.
@@ -53,7 +52,7 @@ cap() { # POLICY KHZ
 last=7 ll=0 l=0 a72=0 rate=10000
 case "${1:-}" in
 status) status; exit 0 ;;
-power-save) ll=897000 l=1209000 ;;
+power-save) last=3 ll=897000 l=1209000 ;;
 balanced) ;;
 performance) a72=1 rate=2000 ;;
 try)

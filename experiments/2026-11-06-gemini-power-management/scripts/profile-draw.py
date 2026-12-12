@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Screen-on draw and speed of the CPU profiles (see ../README.md, "CPU profiles").
 
-  profile-draw.py run --clip FILE [--arms ABCDDCBA] [--seconds 300] [--settle 60]
+  profile-draw.py run --clip FILE [--arms ABCDDCBA] [--loads idle,video,bursts]
+                         [--seconds 300] [--settle 60]
   profile-draw.py report LOG
 
 Root only, on the card root, with the cable out and the desktop on screen. For each arm it
@@ -33,7 +34,7 @@ DPMS = '/sys/class/drm/card0-DSI-1/dpms'
 BRIGHTNESS = '/sys/class/backlight/backlight/brightness'
 BAD = re.compile(r'WARNING:|Oops|Internal error|Call trace')
 ARMS = {'A': ['balanced'], 'B': ['try', '3', '0', '0'],
-        'C': ['power-save'], 'D': ['try', '3', '897000', '0']}
+        'C': ['try', '7', '897000', '1209000'], 'D': ['try', '3', '897000', '0']}
 ONLINE = {'A': '0-7', 'B': '0-3', 'C': '0-7', 'D': '0-3'}
 LL_KHZ = {'A': '1547000', 'B': '1547000', 'C': '897000', 'D': '897000'}
 LOADS = ('idle', 'video', 'bursts')
@@ -102,7 +103,7 @@ class Session:
 
 
 class Video:
-    def __init__(self, session, clip):
+    def __init__(self, session, clip, seconds):
         self.path = session.env['XDG_RUNTIME_DIR'] + '/profile-draw.sock'
         self.proc = session.start('mpv', '--hwdec=vaapi', '--fs', '--loop-file=inf', '--no-audio',
                                   '--input-ipc-server=' + self.path, clip)
@@ -110,6 +111,9 @@ class Video:
         try:
             if self.get('hwdec-current') != 'vaapi':
                 raise Stop('the video is not decoded in hardware')
+            # mpv's drop counters start again at 0 when the file loops.
+            if self.get('duration') < seconds + 20:
+                raise Stop('the clip is shorter than a window')
         except Stop:
             self.stop()
             raise
@@ -188,7 +192,7 @@ class Draw:
 
     def window(self, number, arm, load):
         if load == 'video':
-            self.video = Video(self.session, self.args.clip)
+            self.video = Video(self.session, self.args.clip, self.args.seconds + self.args.lead)
         time.sleep(self.args.lead)
         self.check(arm)
         drops = self.video.drops() if self.video else 0
@@ -247,7 +251,7 @@ class Draw:
             self.guard()
             self.profile(ARMS[arm])
             time.sleep(self.args.settle)
-            for load in LOADS:
+            for load in self.args.loads.split(','):
                 self.window(number, arm, load)
 
     def restore(self):
@@ -288,6 +292,7 @@ def main():
     p = sub.add_parser('run')
     p.add_argument('--clip', required=True)
     p.add_argument('--arms', default='ABCDDCBA')
+    p.add_argument('--loads', default=','.join(LOADS))
     p.add_argument('--seconds', type=int, default=300)
     p.add_argument('--settle', type=int, default=60, help='after an arm is set')
     p.add_argument('--lead', type=int, default=15, help='before each window')

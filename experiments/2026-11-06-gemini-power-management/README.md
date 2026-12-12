@@ -1785,7 +1785,7 @@ nothing recorded what the display wanted while the lid was closed.
 - **(d)** A lid-close suspend on battery, then open. As today: a lit
   display comes back lit.
 
-## CPU profiles (planned 2026-12-12, not run)
+## CPU profiles (planned and measured 2026-12-12)
 
 The owner asked for power-save, balanced and performance profiles, with fewer cores in
 power-save if that saves enough. The first version is
@@ -1793,7 +1793,7 @@ power-save if that saves enough. The first version is
 
 | Profile | CPUs | Top rate, LL / L | schedutil `rate_limit_us` |
 | --- | --- | --- | --- |
-| power-save | 0-7 | 897 / 1209 MHz | 10000 |
+| power-save (as planned; four CPUs after the [result](#result-power-save-is-four-cpus-capped-2026-12-12)) | 0-7 | 897 / 1209 MHz | 10000 |
 | balanced | 0-7 | 1547 / 2002 MHz | 10000, as the init sets |
 | performance | 0-7, and 8-9 when the A72 driver is loaded | 1547 / 2002 MHz | 2000 |
 
@@ -1814,7 +1814,7 @@ and what does each cost in speed?
 
 - A: `balanced`;
 - B: `try 3 0 0`, CPUs 0-3 with no cap;
-- C: `power-save`, eight CPUs capped;
+- C: `power-save` as planned, `try 7 897000 1209000`, eight CPUs capped;
 - D: `try 3 897000 0`, CPUs 0-3 capped.
 
 **Loads**, the same in every arm:
@@ -1846,7 +1846,7 @@ of it:
 **Stops.** The charger, the battery under 30 %, a taint or kernel warning, a CPU that does not
 come back, the SoC at 80 C. `balanced` is set however the run ends.
 
-**Script** (written 2026-12-12, not run on the station):
+**Script:**
 [`profile-draw.py`](scripts/profile-draw.py) sets each arm through `cpu-profile`, runs the
 three loads and logs one line per window; `report` prints the table the branches need.
 
@@ -1856,12 +1856,12 @@ three loads and logs one line per window; `report` prints the table the branches
   window logs the mean current, voltage, highest temperature, CPU time used and time at each
   rate.
 - The video has no sound, so the audio path is not part of the figures. The clip is
-  synthetic: 60 s of H.264 High, 1080p30, about 5 Mbit/s, from ffmpeg's `mandelbrot` source,
+  synthetic, joined to itself to outlast a window: 60 s of H.264 High, 1080p30, about 5 Mbit/s, from ffmpeg's `mandelbrot` source,
   played from RAM.
 - Checked against a simulated station [O]: the full order, and eight faults (charger, screen
   off, heat, taint, brightness, low battery, a lost CPU, a kernel warning), each ending with
-  `balanced` set and the idle behaviour given back. Not checked: the real session commands,
-  mpv, and the burst size, which a short trial on the station sets first.
+  `balanced` set and the idle behaviour given back. A short trial
+  on the station then covered the session commands, mpv and the burst size.
 
 **Performance** is not measured here. Its CPUs 8-9 wait for the
 [ten-core retest](../2026-11-01-mt6797-all-cores/README.md), and on battery
@@ -1876,6 +1876,53 @@ comes after the measurement fixes the values.
 **Checked.** `cpu-profile` ran against a substituted CPU tree [O]: each profile's CPUs, caps
 and rate; CPU8 before CPU9 up and after it down; CPUs 8-9 untouched without their driver; a
 refusal while `cpus-dark` holds CPUs. It is not packaged and has not run on the station.
+
+### Result: power-save is four CPUs, capped (2026-12-12)
+
+Image 155, boot `5bec6f96`, 14:21-16:36 EST, 87 to 61 %, brightness 512 of 1023, all 24
+windows complete [O]. The battery's voltage fell through the run, so the table gives power;
+each cell is the two windows, then their mean.
+
+| Arm | Lit idle | Bursts | Burst, median |
+| --- | --- | --- | --- |
+| A: eight CPUs, no cap | 1235, 1243: 1239 mW | 1635, 1638: 1637 mW | 0.64 s |
+| B: four, no cap | 1209, 1199: 1204 mW | 1462, 1459: 1461 mW | 0.64 s |
+| C: eight, capped | 1248, 1250: 1249 mW | 1531, 1515: 1523 mW | 1.08 s |
+| D: four, capped | 1207, 1208: 1208 mW | 1401, 1388: 1395 mW | 1.09 s |
+
+Video, in order of time, in mW:
+
+| Run | A | B | C | D | D | C | B | A |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Main, 300 s | 2591 | 1957 | 1956 | 1896 | 1897 | 1962 | 1937 | 2052 |
+| Repeat, 120 s, 16:38-17:00 | 2027 | 1923 | 1965 | 1944 | 2200 | 2872 | 2268 | 2378 |
+
+- **The first branch holds: four CPUs, capped.** D draws 11 mA less than C in lit idle
+  (309.8 against 320.8 mA), is no worse in video and bursts, and its bursts take 1.01 times
+  C's time [O]. `cpu-profile power-save` now does this; the changed line has not run on the
+  station, though the same settings have, as arm D.
+- **Against today's state** D saves 31 mW (3 %) in lit idle and 242 mW (15 %) in bursts, which
+  take 1.7 times as long [O].
+- **The hypothesis was half wrong.** The cap alone saves nothing in lit idle. In bursts,
+  turning CPUs 4-7 off saves more than the cap does, 176 against 114 mW [O].
+- **B costs no speed here:** 11 % less in bursts at the same burst time [O]. But a burst is
+  four threads. Work for five threads or more has only half the CPUs in B and D, which no
+  load here measures.
+- **Dropped frames: none in any arm** [O], from the repeat. The main run's counts are void:
+  mpv starts its counters again when the clip loops. The script now wants a clip longer than
+  a window.
+- **Video's saving is not established.** Five windows drew 250-900 mW more than the others of
+  their arm, at nearly the same CPU rates in three of them, so something other than the profile
+  added it. In the undisturbed windows B, C and D drew 60-160 mW less than A.
+  - The two highest (A first in the main run, C second in the repeat) also used more CPU time,
+    which fits a video composited by the GPU instead of scanned out directly [I]. The script
+    does not record that.
+  - From 16:54 the WLAN firmware reported a BSS timeout every 30 s, which covers the last
+    two windows but not the 2200 and 2872 mW ones before them [O]. Whether it cost power is not known.
+- **The screen dominates.** A lit desktop doing nothing draws about 1.2 W at half brightness
+  whatever the CPUs do [O].
+
+No taint, kernel warning or lost CPU; `balanced` was set at the end of each run and read back.
 
 ## Analysis
 
