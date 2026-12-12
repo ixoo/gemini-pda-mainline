@@ -750,16 +750,31 @@ The station keeps its modules on a tmpfs [O], so the two files can replace image
 running station without a boot, and a power-off undoes it. Test that way first, over USB,
 since the reload drops Wi-Fi; Bluetooth uses CONSYS and unloads with it.
 
-iwd must be running before the modules load, the order gemini-base 79 now avoids: load the
-three modules directly, without `wifi-start`, under a running iwd, at most ten times.
+**Test (predeclared 2026-12-12, boot `95ad870c`).** Waiting for a race that was lost once
+in 33 resumes proves little in ten reloads, so
+[`wifi-early-open.py`](scripts/wifi-early-open.py) forces it: it raises `wlan0` the moment
+the interface exists, then requests a scan at once. Nine reloads, then a tenth that puts
+image 154's modules back:
 
-- **Hypothesis.** Every reload joins.
-- **Unique observation.** The line `WLAN attach done with the interface up`, which appears
-  only when the up came first, with `scan-held` 0 or 1.
-- **Branches.** The line appears and Wi-Fi joins each time: the fix works in the window it
-  is for. It never appears: the race was not exercised, and the run shows only that the
-  normal path still works. A reload without a join, a warning or a taint: stop and keep the
-  journal.
+1. *control*, two: image 154's modules, iwd stopped, the forced up;
+2. *forced*, three: the new modules, the same, with iwd started after the scan;
+3. *iwd*, four: the new modules, loaded under a running iwd, nothing forced.
+
+- **Hypothesis.** The control's early up is refused with `EOPNOTSUPP`; the new modules
+  accept it, hold the scan and complete it, and every reload joins.
+- **Unique observation.** The error of the first up, and the line `WLAN attach done with
+  the interface up` with `scan-held`.
+- **Branches.**
+  - Control refused, forced accepted with the line and a completed scan, all joined: the
+    fix works in the window it is for.
+  - Control not refused: the helper misses the window, and the forced arm shows only what
+    its own line says.
+  - The up is accepted but `scan-held` is 0 each time: the open is covered and the held
+    scan is not exercised.
+  - A refusal, a scan that does not complete, or no join on the new modules: the fix is
+    wrong or incomplete; keep the journal, no second run before a diagnosis.
+- **Stops.** Any of those failures, a kernel warning, a taint, a module that does not
+  unload, the battery under 30 %. Image 154's modules go back however it ends.
 
 gemini-base 79's wait stays until that test passes.
 
