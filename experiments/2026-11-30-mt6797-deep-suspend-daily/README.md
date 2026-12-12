@@ -737,12 +737,21 @@ resume, from the record load to the last TX-status line [O].
 
 Checked: a VM build with `W=1` and lock checking configured, without a warning, and
 `checkpatch --strict`. Not checked: sparse (the VM's copy is too old), lockdep at run time,
-and the station. It needs a Buildbox build, and its mac and CONSYS modules must be loaded
-together.
+and the station. Its mac and CONSYS modules must be loaded together.
 
-To test it, iwd must be running before the modules load, the order gemini-base 79 now
-avoids: with `wifi-start`'s wait bypassed for the test, reload the modules under a running
-iwd, at most ten times.
+**Candidate: image 155** (built 2026-12-12, not installed). Package `70ce745d…` of
+`mt6797-a53-station-dvfs` from commit `ee2e1f79f`, with image 154's parent RAM root, tools
+and board tree (`1022250e…`): boot2
+`ce03f656fc732066522c0c023bfb6dde09ebb1e1cf6211f0e3a28ed0d2d638c6`, 13,133,824 bytes. The
+package differs from image 154's only in `mac.ko` (`99fc2080…`) and `mt6797-consys.ko`
+(`d5f29879…`); the kernel and every device tree are identical [O]. Image 154 is the fallback.
+
+The station keeps its modules on a tmpfs [O], so the two files can replace image 154's on a
+running station without a boot, and a power-off undoes it. Test that way first, over USB,
+since the reload drops Wi-Fi; Bluetooth uses CONSYS and unloads with it.
+
+iwd must be running before the modules load, the order gemini-base 79 now avoids: load the
+three modules directly, without `wifi-start`, under a running iwd, at most ten times.
 
 - **Hypothesis.** Every reload joins.
 - **Unique observation.** The line `WLAN attach done with the interface up`, which appears
