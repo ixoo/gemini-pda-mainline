@@ -71,7 +71,8 @@ static void infracfg_write(MtBlk *b, uint32_t off, uint32_t val, uint32_t old)
 static const MtReg infracfg_regs[] = {
     { 0x080 }, { 0x084 }, { 0x088 }, { 0x08c }, { 0x0a8 }, { 0x0ac },
     { 0x090 }, { 0x094 }, { 0x0b0 /* observed: I2C6 and DMA ungated */ },
-    { 0x140 }, { 0x144 }, { 0x220 }, { 0x228 }, { MT_END }
+    { 0x140 }, { 0x144 }, { 0x220 }, { 0x228 },
+    { 0xf00, 0x6d403a00 /* observed: memory in 4 GiB mode */ }, { MT_END }
 };
 
 static const MtBlkOps infracfg_ops = {

@@ -3,6 +3,7 @@
 #define HW_ARM_MT6797_GEMINI_H
 
 #include "hw/i2c/i2c.h"
+#include "hw/sd/sd.h"
 #include "target/arm/cpu.h"
 #include "mtblk.h"
 
@@ -22,6 +23,16 @@
 #define TYPE_MT6797_AUXADC      "mt6797-auxadc"
 #define TYPE_MT6797_PWRAP       "mt6797-pwrap"
 #define TYPE_MT6797_I2C         "mt6797-i2c"
+#define TYPE_MT6797_MSDC        "mt6797-msdc"
+#define TYPE_MT6797_M4U          "mt6797-m4u"
+#define TYPE_MT6797_LARB         "mt6797-larb"
+#define TYPE_MT6797_SMI_COMMON   "mt6797-smi-common"
+#define TYPE_MT6797_OVL          "mt6797-ovl"
+#define TYPE_MT6797_RDMA         "mt6797-rdma"
+#define TYPE_MT6797_DSI          "mt6797-dsi"
+#define TYPE_MT6797_MIPI_TX      "mt6797-mipi-tx"
+#define TYPE_MT6797_MMSYS        "mt6797-mmsys"
+#define TYPE_MT6797_MUTEX        "mt6797-mutex"
 #define TYPE_MT6797_APDMA       "mt6797-ap-dma"
 
 /* Loads an Android boot image the way the retained LK does, and starts cpu on it. */
@@ -29,6 +40,16 @@ void gemini_lk_boot(ARMCPU *cpu, const char *image, uint64_t ram_size);
 
 /* Ties an I2C controller to its window in the AP DMA block; gives its bus. */
 I2CBus *mt6797_i2c_bus(MtBlk *i2c, MtBlk *apdma, uint32_t window);
+
+/* The bus a card goes on. */
+SDBus *mt6797_msdc_bus(MtBlk *msdc);
+
+/* What the DSI block needs to show a picture; filled in by the board. */
+typedef struct GeminiDisplay {
+    MtBlk *ovl[3], *larb[2], *rdma, *mipi_tx, *m4u;
+} GeminiDisplay;
+
+GeminiDisplay *mt6797_dsi_display(MtBlk *dsi);
 
 /* Puts the board's chips on bus number n. keyboard_int is the keyboard's interrupt line. */
 void gemini_i2c_chips(int n, I2CBus *bus, qemu_irq keyboard_int);

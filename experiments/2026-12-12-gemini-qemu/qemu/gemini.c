@@ -18,6 +18,8 @@
 #include "hw/core/qdev-properties.h"
 #include "hw/intc/arm_gicv3.h"
 #include "system/address-spaces.h"
+#include "system/block-backend.h"
+#include "system/blockdev.h"
 #include "system/system.h"
 #include "gemini.h"
 #include "mtblk.h"
@@ -180,9 +182,9 @@ static const struct {
     { TYPE_MT6797_APMIXED, "apmixed", 0x1000c000, 0x1000 },
     { TYPE_MT6797_PWRAP, "pwrap", 0x1000d000, 0x1000, 178 },
     { TYPE_MT6797_MCUMIXED, "mcumixed", 0x1001a000, 0x1000 },
-    { NULL, "m4u",          0x10205000, 0x1000, 156 },
+    { TYPE_MT6797_M4U, "m4u", 0x10205000, 0x1000, 156 },
     { NULL, "gce",          0x10212000, 0x1000, 152 },
-    { NULL, "mipi-tx",      0x10215000, 0x1000 },
+    { TYPE_MT6797_MIPI_TX, "mipi-tx", 0x10215000, 0x1000 },
     { NULL, "mipi-rx",      0x10217000, 0x2000 },
     { NULL, "a72-power",    0x10222000, 0x1000 },
     { TYPE_MT6797_APDMA, "ap-dma", 0x11000000, 0x1000 },
@@ -201,19 +203,19 @@ static const struct {
     { NULL, "usb11",        0x11200000, 0x1000, 73 },
     { NULL, "usb11-phy",    0x11210000, 0x1000 },
     { NULL, "afe",          0x11220000, 0x1000, 151 },
-    { NULL, "msdc0",        0x11230000, 0x10000, 79 },
-    { NULL, "msdc1",        0x11240000, 0x10000, 80 },
+    { TYPE_MT6797_MSDC, "msdc0", 0x11230000, 0x10000, 79 },
+    { TYPE_MT6797_MSDC, "msdc1", 0x11240000, 0x10000, 80 },
     { NULL, "xhci",         0x11270000, 0x1000, 126 },
     { NULL, "mtu3",         0x11271000, 0x3000, 127 },
     { NULL, "ssusb-ippc",   0x11280000, 0x1000 },
     { NULL, "usb3-phy",     0x11290000, 0x1000 },
     { NULL, "mfgcfg",       0x13000000, 0x1000 },
     { NULL, "mali",         0x13040000, 0x4000, 264 },
-    { NULL, "mmsys",        0x14000000, 0x1000 },
-    { NULL, "ovl0",         0x1400b000, 0x1000, 213 },
-    { NULL, "ovl0-2l",      0x1400d000, 0x1000, 215 },
-    { NULL, "ovl1-2l",      0x1400e000, 0x1000, 216 },
-    { NULL, "rdma0",        0x1400f000, 0x1000, 217 },
+    { TYPE_MT6797_MMSYS, "mmsys", 0x14000000, 0x1000 },
+    { TYPE_MT6797_OVL, "ovl0", 0x1400b000, 0x1000, 213 },
+    { TYPE_MT6797_OVL, "ovl0-2l", 0x1400d000, 0x1000, 215 },
+    { TYPE_MT6797_OVL, "ovl1-2l", 0x1400e000, 0x1000, 216 },
+    { TYPE_MT6797_RDMA, "rdma0", 0x1400f000, 0x1000, 217 },
     { NULL, "color",        0x14013000, 0x1000 },
     { NULL, "ccorr",        0x14014000, 0x1000 },
     { NULL, "aal",          0x14015000, 0x1000 },
@@ -221,11 +223,11 @@ static const struct {
     { NULL, "od",           0x14017000, 0x1000 },
     { NULL, "dither",       0x14018000, 0x1000 },
     { NULL, "ufoe",         0x14019000, 0x1000 },
-    { NULL, "dsi0",         0x1401c000, 0x1000, 229 },
-    { NULL, "mm-mutex",     0x1401f000, 0x1000, 202 },
-    { NULL, "larb0",        0x14020000, 0x1000 },
-    { NULL, "larb5",        0x14021000, 0x1000 },
-    { NULL, "smi-common",   0x14022000, 0x1000 },
+    { TYPE_MT6797_DSI, "dsi0", 0x1401c000, 0x1000, 229 },
+    { TYPE_MT6797_MUTEX, "mm-mutex", 0x1401f000, 0x1000, 202 },
+    { TYPE_MT6797_LARB, "larb0", 0x14020000, 0x1000 },
+    { TYPE_MT6797_LARB, "larb5", 0x14021000, 0x1000 },
+    { TYPE_MT6797_SMI_COMMON, "smi-common", 0x14022000, 0x1000 },
     { NULL, "vdecsys",      0x16000000, 0x10000 },
     { NULL, "larb1",        0x16010000, 0x10000 },
     { NULL, "vdec",         0x16020000, 0x10000, 240 },
@@ -264,8 +266,24 @@ static int pin_to_eint(int pin)
 }
 
 #define PIN_LID         66
+#define PIN_CARD        67
 #define PIN_KEYBOARD    87
 #define EINT_PMIC       176
+
+/* The first drive is the eMMC, the second the card: -drive if=sd,index=0 or 1. */
+static bool attach_drive(MtBlk *msdc, int index, const char *type)
+{
+    DriveInfo *drive = drive_get(IF_SD, 0, index);
+    DeviceState *card;
+
+    if (!drive) {
+        return false;
+    }
+    card = qdev_new(type);
+    qdev_prop_set_drive_err(card, "drive", blk_by_legacy_dinfo(drive), &error_fatal);
+    qdev_realize_and_unref(card, BUS(mt6797_msdc_bus(msdc)), &error_fatal);
+    return true;
+}
 
 static void connect_board(MtBlk **created)
 {
@@ -296,6 +314,20 @@ static void connect_board(MtBlk **created)
                          qdev_get_gpio_in(gpio, PIN_KEYBOARD));
     }
     qemu_irq_raise(qdev_get_gpio_in(gpio, PIN_LID));    /* the lid is open */
+
+    *mt6797_dsi_display(block(created, "dsi0")) = (GeminiDisplay) {
+        .ovl = { block(created, "ovl0"), block(created, "ovl0-2l"),
+                 block(created, "ovl1-2l") },
+        .larb = { block(created, "larb0"), block(created, "larb5") },
+        .rdma = block(created, "rdma0"),
+        .mipi_tx = block(created, "mipi-tx"),
+        .m4u = block(created, "m4u"),
+    };
+
+    attach_drive(block(created, "msdc0"), 0, TYPE_EMMC);
+    if (attach_drive(block(created, "msdc1"), 1, TYPE_SD_CARD)) {
+        qemu_irq_raise(qdev_get_gpio_in(gpio, PIN_CARD));
+    }
 }
 
 static void gemini_init(MachineState *machine)
