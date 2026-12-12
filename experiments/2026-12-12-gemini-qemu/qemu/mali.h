@@ -61,6 +61,9 @@ static inline uint8_t *mali_ptr(MaliMem *m, uint64_t va, int access)
 void mali_read(MaliMem *m, uint64_t va, void *buf, size_t len);
 void mali_write(MaliMem *m, uint64_t va, const void *buf, size_t len);
 
+/* The guest's memory. */
+uint8_t *mali_ram(MaliMem *m, uint64_t *size);
+
 /* Whether the driver asked the slot to stop: a status to end with, or 0. */
 uint32_t mali_stopping(MaliMem *m);
 

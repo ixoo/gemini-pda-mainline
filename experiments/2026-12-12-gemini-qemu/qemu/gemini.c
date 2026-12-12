@@ -22,6 +22,7 @@
 #include "system/blockdev.h"
 #include "system/system.h"
 #include "gemini.h"
+#include "mali-frame.h"
 #include "mtblk.h"
 
 #define TYPE_GEMINI_MACHINE MACHINE_TYPE_NAME("gemini-pda")
@@ -393,6 +394,18 @@ static bool gemini_get_gpu(Object *obj, Error **errp)
     return !GEMINI_MACHINE(obj)->no_gpu;
 }
 
+#ifdef CONFIG_DARWIN
+static bool gemini_get_metal(Object *obj, Error **errp)
+{
+    return mali_use_metal;
+}
+
+static void gemini_set_metal(Object *obj, bool value, Error **errp)
+{
+    mali_use_metal = value;
+}
+#endif
+
 static void gemini_set_gpu(Object *obj, bool value, Error **errp)
 {
     GEMINI_MACHINE(obj)->no_gpu = !value;
@@ -412,6 +425,11 @@ static void gemini_class_init(ObjectClass *oc, const void *data)
     object_class_property_set_description(oc, "gpu",
                                           "Model the Mali; without it, the desktop renders in "
                                           "software");
+#ifdef CONFIG_DARWIN
+    object_class_property_add_bool(oc, "metal", gemini_get_metal, gemini_set_metal);
+    object_class_property_set_description(oc, "metal",
+                                          "Draw the Mali's large jobs with the host's GPU");
+#endif
 }
 
 static const TypeInfo gemini_type = {

@@ -201,6 +201,12 @@ void mali_write(MaliMem *m, uint64_t va, const void *buf, size_t len)
     }
 }
 
+uint8_t *mali_ram(MaliMem *m, uint64_t *size)
+{
+    *size = m->g->ram_size;
+    return m->g->ram;
+}
+
 static void *slot_thread(void *opaque)
 {
     Slot *s = opaque;

@@ -129,7 +129,8 @@ experiments/2026-12-12-gemini-qemu/run.sh artifacts/station-work-155/image/boot.
 
 The window is the panel as it is mounted, 1080x2160, so its picture runs sideways. Keys go
 to the Gemini's keyboard matrix; a key the Gemini does not have does nothing. The mouse
-button is a finger. Give it an overlay of the prepared root, as the root writes to it.
+button is a finger. Give it an overlay of the prepared root, as the root writes to it. On a
+Mac, `-M metal=on` at the end draws large GPU jobs with the Mac's GPU.
 
 `artifacts/qemu/unmodelled.log` then lists the first read and the first write of
 every register the model does not know. Nothing is accepted silently.
@@ -183,7 +184,8 @@ is written and reads it back, and every register it has is logged as unmodelled.
 | Mali jobs | source | vertex, compute, tiler and fragment jobs run on the host's threads by interpreting the Midgard shaders. Nothing is ever reported done that was not drawn |
 | Mali drawing | source | triangles, depth, stencil, blending, blend shaders, mipmaps, linear, tiled and AFBC surfaces. Multisampling, points, lines, occlusion counts, compressed textures and triangles that cross the eye plane are not done: they are logged, and the job fails where it can |
 | Mali polygon list and AFBC bodies | made up | their layout is private to the GPU, so the model has its own. AFBC is stored uncompressed, in the space the driver sets aside |
-| Mali speed | none | a full-screen pass takes up to a second. Panfrost gives up after half a second, so the guest's clock stops once a job has run for 150 ms and goes on when it ends. Frame rates and job times mean nothing here |
+| Mali on Metal (`metal=on`, macOS) | source | the same jobs, with large fragment jobs translated to Metal and drawn by the host's GPU; off by default. Rounding differs a little, and what it cannot do goes to the interpreter, which stays the reference |
+| Mali speed | none | a full-screen pass takes up to a second in the interpreter. Panfrost gives up after half a second, so the guest's clock stops once a job has run for 150 ms and goes on when it ends. Frame rates and job times mean nothing here |
 | MTU3 USB device | observed and source | size, endpoints and version as the station's kernel printed them. Endpoint 0, descriptor queues, high speed only. Transfers are instant; no isochronous transfers, suspend or wake |
 | USB cable and host | made up | with a QEMU network, VBUS is present and the PMIC's charger detection finds a host port. The host takes the gadget's CDC Ethernet function and passes its frames. No cable and no other function is the other choice |
 | USB host mode, the second port, Type-C roles | absent | the Type-C controllers see nothing attached |
@@ -247,6 +249,39 @@ The picture was checked against the same desktop rendered by Mesa in software. T
 found four bugs of the model: shaders' spilled registers lost on triangle edges, depth a
 rounding step above 1, texture numbers read four bits off, and uniform reads cut to nothing
 at the end of a buffer.
+
+### Drawing on the Mac's GPU
+
+With `metal=on` (`--metal` for `try-root.py`), large fragment jobs are drawn through Metal.
+The guest still runs its own kernel, Panfrost and Mesa and sees the same registers, tables
+and interrupts; only the arithmetic of the pixels moves. Each Midgard shader is translated
+to Metal's language and compiled once, textures are read where they are in the guest's
+memory, and the pixels are written back there.
+
+Measured on an Apple M3 by replaying fragment jobs captured from the desktop, outside QEMU,
+on both paths, with a throwaway tool that is not kept here:
+
+| Job | Interpreter | Metal | Same bytes | Largest difference |
+| --- | --- | --- | --- | --- |
+| screen, 9 draws | 266 ms | 19 ms | 99.994 % | 5 of 255 |
+| screen, 7 draws | 230 ms | 19 ms | 99.997 % | 3 of 255 |
+| 621x140 panel | 24 ms | 2 ms | all but 18 bytes of pixels | 2 of 255 |
+
+Live, the 143 fragment jobs of the same boot took 12.0 s in the interpreter and 3.3 s on
+Metal. Some 2.4 s of the latter is compiling shaders, 0.1 to 0.7 s each the first time one
+is used, again in every run. The full-screen passes that took 0.5 to 0.9 s next to the busy
+guest CPUs then took about 17 ms.
+
+Depth, stencil, blend shaders, several targets, buffer writes, occlusion counts, textures
+other than 8-bit 2D ones and targets other than RGBA8 are not translated. One such draw
+sends its whole job to the interpreter, and `unmodelled.log` gives each reason once. On this
+desktop only small text uploads did. The table's numbers are the Mac's and say nothing
+about the Gemini's.
+
+The test passed twice in a row with `--metal` and once without. It takes three minutes
+either way, as most of that is the boot and fixed waits. A first run with `--metal` had
+failed on the test's typing, not the picture: a lost key in a password, and then a retry
+that typed on into the password prompt until the account was locked. It now cancels first.
 
 ### The USB network
 

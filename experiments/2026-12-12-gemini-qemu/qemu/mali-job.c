@@ -17,13 +17,11 @@
 #include "qemu/memalign.h"
 #include "qemu/thread.h"
 #include <math.h>
-#include "mali.h"
+#include "mali-frame.h"
 
 #define N           MALI_LANES
 #define EACH        for (int i = 0; i < N; i++)
-#define TILE        64
 #define WORKERS     8
-#define MAX_TARGETS 4
 #define LIST_FIRST  64              /* where the tiler's list starts after its count */
 
 static uint32_t rd32(MaliMem *m, uint64_t va)
@@ -46,13 +44,6 @@ static float as_float(uint32_t v)
 {
     return ((union { uint32_t u; float f; }){ v }).f;
 }
-
-/* What a chain decoded: freed when it ends, however it ends. */
-typedef struct Chain {
-    GHashTable *shaders;            /* address -> MaliShader */
-    GPtrArray *memory;
-    MaliExec *exec;
-} Chain;
 
 static void free_shader(gpointer p)
 {
@@ -364,68 +355,6 @@ static void run_tiler(MaliMem *m, uint64_t job)
 }
 
 /* Fragment jobs. */
-
-typedef struct Blend {
-    bool enable, shader, srgb;
-    uint32_t equation;
-    float constant;
-    MaliShader *code;
-    bool opaque;                    /* replaces all of the pixel */
-} Blend;
-
-typedef struct FragDraw {
-    MaliDraw d;
-    int x0, y0, x1, y1;             /* inclusive scissor */
-    float min_z, max_z;
-    uint32_t flags, properties, misc, stencil_misc, stencil[2];
-    float alpha_ref, depth_units, depth_factor, depth_clamp;
-    uint64_t occlusion;
-    bool early;
-    Blend blend[MAX_TARGETS];
-} FragDraw;
-
-typedef struct Triangle {
-    const FragDraw *draw;
-    uint32_t vertex[3];
-    uint8_t flat;
-    bool front, negative;
-    int64_t x[3], y[3];             /* in 1/256 pixels */
-    float z[3], w[3];
-    int x0, y0, x1, y1;             /* inclusive bounds */
-} Triangle;
-
-typedef struct Target {
-    uint32_t internal, format, layout, swizzle, bytes;
-    bool write, srgb, clean, raw;
-    MaliSurface surface;            /* for AFBC, the headers */
-    uint64_t body;
-    uint32_t clear[4];
-} Target;
-
-typedef struct Frame {
-    Chain *c;
-    MaliMem *m;
-    int width, height;
-    int x0, y0, x1, y1;             /* inclusive bounds, in pixels */
-    uint64_t map;
-    uint32_t map_row;
-    bool has_map;
-    int targets;
-    Target target[MAX_TARGETS];
-    float clear_z;
-    uint8_t clear_s;
-    struct {
-        bool write, clean;
-        uint32_t format, layout, bytes;
-        MaliSurface surface;
-        uint64_t body;
-    } z, s;
-    GArray *triangles;
-    GArray **bins;                  /* triangle numbers, by tile */
-    int bins_x, bins_y;
-    int next;                       /* tile to render */
-    uint32_t status;                /* of the first worker that failed */
-} Frame;
 
 /* One tile's pixels, in 8x8 blocks of lanes. */
 typedef struct TileBlock {
@@ -1020,9 +949,8 @@ static void write_tile(Worker *t, int tx, int ty)
     }
 }
 
-static bool tile_enabled(Worker *t, int tx, int ty)
+bool mali_tile_enabled(const Frame *f, MaliMem *m, int tx, int ty)
 {
-    const Frame *f = t->frame;
     bool any = false;
 
     if (!f->has_map) {
@@ -1033,7 +961,7 @@ static bool tile_enabled(Worker *t, int tx, int ty)
         int x = tx / 32 + k % 2, y = ty / 32 + k / 2;
         uint8_t v;
 
-        mali_read(&t->m, f->map + y * (uint64_t)f->map_row + x / 8, &v, 1);
+        mali_read(m, f->map + y * (uint64_t)f->map_row + x / 8, &v, 1);
         any |= v >> (x % 8) & 1;
     }
     return any;
@@ -1050,7 +978,7 @@ static void render_tile(Worker *t, int n)
         mali_fault(&t->m, stop, "stopped");
     }
     if (tx > f->x1 || ty > f->y1 || tx + TILE <= f->x0 || ty + TILE <= f->y0 ||
-        !tile_enabled(t, tx, ty)) {
+        !mali_tile_enabled(f, &t->m, tx, ty)) {
         return;
     }
     t->touched = 0;
@@ -1132,6 +1060,11 @@ static void *worker_thread(void *opaque)
 
 static void render(Frame *f)
 {
+#ifdef CONFIG_DARWIN
+    if (mali_metal_render(f)) {
+        return;
+    }
+#endif
     if (!pool.threads) {
         qemu_mutex_init(&pool.lock);
         qemu_cond_init(&pool.work);

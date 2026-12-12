@@ -13,76 +13,11 @@
 #include "qemu/host-utils.h"
 #include <math.h>
 #include "qemu/memalign.h"
-#include "mali.h"
+#include "mali-shader.h"
 
 #define N               MALI_LANES
 #define EACH            for (int i = 0; i < N; i++)
 #define MAX_QUADWORDS   16384
-
-typedef struct Op Op;
-
-/* One component of a source, as the operation wants it: 32 bits wide. */
-typedef struct Operand {
-    const MaliVec *constant;
-    uint8_t reg, comp;              /* comp counts in units of the source's size */
-    uint8_t load;
-    bool abs, neg;
-} Operand;
-
-enum { L_32, L_F16, L_S16, L_U16, L_S8, L_U8, L_REP16, L_SHL16, L_REP8, L_SHL8,
-       L_S32_64, L_U32_64, L_64 };
-
-typedef void AluFn(MaliVec *restrict d, const MaliVec *a, const MaliVec *b, const MaliVec *c);
-
-struct Op {
-    void (*run)(MaliExec *e, const Op *op);
-    union {
-        struct {
-            AluFn *fn;
-            uint8_t code, size, shrink, outmod, reduce, count;
-            uint8_t reg;
-            bool float_out, dst_float16;
-            struct {
-                uint8_t comp, shift;        /* of the destination, in words and bits */
-            } dst[16];
-            Operand *src;                   /* [count][3], or [1][reduce * 2] */
-        } alu;
-        struct {
-            uint8_t code, reg, mask, swizzle, arg_comp, arg_reg, index_format, index_comp,
-                    index_reg, index_shift;
-            bool toggle;
-            int32_t offset;
-        } ls;
-        struct {
-            uint8_t op, mode, in, out, in_swizzle, mask, swizzle, outmod, lod, offset_reg;
-            bool in_full, in_upper, out_full, out_upper, lod_reg, has_offset;
-            int8_t offset[3];
-            float bias;
-            uint16_t texture, sampler;
-            bool texture_reg, sampler_reg;
-        } tex;
-        struct {
-            uint8_t kind, cond;
-            bool names_target;              /* a write-out whose bundle sets r1.z */
-            int target;                     /* bundle, or END */
-        } br;
-    };
-};
-
-#define END     INT_MAX
-
-typedef struct Bundle {
-    uint32_t at;                    /* quadword */
-    int next;
-    unsigned count;
-    bool branches;
-    Op *op;
-} Bundle;
-
-struct MaliShader {
-    GArray *bundles;
-    GPtrArray *memory;
-};
 
 static void *keep(MaliShader *s, size_t size)
 {
@@ -224,13 +159,6 @@ static void fn_u2f(MaliVec *restrict d, const MaliVec *a, const MaliVec *b, cons
 {
     EACH { d->f[i] = a->u[i]; }
 }
-
-/* How an operation takes its sources and gives its result. */
-enum { FF = 1, FS = 2, SF = 4, UF = 8, SS = 16, UU = 32, MASK_OUT = 64, CSEL = 128 };
-
-#define DOT(n)      (0x10 | (n))
-#define ALL(n)      (0x20 | (n))
-#define ANY(n)      (0x40 | (n))
 
 static const struct {
     AluFn *fn;
@@ -1217,6 +1145,7 @@ static void decode_alu(Decoder *d, Op *op, bool vector, uint64_t body, uint16_t 
     if (!alu_ops[code].fn) {
         mali_fault(d->m, MALI_INVALID_ENC, "ALU operation 0x%02x", code);
     }
+    op->unit = UNIT_ALU;
     op->alu.fn = alu_ops[code].fn;
     op->alu.code = code;
     op->alu.size = size;
@@ -1324,6 +1253,7 @@ static void decode_ls(Decoder *d, Op *op, uint64_t w)
 {
     int code = w & 0xff;
 
+    op->unit = code == 0x03 ? UNIT_NONE : UNIT_LS;
     op->ls.code = code;
     op->ls.reg = bits(w, 8, 5);
     op->ls.mask = bits(w, 13, 4);
@@ -1371,6 +1301,7 @@ static void decode_tex(Decoder *d, Op *op, uint64_t lo, uint64_t hi)
     unsigned offset = bits(hi, 4, 12), bias = bits(hi, 16, 8);
     int bias_int = sextract64(hi, 24, 8);
 
+    op->unit = bits(lo, 8, 4) == 11 ? UNIT_NONE : UNIT_TEX;
     op->tex.op = bits(lo, 8, 4);
     op->tex.mode = bits(lo, 12, 4);
     op->tex.sampler_reg = bits(lo, 20, 1);

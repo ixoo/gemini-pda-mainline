@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Boots a boot2 image with an Arch root in the emulated Gemini and checks the desktop.
 
-usage: try-root.py BOOT_IMAGE ROOT_IMAGE OUTPUT_DIR [--first-boot PREPARED] [--no-gpu] [--shell]
+usage: try-root.py BOOT_IMAGE ROOT_IMAGE OUTPUT_DIR [--first-boot PREPARED] [--no-gpu]
+                   [--metal] [--shell]
 
 ROOT_IMAGE is never written: the guest gets an overlay in OUTPUT_DIR, deleted afterwards.
 Neither image is changed for this. Everything is typed on the emulated keyboard.
@@ -11,6 +12,7 @@ Neither image is changed for this. Everything is typed on the emulated keyboard.
 password "gemini", no Wi-Fi country), then keeps the result as PREPARED, an overlay of
 ROOT_IMAGE to pass as ROOT_IMAGE later. Without it, ROOT_IMAGE must be prepared.
 --no-gpu leaves the Mali out, so Panfrost has nothing to drive.
+--metal draws the Mali's large jobs with this Mac's GPU: faster, and not bit for bit the same.
 --shell leaves the machine running, with a root shell on OUTPUT_DIR/serial.sock, and port
 2222 of this host forwarded over the gadget's USB network to its SSH port. The stock root
 masks its SSH server: "systemctl unmask sshd; systemctl start sshd" there starts it.
@@ -38,7 +40,7 @@ SYMBOLS = {"\n": "ret", " ": "spc", ",": "comma", ".": "dot", "/": "shift-comma"
 class Machine:
     def __init__(self, boot, disks, out, gpu, port):
         self.out = out
-        args = [QEMU, "-M", f"gemini-pda,gpu={'on' if gpu else 'off'}", "-nodefaults",
+        args = [QEMU, "-M", f"gemini-pda,{gpu}", "-nodefaults",
                 "-display", "none",
                 "-chardev", f"socket,id=uart,path={out}/serial.sock,server=on,wait=off,"
                 f"logfile={out}/serial.log", "-serial", "chardev:uart",
@@ -120,7 +122,10 @@ def guest_check(m, desktop, shell):
     m.key("ctrl-alt-tab" if desktop else "ctrl-alt-2")
     command = ("sudo mount -o ro /dev/mmcblk0p1 /mnt; sudo sh /mnt/check"
                + (" shell" if shell else ""))
-    for _ in range(4):                              # now and then a key gets lost
+    for attempt in range(3):                        # now and then a key gets lost
+        if attempt:
+            m.key("ctrl-c")                         # three wrong passwords lock the user out
+            time.sleep(3)
         for text in ("", "test", PASSWORD, command, PASSWORD):
             m.type(text + "\n")
             time.sleep(8)
@@ -141,7 +146,10 @@ def option(args, name):
 
 def main():
     args = sys.argv[1:]
-    shell, gpu = option(args, "--shell"), not option(args, "--no-gpu")
+    shell = option(args, "--shell")
+    gpu = "gpu=off" if option(args, "--no-gpu") else "gpu=on"
+    if option(args, "--metal"):
+        gpu += ",metal=on"
     prepared = None
     if "--first-boot" in args:
         at = args.index("--first-boot")
