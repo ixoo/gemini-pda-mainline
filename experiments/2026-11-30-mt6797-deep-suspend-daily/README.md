@@ -554,6 +554,29 @@ the proposal to unmask `gemini-sodi`. A previous run on this boot stopped after 
 window on its own taint check and an unexecutable snapshot helper; it measured
 nothing.
 
+**Overnight soak with the power-down (predeclared 2026-12-11, 20:55 EST).**
+Image 154 (boot `95ad870c`), cable out, 88 %, lid open, `sleep_cpu_pdn=Y` by
+default, `timer_sec=600`, `timer_resleep=Y`, `reserve_pct=5`. SODI is enabled for
+this boot only, through cpuidle `state1/disable`; `gemini-sodi` stays masked.
+Noctalia's own idle path runs it: screen off and `cpus-dark` at 120 s, suspend at
+600 s, re-sleeps in the kernel. A logger on the station (`ovn.sh`, under
+`systemd-run`) runs only while the station is awake. It logs the suspend and wake
+lines, the SODI count and the gauge. It stops and disables SODI again on any
+kernel `WARNING`, oops or failed suspend, a taint, the battery under 30 %, a
+charger, or after 14 h.
+
+- **Hypothesis.** With CPU0 powered down at entry, idle suspends after SODI
+  residency return all night, as T-PDN's 7 of 7 did, with draw comparable to the
+  8.28 h run on image 143 (about 60 mA, SODI masked).
+- **Unique observation.** A night of natural idle with SODI on, which last
+  hung 5 of 10 times with CPU0 kept powered.
+- **Branches.** Alive in the morning with every SODI-then-suspend entry
+  returned: propose unmasking `gemini-sodi` in gemini-base. Dead in the morning:
+  the power-down does not cover the overnight path. Keep SODI masked and go back
+  to the watchdog-kept console hook with short suspends. A hang leaves no console
+  record, because the watchdog hook cannot be armed across suspends that last
+  hours. A logger stop: read its reason first.
+
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
    covers reviewed module code).
