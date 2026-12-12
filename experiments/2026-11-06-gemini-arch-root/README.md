@@ -3125,3 +3125,29 @@ times in 15 s earlier in this boot
 
 Still to check: a suspend in power-saver, and the choice coming back after a boot. `balanced`
 was left set. Rollback: gemini-base 79.
+
+#### The profile follows the charger (gemini-base 82, owner, 2026-12-12)
+
+The owner asked for performance when plugged in and balanced on battery. Noctalia's battery
+hooks already run [`idle-timeout`](gemini-base/idle-timeout) for the screen timeout, so it
+sets the profile too, through the same D-Bus service.
+
+- It acts only when the source changes, remembered in `~/.local/state/gemini/power-source`.
+  A profile chosen by hand stays until the next plug or unplug. Holding at the charge limit
+  counts as plugged in.
+- **A defect found on the way** [O, source and station]: when Noctalia's idle settings reload
+  while the screen is off, it forgets the pending resume. `IdleManager::reload` drops every
+  behavior without running its resume step. A plug or unplug in the dark rewrites those
+  settings, so it could leave the screen off and CPUs 1-7 offline. Installing 81, which
+  changed the file the same way, did: the screen and the CPUs were still off afterwards and
+  were brought back by hand. Whether a key press would have lit the screen was not tried.
+- So 82 brings back the CPUs and, unless the lid is closed, the screen before it changes
+  anything. Plugging in or unplugging in the dark now lights the screen, and it turns off again
+  at the usual timeout. 81 only retried at the resume and is superseded.
+
+`gemini-base-82-1-aarch64` (`bb076948…`) differs from 80 in `idle-timeout` only. Checked
+against stand-ins: start, a repeat, plug, unplug, the charge limit, and both directions in the
+dark, one with the lid closed [O]. On card-32 (boot `5bec6f96`, charger in): the first run set
+performance, a hand-set power-saver survived a second run, and a simulated plug-in with the
+screen off brought back the screen, CPUs 0-7 and performance; no failed unit, taint 0 [O].
+Still to check: the cable itself, both ways.
