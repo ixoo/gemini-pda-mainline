@@ -1,0 +1,84 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# CPU profiles: which CPUs are online, the top rate of each A53 cluster, and how soon
+# schedutil may change a rate again. First version, not packaged; the values come from the
+# voltage tables, not yet from a measurement (experiments/2026-11-06-gemini-power-management,
+# "CPU profiles").
+#   power-save   CPUs 0-7, LL at most 897 MHz and L at most 1209 MHz, which need 1.00 V on
+#                the rail they share against 1.20 V at the top
+#   balanced     CPUs 0-7, no cap: the state the station boots in
+#   performance  as balanced, with a quicker schedutil, and CPUs 8-9 if the A72 driver is loaded
+# The caps are cpufreq's user limits, so the battery and thermal limits still apply under them.
+# CPUs 8-9 are touched only with their driver loaded: starting one without it hangs.
+# A profile lasts until the next one or a reboot.
+# Refused (exit 3) while cpus-dark holds CPUs offline, whose lock this shares: cpufreq takes
+# no limit for a cluster that is offline, and the CPUs to bring back are already recorded.
+# usage: cpu-profile power-save|balanced|performance|status
+#        cpu-profile try LAST_A53_CPU LL_KHZ L_KHZ   (for the measurement; 0 kHz: no cap)
+set -u
+cpus=/sys/devices/system/cpu
+modules=/sys/module
+run=/run/gemini
+mkdir -p "$run"
+
+usage() { echo "usage: cpu-profile power-save|balanced|performance|status" >&2; exit 2; }
+
+status() {
+    echo "profile=$(cat "$run/cpu-profile" 2>/dev/null || echo balanced)"
+    echo "online=$(cat "$cpus/online")"
+    for p in 0 4 8; do
+        [ -r "$cpus/cpufreq/policy$p/scaling_max_freq" ] &&
+            echo "policy$p max=$(cat "$cpus/cpufreq/policy$p/scaling_max_freq" 2>/dev/null)"
+    done
+    echo "rate_limit_us=$(cat "$cpus/cpufreq/schedutil/rate_limit_us" 2>/dev/null)"
+}
+
+failed=0
+put() { # VALUE FILE
+    echo "$1" 2>/dev/null >"$2" || { echo "cpu-profile: $2 refused $1" >&2; failed=1; }
+}
+
+online() { # CPU 0|1
+    [ "$(cat "$cpus/cpu$1/online" 2>/dev/null)" = "$2" ] || put "$2" "$cpus/cpu$1/online"
+}
+
+cap() { # POLICY KHZ
+    d=$cpus/cpufreq/policy$1
+    [ -e "$d/scaling_max_freq" ] || return 0
+    khz=$2
+    [ "$khz" = 0 ] && khz=$(cat "$d/cpuinfo_max_freq")
+    put "$khz" "$d/scaling_max_freq"
+}
+
+last=7 ll=0 l=0 a72=0 rate=10000
+case "${1:-}" in
+status) status; exit 0 ;;
+power-save) ll=897000 l=1209000 ;;
+balanced) ;;
+performance) a72=1 rate=2000 ;;
+try)
+    [ $# -eq 4 ] || usage
+    case "$2$3$4" in *[!0-9]*) usage ;; esac
+    case "$2" in [0-7]) ;; *) usage ;; esac
+    last=$2 ll=$3 l=$4
+    ;;
+*) usage ;;
+esac
+
+exec 9>"$run/cpus-dark.lock"
+flock 9
+[ -e "$run/cpus-dark" ] && { echo "cpu-profile: the screen is off, nothing changed" >&2; exit 3; }
+
+# Every A53 on first, so both clusters take their cap.
+for n in 1 2 3 4 5 6 7; do online $n 1; done
+cap 0 "$ll"
+cap 4 "$l"
+[ -e "$cpus/cpufreq/schedutil/rate_limit_us" ] && put "$rate" "$cpus/cpufreq/schedutil/rate_limit_us"
+if [ -d "$modules/mt6797_a72" ]; then
+    # The driver refuses CPU9 as the first A72 up.
+    if [ "$a72" = 1 ]; then online 8 1; online 9 1; else online 9 0; online 8 0; fi
+fi
+for n in 7 6 5 4 3 2 1; do [ "$n" -gt "$last" ] && online $n 0; done
+echo "$*" >"$run/cpu-profile"
+status
+exit "$failed"

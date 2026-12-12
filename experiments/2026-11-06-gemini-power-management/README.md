@@ -1785,6 +1785,82 @@ nothing recorded what the display wanted while the lid was closed.
 - **(d)** A lid-close suspend on battery, then open. As today: a lit
   display comes back lit.
 
+## CPU profiles (planned 2026-12-12, not run)
+
+The owner asked for power-save, balanced and performance profiles, with fewer cores in
+power-save if that saves enough. The first version is
+[`cpu-profile`](../2026-11-06-gemini-arch-root/gemini-base/cpu-profile):
+
+| Profile | CPUs | Top rate, LL / L | schedutil `rate_limit_us` |
+| --- | --- | --- | --- |
+| power-save | 0-7 | 897 / 1209 MHz | 10000 |
+| balanced | 0-7 | 1547 / 2002 MHz | 10000, as the init sets |
+| performance | 0-7, and 8-9 when the A72 driver is loaded | 1547 / 2002 MHz | 2000 |
+
+The power-save caps are the points that need 1.00 V on the rail LL and L share, against
+1.20 V at the top [O, operating-point tables]. At equal work that is about 30 % less dynamic
+energy in the A53s [I, from the square of the voltage]. The battery and thermal limits still
+apply under every profile.
+
+Known so far, idle and blanked only: CPUs 4-7 online cost about 11 mA, or 45 mW, over CPU0-3
+alone, and the A72 pair 90-130 mW
+([all-cores record](../2026-11-01-mt6797-all-cores/README.md)). The screen-off path already
+leaves CPU0 alone, so a profile matters only with the screen on, which no run has measured.
+
+**Question.** With the screen on, does power-save with four CPUs draw less than with eight,
+and what does each cost in speed?
+
+**Arms**, through `cpu-profile`:
+
+- A: `balanced`;
+- B: `try 3 0 0`, CPUs 0-3 with no cap;
+- C: `power-save`, eight CPUs capped;
+- D: `try 3 897000 0`, CPUs 0-3 capped.
+
+**Loads**, the same in every arm:
+
+1. *Lit idle*, 5 min: the desktop open, nothing touched.
+2. *Video*, 5 min: one local file, looped, hardware decode; dropped frames from mpv.
+3. *Bursts*, 5 min: every 5 s, four parallel hashes of one fixed buffer, like a page load.
+   The work is fixed, so the time of each burst and the charge both count.
+
+**Run.** Order A B C D D C B A, so drift in the battery's voltage and temperature cancels.
+That is 2 h of windows, plus a minute to settle before each arm. Unplugged, 40-95 %, fixed brightness, idle timeouts off, Wi-Fi joined, no
+SSH traffic inside a window. Each window reads `charge_counter`, the voltage, both policies'
+`time_in_state`, the SoC temperature and the kernel's warnings. One gauge step is about
+45 uAh, so a 5 min window resolves well under 1 mA.
+
+**Hypothesis.** C saves more than B in video and bursts, since a lower voltage saves on all
+work while fewer CPUs save only their idle cost. B saves about 11 mA in lit idle.
+
+**Branches.** Each saving is against A, and the two windows of an arm must agree within half
+of it:
+
+| Result | Choice for power-save |
+| --- | --- |
+| D beats C by 5 mA or more in lit idle, is no worse in video and bursts, and bursts take at most 1.5 times C's time | Four CPUs, capped |
+| C saves 5 mA or more in video or bursts, and D does not meet the line above | Eight CPUs, capped: the script as written |
+| Neither saves 5 mA | No power-save profile; it would only cost speed |
+| Video drops more frames than in A | That arm is out, whatever it saves |
+
+**Stops.** The charger, the battery under 30 %, a taint or kernel warning, a CPU that does not
+come back, the SoC at 80 C. `balanced` is set however the run ends. The harness that runs the
+loads is not written.
+
+**Performance** is not measured here. Its CPUs 8-9 wait for the
+[ten-core retest](../2026-11-01-mt6797-all-cores/README.md), and on battery
+`battery-headroom` holds the A72s at 338 MHz below about 3.9 V.
+
+**The desktop switch.** Noctalia has a power-profile tile that talks to
+`org.freedesktop.UPower.PowerProfiles`. `power-profiles-daemon` is not the way: without a
+platform or CPU driver it knows, it offers power-saver and balanced only [O, its source]. A
+small service of our own on that D-Bus name, calling `cpu-profile`, can offer all three. That
+comes after the measurement fixes the values.
+
+**Checked.** `cpu-profile` ran against a substituted CPU tree [O]: each profile's CPUs, caps
+and rate; CPU8 before CPU9 up and after it down; CPUs 8-9 untouched without their driver; a
+refusal while `cpus-dark` holds CPUs. It is not packaged and has not run on the station.
+
 ## Analysis
 
 - **Firmware facts are from disassembly; the hang is an inference.** The
