@@ -653,6 +653,23 @@ to 20 ms for idle, as the vendor's driver does. Profile
   - An oops, or no USB SSH: go back to image 152 over USB SSH, or through
     Gemian's reviewed guard.
 
+**Boot `ce143fc9` (image 153, working, 2026-12-11).** Boot2 read back `c4d3c1e3…`.
+No vblank or flip timeout, no M4U fault, taint 0, and 1,108 OVL0 interrupts at
+the first check [O]. The order was: IOMMU group attach at 12.72 s, probe stop at
+12.99 s, first reset at 13.10 s. OVL0's lines [O]:
+
+- At probe the loader's overlay was enabled, with layers 0 and 3 on
+  (`src 00000009`) at `0x7dfb0000`. Its state field read engine-active, so it
+  was mid-frame (`flow 08061020`).
+- After the stop, within about 4 ms of the first log line, the state was idle
+  (`000f8c01`) and all four read channels were idle (`00000001`).
+- Before and after the first reset the state was still idle, with the channels
+  idle.
+
+So on a working boot, the reads of a loader overlay stopped mid-frame drain
+within milliseconds, even after the IOMMU attach. A stalled boot of the same
+image is still needed for the comparison.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
