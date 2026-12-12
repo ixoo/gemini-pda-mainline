@@ -817,6 +817,8 @@ together span about 6-13 mA, which covers the 9-13 mA gap without the others.
 
 ### A/B plan: 600 s windows
 
+Replaced on 2026-12-12 by the [revised plan](#revised-plan-and-test-script-predeclared-2026-12-12).
+
 Common to every window, as in R0-R4: cable out, lid open, idle inhibited,
 started over Wi-Fi by a script on the station that reads the gauge just
 before `systemctl suspend` and as soon as BOOTTIME moves; `timer_sec=600`,
@@ -845,3 +847,75 @@ roughly 3 h on battery at about 55 mA, so start at 80 % or more. A2-A4 add no
 polling or wakeups; their fixes are one-shot writes in the sleep path. The
 overnight excess over these windows (about 6 mA) is separate: 0873's
 re-sleeps resume no device, so A1's per-window cost does not measure it.
+
+### Revised plan and test script (predeclared 2026-12-12)
+
+The plan above assumed CPU0 kept powered, SODI masked and a lit panel. The station now
+powers CPU0 down at entry, has SODI on, and suspends from a dark screen, so the A/B plan
+is replaced by the one below.
+
+- **A0 and A1 are answered.** The 9.79 h sleep gives the asleep current directly: about
+  47 mA, with one wake's overhead spread over 35,233 s [O]. The 600 s windows on image 152
+  read 62-65 mA with the same entry, but on a stalled display and with the awake part of
+  each window counted [O]; how much each added is not separated [I]. Against D3's
+  41-45 mA, the gap left is about 2-6 mA, and D3's own windows include a little awake
+  time [I].
+- **A2, the A53 floor, is the one question worth a run.** Read on the station with the
+  screen dark, CPUs 1-7 offline and the charger in (boot `95ad870c`) [O]:
+
+  | State | `vproc1` | `vsram_l` | CCI |
+  | --- | --- | --- | --- |
+  | as found | 1200 mV | 1200 mV | 988 MHz |
+  | policies and the CCI capped at their lowest | 860 mV | 1100 mV | 234 MHz |
+  | caps removed, dark again | 910 mV | 1100 mV | 416 MHz |
+
+  So the rail stays near wherever the last activity left it, up to 340 mV above the floor,
+  for as long as the station is dark. Candidate 1 stands, though the power-down may
+  already have removed much of its leakage [I].
+- **A3, `card_off_ms=0`, is dropped.** It stops the real power cycle of the card that now
+  holds the root, for at most about 2 mA.
+- **A4 is the normal state now.** A5 to A7 stay as written, only if the gap still matters,
+  each with the agreement it names.
+
+[`suspend-draw.py`](scripts/suspend-draw.py) runs seven 600 s windows: base, floor, base,
+floor, base, floor, base. Each waits for the session's own idle path (screen off at 120 s,
+`cpus-dark`, SODI), then suspends on the SPM timer (`reserve_pct=99`, `timer_resleep=N`).
+The charge comes from the kernel's line at entry and from the first moment after the wake,
+so the radio unload and reload fall outside it. After each wake it checks that Wi-Fi
+rejoined and that iwd started after the phy. About 1.5 h and 5 % of the battery.
+
+- **Hypothesis.** Holding the A53s and the CCI at their lowest point before a suspend
+  lowers the asleep current by 2 mA or more. gemini-base 79's `wifi-start` rejoins after
+  every wake.
+- **Unique observation.** Each floor window against the mean of the base windows beside it,
+  with `vproc1` read before each; the first suspends on gemini-base 79; seven more
+  suspends after SODI.
+- **Branches.**
+  - The mean saving is 2 mA or more and all three agree in sign: add a sleep hook to
+    gemini-base that sets the floor before a suspend and restores it after.
+  - Under 1 mA, with base windows entered at least 100 mV above the floor: candidate 1 is
+    out.
+  - Between the two, or base windows that happened to enter near the floor: inconclusive;
+    compare draw with `vproc1` over all seven before planning more.
+  - Wi-Fi does not rejoin: the run stops with the state kept. Read iwd's and the driver's
+    lines before any restart of iwd.
+  - The station does not come back: the power-down does not fully cover SODI. Force it
+    off, mask `gemini-sodi` at the next boot. No console record is kept.
+- **Stops.** The charger, the battery under 30 %, a taint, a failed suspend, a kernel
+  warning, a wake other than the timer (so any key), Wi-Fi not back in 90 s. Every
+  setting is restored however it ends.
+- **Checked so far.** Against a simulated station: the full run and ten early stops, each
+  with every setting restored. On the station: the charger refusal and its restore, the
+  `boot` mode, and the caps set and removed. Not checked: a real window, since the charger
+  was in.
+
+To run, with the cable out and the station left alone:
+
+```sh
+sudo systemd-run --unit=suspend-draw python3 /var/tmp/suspend-draw.py run
+```
+
+The log is `/var/tmp/suspend-draw.log`. Afterwards a `poweroff`, the owner's boot2
+selection, and `sudo python3 /var/tmp/suspend-draw.py boot`: it must show `gemini_sodi`
+active, `sodi_disabled` 0, `sleep_cpu_pdn` Y, taint 0, Wi-Fi joined with `iwd_after_phy_s`
+above 0 and no refusal.
