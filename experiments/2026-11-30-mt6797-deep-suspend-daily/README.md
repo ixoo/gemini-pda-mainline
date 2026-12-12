@@ -739,7 +739,7 @@ Checked before the test: a VM build with `W=1` and lock checking configured, wit
 warning, and `checkpatch --strict`. Not checked: sparse (the VM's copy is too old) and
 lockdep at run time. Its mac and CONSYS modules must be loaded together.
 
-**Candidate: image 155** (built 2026-12-12, not installed). Package `70ce745d…` of
+**Candidate: image 155** (built 2026-12-12). Package `70ce745d…` of
 `mt6797-a53-station-dvfs` from commit `ee2e1f79f`, with image 154's parent RAM root, tools
 and board tree (`1022250e…`): boot2
 `ce03f656fc732066522c0c023bfb6dde09ebb1e1cf6211f0e3a28ed0d2d638c6`, 13,133,824 bytes. The
@@ -805,8 +805,23 @@ it closes the lifetime and the firmware restarts. A scan during that restart, ab
 refused, and the next one came about 8 to 15 s after the restart began, on both module sets.
 Wi-Fi joins, late.
 
-gemini-base 79's wait can go once an image with 1043 is installed. It costs about 1.5-2 s
-per resume and does no harm meanwhile.
+gemini-base 79's wait can go once image 155 has booted well. It costs about 1.5-2 s per
+resume and does no harm meanwhile.
+
+**Image 155 installed, not booted** (2026-12-12). Written to boot2 from the station with
+`flash-boot2`; the full readback matches `ce03f656…`, predecessor image 154 `d280e84e…` [O].
+Boot `95ad870c` keeps running image 154 until the next power-off.
+
+First boot, predeclared:
+
+- **Hypothesis.** Image 155 boots as image 154 did. On gemini-base 79, `gemini-sodi` starts
+  by itself and Wi-Fi joins with `wifi-start`'s wait.
+- **Unique observation.** `suspend-draw.py boot` on the first boot with both, and the module
+  hashes `99fc2080…` and `d5f29879…`.
+- **Branches.** All as expected: image 155 becomes the daily image and the fallback stays
+  154. Wi-Fi does not join: read the driver's and iwd's lines before restarting anything. No
+  boot, or a display stall: go back to image 154. The boot also counts towards image 154's
+  six for the display drain, since the kernel and `mediatek-drm.ko` are the same.
 
 **Test.** A 1-in-33 race has no cheap decisive test. One proposal: with the
 package installed, confirm in the journal of each resume (and boot) that iwd
