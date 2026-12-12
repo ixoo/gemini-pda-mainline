@@ -594,8 +594,8 @@ So the forced power-off is not the trigger. Image 151/152 now stand at two worki
 boots and two stalled ones.
 
 **Where OVL0 is stuck (boot `a26b3470`, 2026-12-11).** `display-regs.py` now also
-reads each overlay's 0x200-0x29f debug block. At the stall, with the CRTC enabled
-[O]:
+reads each overlay's 0x200-0x29f debug block. At the stall, with the CRTC
+enabled, it read as follows [O]:
 
 - OVL0's flow-control debug word (0x240) is `0x2806ae00`. Its state field reads
   the soft-reset wait state, the read channels for layers 0 and 3 are not idle,
@@ -621,8 +621,7 @@ This boot also logged one M4U fault, at iova 0 from larb 0 port 0, at 14.08 s,
 between the DRM bind and the first-modeset timeout. Stalled boot `dde57b52`
 had none, so the fault is not required for the stall [O].
 
-**Image 153 (diagnostic, prepared 2026-12-11).** Patch
-[1042](../../patches/v7.3.8/1042-drm-mediatek-log-the-overlay-s-flow-state-around-its.patch),
+**Image 153 (diagnostic, prepared 2026-12-11).** Patch 1042 (commit `f01981a1b`, retired once 1040 took over its wait),
 MT6797 only, logs the flow-control and read-channel words in two places. At
 probe it logs them before and after 1040 stops the loader's overlay. After
 each overlay's first reset it logs them again. After every reset it waits up
@@ -719,6 +718,16 @@ fold the wait into 1040 without the diagnostic lines: stop the overlay, then
 poll its flow state until it is idle, as the vendor's driver does after a reset.
 That change goes into the station series, and its boots will confirm or
 reopen the stall.
+
+**1040 now drains the overlay (2026-12-11).**
+[1040](../../patches/v7.3.8/1040-drm-mediatek-stop-a-loader-s-running-overlay-at-prob.patch)
+still clears the enable bit at probe. On MT6797 it now also polls the
+flow-control state until it reads idle or wait-for-frame-start, with up to 50 ms
+and a warning on timeout. 1042 and the `mt6797-a53-station-ovl-diag` profile are
+retired. One difference from image 153 remains: without 1042's log lines, the
+2L overlay and RDMA0 probes follow OVL0's drain within milliseconds rather than
+about 37 ms. If the logging delay, not the drain, was what helped, the stall will
+come back on this image.
 
 ## Conclusion
 
