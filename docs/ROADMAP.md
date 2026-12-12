@@ -33,8 +33,9 @@ which also keeps the [earlier roadmap](../experiments/2026-10-05-repository-cons
   A53 cpufreq with voltage scaling and the CCI. [The matrix](HARDWARE_SUPPORT.md) has each
   one's limits.
 - **Power.** Deep suspend through the vendor's SPM program is the daily suspend, at about
-  54-60 mA. A CPU0 idle state below WFI (SODI) works but is masked: a suspend after SODI
-  residency hung in four of five tries, and the 0879 backstop is unproven
+  47-60 mA overnight. A CPU0 idle state below WFI (SODI) is on again since 2026-12-12:
+  suspends after SODI hung 5 times of 10 with CPU0 kept powered, and returned 7 of 7 times
+  with it powered down, now the default
   ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s are off at
   boot after power losses on battery boots of image 138.
 - **Release.** [v1](RELEASE_READINESS.md), declared on 2026-11-04, is a RAM root from
@@ -62,8 +63,8 @@ station, the country protocol, and a second unit.
 Suspend, cpuidle and cpufreq decide battery life and heat, and each now runs on the card.
 What is left, in order:
 
-- **The hang after SODI.** Find what SODI residency leaves behind that stops the next deep
-  suspend from returning, prove or replace the 0879 backstop, then unmask SODI
+- **The hang after SODI.** Not seen since suspends power CPU0 down (7 of 7 returned). Watch
+  daily use with SODI unmasked, and mask it again on the first hang
   ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)).
 - **The suspended draw.** About 54 mA in deep windows against 41-45 mA on the stripped D3
   configuration; the gap is not traced to a driver yet.
@@ -177,7 +178,7 @@ The right-hand column is how far each has got, read from the matrix. It isn't an
 | M2: headless system | Safe PMIC, RTC, restart, power-off; bounded storage; USB administration; Wi-Fi association and traffic; charger telemetry | Each shown on one unit |
 | M3: input and ports | Keyboard incl. wake and LEDs; lid; microSD hotplug; both USB ports and roles | Keyboard with wake, lid, LEDs, microSD hotplug; USB host on the right port only |
 | M4: local interaction | Native DRM, panel, backlight, repeated modesets, calibrated multitouch | A Wayland desktop on Panfrost with touch at boot; panel adopted from the loader |
-| M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI masked; A72s off |
+| M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI on since 2026-12-12, under watch; A72s off |
 | M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM has no result |
 | M7: distribution | Released host support, standard artifacts, maintained loader path, distro packaging, tested updates | Arch Linux ARM root with this project's packages and one full upgrade, on one unit |
 | Full variant coverage | Cellular and cameras on equipped variants, or explicit feasibility and rights blockers | Front camera from modules; no modem |

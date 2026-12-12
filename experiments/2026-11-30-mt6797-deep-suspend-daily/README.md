@@ -44,7 +44,10 @@ cpuidle record (S1, D3) and to the "Suspend stall" entry, now in the
   returned 0 of 3, then 1 of 2 in a console capture; every suspend without
   SODI residency returned. The hang
   lies between the CPU step and the resume (a watchdog-kept console
-  record). `gemini-sodi` is masked on the station.
+  record). With CPU0 powered down at entry (1041, the default since
+  2026-12-11), 7 of 7 suspends after SODI returned, one of 9.79 h, against 5
+  hangs of 10 with it kept powered. `gemini-sodi` is unmasked since
+  2026-12-12.
 - **0879's CPU0 timer backstop (image 145):** 4 of 4 idle suspends after
   8,946 SODI entries returned on the PCM timer, and the backstop never
   fired, so it is shown to leave normal suspends alone but not to recover
@@ -311,15 +314,18 @@ during SPM sleep, before another device run.
 
 `inconclusive` so far. Confirmed for this unit on images 141-145: deep SPM
 suspend works as the daily suspend with SODI masked, at about 54-60 mA.
-Not established: why it draws more than D3, and whether 0879 recovers the
-SODI to deep-suspend hang.
+On images 152 and 154, with CPU0 powered down at entry, it also returned
+after SODI, 7 of 7 times; the owner unmasked SODI on 2026-12-12. Not
+established: why it draws more than D3, whether a rarer hang after SODI
+remains, and whether 0879 recovers one.
 
 ## Follow-up
 
 - Trace the gap to D3's 41-45 mA: the display, GPU and audio drivers, CPUs
   1-7 offline before suspend, the hand-staged vendor program.
-- Show whether 0879 recovers a hang (enough SODI-then-suspend rounds to
-  expect hangs), then unmask `gemini-sodi`.
+- Watch daily use for a hang after SODI, now that `gemini-sodi` is unmasked;
+  mask it again on the first one.
+- Ship `sleep_cpu_pdn=1` in the next gemini-base package.
 - s2idle with a frozen tick (0874) is not measured.
 
 ## SODI-then-suspend hang: offline analysis and test proposal (prepared 2026-12-11)
@@ -603,8 +609,18 @@ Counting only suspends after SODI residency, the power-down is now at 7 returns 
 about 4 % by chance (Fisher's exact test) [I]. The "0 of 7" above included T-PDN's
 control, which had no SODI before it; the like-for-like count was then 0 of 6.
 Seven returns still allow a hang rate up to about 35 % (95 % bound) [I]. Whether to
-unmask `gemini-sodi` now or after more rounds is the owner's decision; it stays
-masked until then.
+unmask `gemini-sodi` now or after more rounds was the owner's decision.
+
+**Unmasked (owner: "Unmask now", 2026-12-12).** The soak's logger had stopped at
+06:52 EST when the charger went in, and had disabled SODI again [O]. The only mask
+was card-32's own: gemini-base already ships the service enabled. After
+`systemctl unmask` and `start`, `gemini-sodi` is active, pulled in by
+`multi-user.target`, and cpuidle `state1/disable` reads 0; taint 0 [O]. Not yet
+checked: that it comes up at a boot. SODI now depends on `sleep_cpu_pdn=1`: with
+CPU0 kept powered, suspends after SODI hung 5 times of 10. On card-32 that setting
+is a hand-installed file over gemini-base 78-1, which a reinstall of 78-1 would
+revert; the next gemini-base package must carry it. After any hang, mask the
+service again.
 
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
