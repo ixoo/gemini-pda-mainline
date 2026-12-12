@@ -702,6 +702,24 @@ Boot `6351ff70` (image 153) worked: 630 OVL0 interrupts, taint 0, the same OVL0
 lines, and RDMA0's probe 39 ms after OVL0's stop [O]. That is 0 stalls in 5 boots,
 a 1-in-32 chance at an unchanged 50% rate.
 
+Boot `3a892149` (image 153) worked: 522 OVL0 interrupts, taint 0, the same OVL0
+lines, and RDMA0's probe 39 ms after OVL0's stop [O]. That is 0 stalls in 6 boots
+(`ce143fc9`, `7d251d53`, `c1e1548c`, `a058815c`, `6351ff70`, `3a892149`), against
+2 in 4 for images 151/152 [O]. At an unchanged 50% rate that has a 1-in-64 chance.
+
+Analysis: in every image 153 boot the loader's overlay was mid-frame at probe and
+idle after the stop, and every first reset found it idle. Image 153's only
+change is 1042, and its only effect on hardware ordering is to hold probe until
+OVL0 is idle (and to slow the following overlay probes with logging). So waiting
+for the loader's overlay to drain before anything else touches the path most
+likely prevents the stall [I, strong; the mechanism by which an undrained overlay
+loses its reads remains unmeasured, since no stall occurred with the new lines].
+Conclusion for the stall: `fix candidate` on this unit. The next step is to
+fold the wait into 1040 without the diagnostic lines: stop the overlay, then
+poll its flow state until it is idle, as the vendor's driver does after a reset.
+That change goes into the station series, and its boots will confirm or
+reopen the stall.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
