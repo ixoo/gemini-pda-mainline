@@ -808,7 +808,7 @@ Wi-Fi joins, late.
 gemini-base 79's wait can go once image 155 has booted well. It costs about 1.5-2 s per
 resume and does no harm meanwhile.
 
-**Image 155 installed, not booted** (2026-12-12). Written to boot2 from the station with
+**Image 155 installed** (2026-12-12). Written to boot2 from the station with
 `flash-boot2`; the full readback matches `ce03f656…`, predecessor image 154 `d280e84e…` [O].
 Boot `95ad870c` keeps running image 154 until the next power-off.
 
@@ -822,6 +822,13 @@ First boot, predeclared:
   154. Wi-Fi does not join: read the driver's and iwd's lines before restarting anything. No
   boot, or a display stall: go back to image 154. The boot also counts towards image 154's
   six for the display drain, since the kernel and `mediatek-drm.ko` are the same.
+
+**First boot `5bec6f96` (image 155, 2026-12-12): as expected** [O]. The module hashes match.
+`suspend-draw.py boot`: `gemini_sodi` active by itself, `sodi_disabled` 0, `sleep_cpu_pdn` Y,
+taint 0, no failed unit, no kernel warning; Wi-Fi joined, iwd started 1.9 s after the phy,
+nothing refused. No `did not drain`, vblank or flip line, and OVL0's interrupts count, so the
+drained display is at 2 of 2 boots on this kernel. This is also gemini-base 79's and the SODI
+unmask's first boot. Image 155 becomes the daily image, image 154 the fallback.
 
 **Test.** A 1-in-33 race has no cheap decisive test. One proposal: with the
 package installed, confirm in the journal of each resume (and boot) that iwd
