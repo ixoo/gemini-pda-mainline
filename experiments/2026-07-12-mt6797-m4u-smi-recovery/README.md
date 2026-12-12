@@ -729,6 +729,27 @@ retired. One difference from image 153 remains: without 1042's log lines, the
 about 37 ms. If the logging delay, not the drain, was what helped, the stall will
 come back on this image.
 
+**Image 154 (predeclared 2026-12-11).**
+
+- **Candidate.** Package `b0fc7f9c…` of the station profile
+  (`mt6797-a53-station-dvfs`) from commit `f4cf0cff8`. It differs from image
+  152's package only in `mediatek-drm.ko`, and reuses image 152's parent RAM
+  root, tools and board tree (`1022250e…`). That makes **image 154**, boot2
+  `d280e84e2ec9cd51fdae2b984fe8c7d012098ec54769bf7861839bbf728f830d`,
+  13,133,824 bytes. Image 153 is the fallback.
+- **Hypothesis.** The drain wait alone prevents the stall. Every boot shows no
+  `did not drain` warning, no vblank or flip timeout, and OVL0 interrupts
+  counting.
+- **Unique observation.** Whether the screen stalls over several boots, with
+  the 2L and RDMA0 probes following OVL0's within milliseconds, unlike image 153.
+- **Branches.**
+  - No stall in six boots: the drain wait is the fix, and 1040 stays as it is.
+  - A stall with no warning: the drain was not the whole cause, and image
+    153's logging delay mattered. The next step is to read the stall with
+    `display-regs.py` and look at what the 2L and RDMA0 probes touch.
+  - A `did not drain` warning: the overlay could not drain at probe. Read the
+    stall the same way.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
