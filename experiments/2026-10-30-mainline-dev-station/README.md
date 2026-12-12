@@ -1344,13 +1344,26 @@ differs in the RAM root. boot2 SHA-256 `827d78f0…`. In the
 | Shift | card root |
 
 **Written to boot2** on 2026-12-12 from boot `5bec6f96`, readback matching, predecessor image 155
-(`ce03f656…`), which is the fallback [O]. Not booted yet.
+(`ce03f656…`), which is the fallback [O].
 
 **First boot, declared.** Hypothesis: the device starts the card root about 3 s sooner and is
 otherwise as with 155. Read: `arch=handover` in `/run/station/status`, the time between the data
 partition's mount and unmount in the kernel log, failed units and taint. A second start with a
 letter held should give `arch=kept-ram-root`. If an unattended start stays in the RAM root, or a
 held key doesn't, write 155 back and look at what the console had queued.
+
+**Result, 2026-12-12: as expected** [O]. Three starts in a row: normal (`05288ccb`), with the space bar
+held, and normal again (`c733067e`).
+
+| | Image 155, `5bec6f96` | Image 156, `c733067e` |
+| --- | --- | --- |
+| Data partition mounted to unmounted | 3.39 s | 0.33 s |
+| systemd starts, kernel time | 7.17 s | 4.13 s |
+
+Both normal starts reached the card root with no kernel warning; `c733067e` has no failed unit,
+taint 0, and boot2 still matches. The owner reports that the held-key start stayed in the RAM
+root; nothing was read from it, but no card boot is in the journal for that time. Image 156 is
+the daily image.
 
 ## FM and GNSS firmware in `firmware-get` (2026-11-07)
 
