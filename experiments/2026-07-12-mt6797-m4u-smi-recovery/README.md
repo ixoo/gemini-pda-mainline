@@ -677,6 +677,23 @@ reset [O]. Image 153 now stands at 2 of 2 working, against 2 of 4 for images
 151/152. The wait after each reset never ran past its first poll on these boots,
 so it cannot explain the difference [I]. More boots are needed to catch a stall.
 
+Boot `c1e1548c` (image 153) worked too: 829 OVL0 interrupts, taint 0, and the same
+OVL0 lines [O]. That makes 0 stalls in 3 boots, against 2 in 4 for images 151/152.
+At an unchanged 50% rate, three working boots in a row has a 1-in-8 chance, so this
+is not yet a result [I].
+
+One thing differs between the images [O]. Image 153's probe polls OVL0 until it is
+idle and logs two lines per overlay. Its OVL0 probe takes 5-6 ms instead of
+0.5-3.8 ms, and each 2L probe takes about 18 ms. RDMA0's probe then comes about
+37 ms after OVL0's stop instead of 2.5-9 ms. The loader's overlay needs about
+4 ms to drain after the stop. So on image 153, nothing else in the display path
+probes until OVL0 is idle. On images 151/152, RDMA0 and the 2L overlays can probe
+while OVL0 is still draining. That race is a candidate cause, not shown [I, weak].
+Against it: the two stalled boots had longer, not shorter, gaps from OVL0's probe
+to RDMA0's (4.9 and 8.8 ms, against 2.5 ms on both working boots). On each
+stalled boot one 2L probe took 3-6 ms with nothing logged, against about 0.4 ms
+on the working boots [O]. The meaning of that is open.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
