@@ -750,6 +750,16 @@ come back on this image.
   - A `did not drain` warning: the overlay could not drain at probe. Read the
     stall the same way.
 
+**Boot `95ad870c` (image 154, 2026-12-11).** Boot2 read back `d280e84e…`. No
+`did not drain` warning, no vblank or flip timeout, no M4U fault, taint 0, and
+527 OVL0 interrupts at the first check [O]. Probe times: OVL0 4.4 ms, each 2L
+overlay about 18.5 ms, RDMA0 0.5 ms [O]. So the 2L probes' 18 ms on image 153 came
+from their own drain wait, not from 1042's logging. The loader leaves both 2L
+overlays enabled with no layer, and they take about a frame to reach idle [I].
+The probe ordering of image 153 is therefore unchanged on image 154, and the
+logging-delay alternative predeclared above does not arise. Image 154 is at 1 of
+1 working; drained probes overall are at 7 of 7.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
