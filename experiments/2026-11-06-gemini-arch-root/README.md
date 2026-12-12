@@ -3063,3 +3063,21 @@ gemini-base 78 (2026-12-10) carries the station's `display-start` that loads the
 M4U before the display; 77 was built before that script changed, so its copy, the one
 `gemini-display.service` runs on the card, still bound the display without the M4U on
 boot `b781f66f`. Installed on card-32.
+
+#### CPU0 powered down in suspend, and Wi-Fi start waits for the netdev (gemini-base 79, owner, 2026-12-12)
+
+gemini-base 79 (`d0aaa503…`, built in the dev VM's Arch root like 77) differs from 78 in
+three files only [O]:
+
+- `gemini-spm-sleep.conf` sets `sleep_cpu_pdn=1`, until now a hand-installed file on
+  card-32. `gemini-sodi`, unmasked the same day, needs it
+  ([deep-suspend record](../2026-11-30-mt6797-deep-suspend-daily/README.md)).
+- `wifi-start` returns once the Wi-Fi netdev exists, plus 1 s, so iwd does not start into
+  the window where the driver refuses an interface up (same record, the Wi-Fi diagnosis).
+- `gemini-radios` (`sleep-radios`): its comment only.
+
+Installed on card-32 (boot `95ad870c`) with `pacman -U`, no `.pacnew`, no failed unit,
+taint 0; SODI and iwd stayed active [O]. Not yet exercised: a suspend and a boot with the
+new `wifi-start`, since the charger was attached, and `gemini-sodi` coming up at a boot.
+Rollback: gemini-base 78 is kept on the card, but mask `gemini-sodi` first, since 78 does
+not set `sleep_cpu_pdn`.

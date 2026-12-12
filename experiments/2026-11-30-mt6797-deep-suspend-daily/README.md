@@ -325,7 +325,6 @@ remains, and whether 0879 recovers one.
   1-7 offline before suspend, the hand-staged vendor program.
 - Watch daily use for a hang after SODI, now that `gemini-sodi` is unmasked;
   mask it again on the first one.
-- Ship `sleep_cpu_pdn=1` in the next gemini-base package.
 - s2idle with a frozen tick (0874) is not measured.
 
 ## SODI-then-suspend hang: offline analysis and test proposal (prepared 2026-12-11)
@@ -617,10 +616,9 @@ was card-32's own: gemini-base already ships the service enabled. After
 `systemctl unmask` and `start`, `gemini-sodi` is active, pulled in by
 `multi-user.target`, and cpuidle `state1/disable` reads 0; taint 0 [O]. Not yet
 checked: that it comes up at a boot. SODI now depends on `sleep_cpu_pdn=1`: with
-CPU0 kept powered, suspends after SODI hung 5 times of 10. On card-32 that setting
-is a hand-installed file over gemini-base 78-1, which a reinstall of 78-1 would
-revert; the next gemini-base package must carry it. After any hang, mask the
-service again.
+CPU0 kept powered, suspends after SODI hung 5 times of 10. gemini-base 79,
+installed on card-32 the same day, carries that setting; 78 does not. After any
+hang, mask the service again.
 
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
@@ -702,7 +700,7 @@ failing case, not its cause.
    no link up after the resume); rfkill (`systemd-rfkill` masked, nothing
    logged); the timer wake itself (above).
 
-**Prepared fix, untested** (gemini-base, no `pkgver` bump).
+**Prepared fix, shipped in gemini-base 79, untested** (2026-12-12).
 [`wifi-start`](../2026-11-06-gemini-arch-root/gemini-base/wifi-start) now
 returns only once a netdev with `phy80211` exists (at most 10 s, then
 `on-no-netdev` and exit 0), plus 1 s. iwd starts after it on both paths: at
