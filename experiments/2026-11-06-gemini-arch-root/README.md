@@ -3150,4 +3150,6 @@ against stand-ins: start, a repeat, plug, unplug, the charge limit, and both dir
 dark, one with the lid closed [O]. On card-32 (boot `5bec6f96`, charger in): the first run set
 performance, a hand-set power-saver survived a second run, and a simulated plug-in with the
 screen off brought back the screen, CPUs 0-7 and performance; no failed unit, taint 0 [O].
-Still to check: the cable itself, both ways.
+The owner then pulled the cable and put it back with the screen on: balanced with the 120 s
+timeout at 18:23:06 EST, performance with 600 s at 18:23:22, one change each [O]. Not tried: the
+cable with the screen off or the lid closed.
