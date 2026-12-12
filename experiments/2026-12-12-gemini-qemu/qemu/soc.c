@@ -63,7 +63,8 @@ static void infracfg_write(MtBlk *b, uint32_t off, uint32_t val, uint32_t old)
         b->regs[off / 4] = old;
         break;
     case 0x220:
-        b->regs[0x228 / 4] = val;   /* the bus acknowledges at once */
+        /* The bus acknowledges at once; it keeps the status bits nobody controls. */
+        b->regs[0x228 / 4] = (b->regs[0x228 / 4] & ~old) | val;
         break;
     }
 }
@@ -71,7 +72,10 @@ static void infracfg_write(MtBlk *b, uint32_t off, uint32_t val, uint32_t old)
 static const MtReg infracfg_regs[] = {
     { 0x080 }, { 0x084 }, { 0x088 }, { 0x08c }, { 0x0a8 }, { 0x0ac },
     { 0x090 }, { 0x094 }, { 0x0b0 /* observed: I2C6 and DMA ungated */ },
-    { 0x140 }, { 0x144 }, { 0x220 }, { 0x228 },
+    { 0x140 }, { 0x144 },
+    { 0x220, 0x000104b8 }, { 0x228, 0xe0415cb8 },       /* observed, as are the GPU's LDOs: */
+    { 0xfbc }, { 0xfc0, 0x09090909 }, { 0xfc4 }, { 0xfc8, 0x9 }, { 0xfd8, 0xffffffff },
+    { 0xfe4, 0x8000 },
     { 0xf00, 0x6d403a00 /* observed: memory in 4 GiB mode */ }, { MT_END }
 };
 
@@ -329,7 +333,7 @@ static const MtBlkOps gpio_ops = {
 #define EINT_STA    0x000
 #define EINT_ACK    0x040
 #define EINT_MASK   0x080
-#define EINT_SENS   0x140   /* 1: edge */
+#define EINT_SENS   0x140   /* 1: level */
 #define EINT_SOFT   0x200
 #define EINT_POL    0x300   /* 1: high or rising */
 
@@ -344,7 +348,7 @@ static void eint_update(Eint *s)
 
     for (int i = 0; i < NUM_EINT / 32; i++) {
         uint32_t *regs = &s->b.regs[i];
-        uint32_t active = ~(s->in[i] ^ regs[EINT_POL / 4]) & ~regs[EINT_SENS / 4];
+        uint32_t active = ~(s->in[i] ^ regs[EINT_POL / 4]) & regs[EINT_SENS / 4];
 
         regs[EINT_STA / 4] |= active | regs[EINT_SOFT / 4];
         pending |= regs[EINT_STA / 4] & ~regs[EINT_MASK / 4];
@@ -361,7 +365,7 @@ static void eint_set_in(void *opaque, int n, int level)
         return;
     }
     s->in[n / 32] ^= bit;
-    if ((regs[EINT_SENS / 4] & bit) && !!(regs[EINT_POL / 4] & bit) == !!level) {
+    if (!(regs[EINT_SENS / 4] & bit) && !!(regs[EINT_POL / 4] & bit) == !!level) {
         regs[EINT_STA / 4] |= bit;
     }
     eint_update(s);
@@ -422,6 +426,10 @@ static const MtBlkOps eint_ops = {
 
 /* The DVFS processor's SPM, 0x11015000, stopped: as observed on every boot. */
 
+/* Chip identity: only the version word is on record. */
+static const MtReg chipid_regs[] = { { 0x8, 0xca01 }, { MT_END } };
+static const MtBlkOps chipid_ops = { .size = 0x1000, .regs = chipid_regs };
+
 static const MtReg cspm_regs[] = {
     { 0x018, 0x00000004 }, { 0x01c, 0x00006c00 }, { 0x02c }, { 0x13c }, { 0x150 },
     { 0x178, 0x00048490 }, { 0x608, 0xbabebabe }, { 0x60c, 0xbabebabe },
@@ -464,6 +472,7 @@ static void soc_register_types(void)
     mt_blk_register(TYPE_MT6797_SPM, sizeof(MtBlk), &spm_ops);
     mt_blk_register(TYPE_MT6797_TOPRGU, sizeof(Toprgu), &toprgu_ops);
     mt_blk_register(TYPE_MT6797_GPIO, sizeof(Gpio), &gpio_ops);
+    mt_blk_register(TYPE_MT6797_CHIPID, sizeof(MtBlk), &chipid_ops);
     mt_blk_register(TYPE_MT6797_EINT, sizeof(Eint), &eint_ops);
     mt_blk_register(TYPE_MT6797_CSPM, sizeof(MtBlk), &cspm_ops);
     mt_blk_register(TYPE_MT6797_AUXADC, sizeof(MtBlk), &auxadc_ops);

@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Runs as root in the booted Arch root, from the emulated eMMC. Reports on the serial port,
+# which try-root.py reads: one line for everything that is wrong or worth knowing, then the
+# kernel log. With "shell", a root shell follows there.
+exec >/dev/ttyS0 2>&1 </dev/ttyS0
+stty -F /dev/ttyS0 -echo -onlcr
+echo "check: begin $(uname -r), $(pacman -Q gemini-base)"
+echo "system $(systemctl is-system-running)"
+systemctl list-units --failed --plain --no-legend | sed 's/ .*//;s/^/failed unit /'
+for process in umbriel noctalia pipewire wireplumber; do
+    pidof "$process" >/dev/null || echo "not running: $process"
+done
+[ -e /dev/dri/renderD128 ] || echo "no render node"
+ping -c 1 -W 5 10.15.19.1 >/dev/null || echo "the USB network does not answer"
+dmesg -l emerg,alert,crit,err,warn | sed 's/^\[[^]]*\] */kernel: /' | sort -u
+echo "check: dmesg"
+dmesg
+echo "check: end"
+[ "${1:-}" != shell ] || exec sh -i

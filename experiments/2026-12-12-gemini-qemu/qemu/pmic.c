@@ -7,6 +7,7 @@
  * zero, and are logged like the SoC's.
  */
 #include "qemu/osdep.h"
+#include "system/runstate.h"
 #include "qemu/bitmap.h"
 #include "qemu/log.h"
 #include "system/rtc.h"
@@ -63,7 +64,7 @@ static const struct {
     { 0x0b14, 0x0600 }, { 0x0a40, 0 }, { 0x0b00, 0x0500 },
     { 0x0e2a, 0x8000 | VBAT_CODE },             /* the pack at power-on */
     { 0x0e98, 0 }, { 0x0ca4, 0x0001 }, { 0x0ca6, 0 }, { 0x0ca8, 0 }, { 0x0caa, 0 },
-    { 0x0cba, 0 }, { 0x0f78, 0 },               /* charger absent */
+    { 0x0cba, 0 }, { 0x0f78, 0 }, { 0x0fa0, 0 }, { 0x0fa2, 0 },
     { 0x4000, 0 }, { 0x4002, 0 }, { 0x4004, 0 }, { 0x4008, 0 }, { 0x403c, 0 },
 };
 
@@ -107,6 +108,9 @@ static uint16_t pmic_read(Pwrap *s, uint16_t adr)
         val = deposit32(val, 15, 1, extract32(val, 1, 1));      /* reported on */
     } else if (adr >= 0x604 && adr <= 0x6a4 && (adr - 0x604) % 0x14 == 0) {
         val = deposit32(val, 13, 1, extract32(val, 0, 1));
+    } else if (adr == 0x0f78) {
+        /* VBUS. The BC1.1 comparator stays low, which is what a plain host port gives. */
+        val = deposit32(val, 5, 1, mt6797_usb_cable());
     } else if (adr == 0x0690) {
         val = deposit32(val, 13, 1, extract32(val, 0, 1));
     }
@@ -139,6 +143,12 @@ static void pmic_write(Pwrap *s, uint16_t adr, uint16_t val)
         /* the gauge latches its counters as soon as it is asked */
         val = deposit32(val, 10, 1, extract32(val, 9, 1));
         break;
+    case 0x403c:
+        /* The RTC takes over BBPU. With its key and bit 2 clear, the supplies go off. */
+        if (s->reg[0x4000 / 2] >> 8 == 0x43 && !(s->reg[0x4000 / 2] & (1 << 2))) {
+            qemu_system_shutdown_request(SHUTDOWN_CAUSE_GUEST_SHUTDOWN);
+        }
+        return;
     case 0x0e98:
         /* ADC requests: the battery's temperature, then its voltage */
         if (val & (1 << 3)) {

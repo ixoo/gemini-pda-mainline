@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /*
  * The Gemini's I2C chips, as register files with the values the real ones were seen with.
- * Chips that are fitted but not modelled (touch, camera) do not answer.
+ * The camera is fitted but not modelled, so it does not answer.
  */
 #include "qemu/osdep.h"
 #include "qemu/log.h"
@@ -33,8 +33,16 @@ struct GeminiChip {
     int byte;                           /* position in the message */
     uint8_t high;
     qemu_irq irq;
-    bool key[8][7];                     /* the keyboard matrix */
-    uint8_t rows_seen;
+    union {
+        struct {
+            bool key[8][7];             /* the keyboard matrix */
+            uint8_t rows_seen;
+        };
+        struct {
+            int x, y;                   /* on the panel's picture */
+            bool down, reported;
+        };
+    };
 };
 
 static void chip_reset_regs(GeminiChip *c)
@@ -112,7 +120,7 @@ static int chip_send(I2CSlave *i2c, uint8_t data)
     return 0;
 }
 
-/* BQ25896 charger: as LK leaves it, with no cable and the same 4.0 V battery. */
+/* BQ25896 charger: as LK leaves it, with the same 4.0 V battery. */
 
 static void bq25896_write(GeminiChip *c, uint8_t reg, uint16_t val)
 {
@@ -127,6 +135,17 @@ static void bq25896_write(GeminiChip *c, uint8_t reg, uint16_t val)
         chip_restore(c, reg);           /* read only */
         break;
     }
+}
+
+static uint16_t bq25896_read(GeminiChip *c, uint8_t reg)
+{
+    if (mt6797_usb_cable()) {
+        switch (reg) {
+        case 0x0b: return 0x34;         /* a USB host port, charging, power good */
+        case 0x11: return 0x98;         /* VBUS attached, 5.0 V */
+        }
+    }
+    return c->reg[reg];
 }
 
 static const uint32_t bq25896_regs[] = {
@@ -254,15 +273,95 @@ static const QemuInputHandler keyboard_handler = {
     .name = "Gemini keyboard", .mask = INPUT_EVENT_MASK_KEY, .event = keyboard_event,
 };
 
+/*
+ * NT36772 touch controller: hardware commands at 0x62, its memory at 0x01. The pages the
+ * driver selects hold different registers at different offsets, so one set serves them all.
+ * A finger gives a record per movement and an empty one when it lifts, each with a pulse.
+ */
+#define PANEL_WIDTH     1080
+#define PANEL_HEIGHT    2160
+
+static const uint32_t nt36772_hw_regs[] = { 0x000000, UINT32_MAX };
+static const uint32_t nt36772_regs[] = {
+    0x4e0000, 0x4f0000, 0x500003, 0x510072, 0x520066, 0x530003,         /* trim */
+    0x6000a0, 0x610000, 0x620000, 0x630000, 0x640000,                   /* out of reset */
+    0x780005, 0x7900fa, 0x7a0012, 0x7b0020, 0x7c0004, 0x7d0038, 0x7e0008, 0x7f0070,
+    0x80000e, 0x81000a, 0x820000, 0x830001, 0x840001, 0x850000, 0x860008, 0x870012,
+    0x9a0001, 0x9b0001, 0xff0000, UINT32_MAX
+};
+
+static uint16_t nt36772_read(GeminiChip *c, uint8_t reg)
+{
+    /* The sensor is mounted upside down against the picture. */
+    int x = PANEL_WIDTH - 1 - c->x, y = PANEL_HEIGHT - 1 - c->y;
+
+    if (reg > 64) {
+        return c->reg[reg];
+    }
+    c->known[reg] = true;
+    if (!c->down) {
+        return 0;
+    }
+    switch (reg) {
+    case 0:
+        return 1 << 3 | 1;              /* first finger, touching */
+    case 1:
+        return x >> 4;
+    case 2:
+        return y >> 4;
+    case 3:
+        return (x & 15) << 4 | (y & 15);
+    case 4:
+        return 8;                       /* width and pressure, made up */
+    case 5:
+        return 60;
+    }
+    return 0;
+}
+
+static void touch_event(DeviceState *dev, QemuConsole *src, QemuInputEvent *evt)
+{
+    GeminiChip *c = GEMINI_CHIP(dev);
+
+    if (evt->type == INPUT_EVENT_KIND_BTN) {
+        if (evt->btn.button == INPUT_BUTTON_LEFT) {
+            c->down = evt->btn.down;
+        }
+    } else if (evt->abs.axis == INPUT_AXIS_X) {
+        c->x = qemu_input_scale_axis(evt->abs.value, INPUT_EVENT_ABS_MIN, INPUT_EVENT_ABS_MAX,
+                                     0, PANEL_WIDTH - 1);
+    } else if (evt->abs.axis == INPUT_AXIS_Y) {
+        c->y = qemu_input_scale_axis(evt->abs.value, INPUT_EVENT_ABS_MIN, INPUT_EVENT_ABS_MAX,
+                                     0, PANEL_HEIGHT - 1);
+    }
+}
+
+static void touch_sync(DeviceState *dev)
+{
+    GeminiChip *c = GEMINI_CHIP(dev);
+
+    if (c->down || c->reported) {
+        c->reported = c->down;
+        qemu_irq_pulse(c->irq);
+    }
+}
+
+static const QemuInputHandler touch_handler = {
+    .name = "Gemini touchscreen", .mask = INPUT_EVENT_MASK_BTN | INPUT_EVENT_MASK_ABS,
+    .event = touch_event, .sync = touch_sync,
+};
+
 static const struct {
     int bus;
     ChipDesc desc;
 } chips[] = {
-    { 0, { "bq25896", 0x6b, false, bq25896_regs, NULL, bq25896_write } },
+    { 0, { "bq25896", 0x6b, false, bq25896_regs, bq25896_read, bq25896_write } },
     { 0, { "fusb301a", 0x25, false, fusb301_regs } },
     { 1, { "bmi160", 0x69, false, bmi160_regs, NULL, bmi160_write } },
     { 1, { "stk3311", 0x48, false, stk3311_regs } },
     { 1, { "fusb301", 0x25, false, fusb301_regs } },
+    { 4, { "nt36772-hw", 0x62, false, nt36772_hw_regs } },
+    { 4, { "nt36772", 0x01, false, nt36772_regs, nt36772_read } },
     { 5, { "aw9523", 0x5b, false, aw9523_regs, aw9523_read, aw9523_write } },
     { 6, { "da9214", 0x68, false, da9214_regs } },
     { 6, { "da9214-page2", 0x69, false, da9214_page2_regs } },
@@ -270,7 +369,7 @@ static const struct {
     { 8, { "aw9120", 0x2c, true, aw9120_regs, NULL, aw9120_write } },
 };
 
-void gemini_i2c_chips(int n, I2CBus *bus, qemu_irq keyboard_int)
+void gemini_i2c_chips(int n, I2CBus *bus, qemu_irq keyboard_int, qemu_irq touch_int)
 {
     for (int i = 0; i < ARRAY_SIZE(chips); i++) {
         GeminiChip *c;
@@ -285,6 +384,10 @@ void gemini_i2c_chips(int n, I2CBus *bus, qemu_irq keyboard_int)
             c->irq = keyboard_int;
             qemu_input_handler_activate(qemu_input_handler_register(DEVICE(c),
                                                                     &keyboard_handler));
+        } else if (c->desc->read == nt36772_read) {
+            c->irq = touch_int;
+            qemu_input_handler_activate(qemu_input_handler_register(DEVICE(c),
+                                                                    &touch_handler));
         }
     }
 }
@@ -294,8 +397,10 @@ static void chip_reset(DeviceState *dev)
     GeminiChip *c = GEMINI_CHIP(dev);
 
     chip_reset_regs(c);
-    c->rows_seen = 0xff;
-    qemu_set_irq(c->irq, 1);
+    if (c->desc->read == aw9523_read) {
+        c->rows_seen = 0xff;
+        qemu_set_irq(c->irq, 1);
+    }
 }
 
 static void chip_class_init(ObjectClass *oc, const void *data)

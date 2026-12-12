@@ -24,6 +24,14 @@
 #include "gemini.h"
 #include "mtblk.h"
 
+#define TYPE_GEMINI_MACHINE MACHINE_TYPE_NAME("gemini-pda")
+OBJECT_DECLARE_SIMPLE_TYPE(GeminiMachine, GEMINI_MACHINE)
+
+struct GeminiMachine {
+    MachineState parent_obj;
+    bool no_gpu;
+};
+
 #define NUM_CPUS    10
 #define NUM_SPIS    352     /* as the GICD reports on hardware */
 
@@ -172,6 +180,7 @@ static const struct {
     uint32_t size;
     int spi;
 } blocks[] = {
+    { TYPE_MT6797_CHIPID, "chipid", 0x08000000, 0x1000 },
     { TYPE_MT6797_TOPCKGEN, "topckgen", 0x10000000, 0x1000 },
     { TYPE_MT6797_INFRACFG, "infracfg", 0x10001000, 0x1000 },
     { NULL, "iocfg",        0x10002000, 0x1000 },
@@ -206,11 +215,11 @@ static const struct {
     { TYPE_MT6797_MSDC, "msdc0", 0x11230000, 0x10000, 79 },
     { TYPE_MT6797_MSDC, "msdc1", 0x11240000, 0x10000, 80 },
     { NULL, "xhci",         0x11270000, 0x1000, 126 },
-    { NULL, "mtu3",         0x11271000, 0x3000, 127 },
-    { NULL, "ssusb-ippc",   0x11280000, 0x1000 },
+    { TYPE_MT6797_MTU3, "mtu3", 0x11271000, 0x3000, 127 },
+    { TYPE_MT6797_IPPC, "ssusb-ippc", 0x11280000, 0x1000 },
     { NULL, "usb3-phy",     0x11290000, 0x1000 },
-    { NULL, "mfgcfg",       0x13000000, 0x1000 },
-    { NULL, "mali",         0x13040000, 0x4000, 264 },
+    { TYPE_MT6797_MFGCFG, "mfgcfg", 0x13000000, 0x1000 },
+    { TYPE_MT6797_MALI, "mali", 0x13040000, 0x4000, 264 },
     { TYPE_MT6797_MMSYS, "mmsys", 0x14000000, 0x1000 },
     { TYPE_MT6797_OVL, "ovl0", 0x1400b000, 0x1000, 213 },
     { TYPE_MT6797_OVL, "ovl0-2l", 0x1400d000, 0x1000, 215 },
@@ -267,6 +276,7 @@ static int pin_to_eint(int pin)
 
 #define PIN_LID         66
 #define PIN_CARD        67
+#define PIN_TOUCH       85
 #define PIN_KEYBOARD    87
 #define EINT_PMIC       176
 
@@ -311,7 +321,8 @@ static void connect_board(MtBlk **created)
         gemini_i2c_chips(buses[i].n,
                          mt6797_i2c_bus(block(created, name), block(created, "ap-dma"),
                                         buses[i].window),
-                         qdev_get_gpio_in(gpio, PIN_KEYBOARD));
+                         qdev_get_gpio_in(gpio, PIN_KEYBOARD),
+                         qdev_get_gpio_in(gpio, PIN_TOUCH));
     }
     qemu_irq_raise(qdev_get_gpio_in(gpio, PIN_LID));    /* the lid is open */
 
@@ -345,16 +356,25 @@ static void gemini_init(MachineState *machine)
     }
 
     for (int i = 0; i < ARRAY_SIZE(blocks); i++) {
-        b = created[i] = mt_blk_create(blocks[i].type, blocks[i].name, blocks[i].base,
-                                         blocks[i].size);
+        const char *type = blocks[i].type;
 
-        if (blocks[i].type && blocks[i].spi) {
+        if (GEMINI_MACHINE(machine)->no_gpu && !strcmp(blocks[i].name, "mali")) {
+            type = NULL;
+        }
+        b = created[i] = mt_blk_create(type, blocks[i].name, blocks[i].base, blocks[i].size);
+
+        if (type && blocks[i].spi) {
             sysbus_connect_irq(SYS_BUS_DEVICE(b), 0,
                                qdev_get_gpio_in(DEVICE(mcucfg), blocks[i].spi));
         }
     }
 
     connect_board(created);
+    if (!GEMINI_MACHINE(machine)->no_gpu) {     /* its job interrupt is in the table */
+        b = block(created, "mali");
+        sysbus_connect_irq(SYS_BUS_DEVICE(b), 1, qdev_get_gpio_in(DEVICE(mcucfg), 263));
+        sysbus_connect_irq(SYS_BUS_DEVICE(b), 2, qdev_get_gpio_in(DEVICE(mcucfg), 262));
+    }
 
     /* UART0: a 16550 with MediaTek's extra registers above it. */
     serial_mm_init(sysmem, 0x11002000, 2, qdev_get_gpio_in(DEVICE(mcucfg), 91),
@@ -368,6 +388,16 @@ static void gemini_init(MachineState *machine)
     gemini_lk_boot(cpu, machine->kernel_filename, machine->ram_size);
 }
 
+static bool gemini_get_gpu(Object *obj, Error **errp)
+{
+    return !GEMINI_MACHINE(obj)->no_gpu;
+}
+
+static void gemini_set_gpu(Object *obj, bool value, Error **errp)
+{
+    GEMINI_MACHINE(obj)->no_gpu = !value;
+}
+
 static void gemini_class_init(ObjectClass *oc, const void *data)
 {
     MachineClass *mc = MACHINE_CLASS(oc);
@@ -378,11 +408,16 @@ static void gemini_class_init(ObjectClass *oc, const void *data)
     mc->default_ram_size = 4 * GiB;
     mc->default_ram_id = "gemini.ram";
     mc->no_floppy = mc->no_cdrom = mc->no_parallel = true;
+    object_class_property_add_bool(oc, "gpu", gemini_get_gpu, gemini_set_gpu);
+    object_class_property_set_description(oc, "gpu",
+                                          "Model the Mali; without it, the desktop renders in "
+                                          "software");
 }
 
 static const TypeInfo gemini_type = {
-    .name = MACHINE_TYPE_NAME("gemini-pda"),
+    .name = TYPE_GEMINI_MACHINE,
     .parent = TYPE_MACHINE,
+    .instance_size = sizeof(GeminiMachine),
     .class_init = gemini_class_init,
     .interfaces = aarch64_machine_interfaces,
 };

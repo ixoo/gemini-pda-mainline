@@ -4,8 +4,13 @@ arm_common_ss.add(when: 'CONFIG_GEMINI_PDA', if_true: [files(
   'gemini.c',
   'i2c.c',
   'lk.c',
+  'mali.c',
+  'mali-format.c',
+  'mali-job.c',
+  'mali-shader.c',
   'msdc.c',
   'mtblk.c',
+  'mtu3.c',
   'pmic.c',
   'soc.c',
 ), zlib])

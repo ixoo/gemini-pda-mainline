@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-12-12-gemini-qemu` |
-| Status | `running`; milestones 1 to 3 done |
+| Status | `running`; milestones 1 to 5 done |
 | Subsystem | tooling |
 | Device variant | Gemini PDA, MT6797X (the model; no device is used) |
 | Date(s) | 2026-12-12 |
@@ -15,7 +15,8 @@
 ## Question or hypothesis
 
 Can a QEMU machine, built only from what we have observed of the Gemini and from
-the interfaces its drivers document, boot our flashed station image unmodified?
+the interfaces its drivers document, boot our flashed station image unmodified? Can it
+take the stock Arch root to its desktop, so that both can be tested before a flash?
 
 ## What this is not
 
@@ -30,9 +31,21 @@ the interfaces its drivers document, boot our flashed station image unmodified?
   believed to include or derive from AI-generated content. This model was written
   with an AI assistant, so it stays here.
 
-It is for what a register-level model is good at: booting a candidate image before
-it is flashed, seeing every register a driver touches, and replaying a fault we have
-recorded.
+It is for what a register-level model is good at: booting a candidate image and root
+before they are flashed, seeing every register a driver touches, and replaying a fault we
+have recorded.
+
+### What a pass can and cannot tell
+
+A pass of `try-root.py` can catch an image that does not boot or hand over, a driver that
+crashes or no longer binds, a new kernel warning, a failed unit, a package set that does
+not start the desktop, rendering that faults or hangs, a broken USB gadget or its network,
+and broken keys or power-off.
+
+It cannot catch anything about timing, power, heat, clocks or voltages, suspend (the SPM's
+firmware does not run), Wi-Fi, Bluetooth, GNSS, the modem, audio, cameras, USB host, card and
+eMMC speed modes, or a register our records have wrong. A pass never replaces a device
+test or any of the checks before a boot2 write.
 
 ## Provenance and environment
 
@@ -40,9 +53,15 @@ recorded.
   MediaTek SoC. Our part is GPL-2.0-or-later, as QEMU's own files are.
 - Image 155's `boot.img`, exactly as flashed, with its kernel 7.3.8 from package
   `ee2e1f79fde08d2702af571664ef6c28922f42e5` and its device tree and initramfs.
-- The card is the image card 32 was written from
-  ([`build-card.sh`](../2026-11-06-gemini-arch-root/build-card.sh)), never booted, so
-  it holds no identifiers. It stays private with the other artifacts.
+- The root is a card built for this with
+  [`build-card.sh`](../2026-11-06-gemini-arch-root/build-card.sh) and nothing else, never
+  booted on a device: image SHA-256
+  `4f985db6fd06806904d79dc9a6da87d45899b30a6bd2e20a8f39171f6cd91f9e`, 443 packages with
+  list SHA-256 `17dfffbf38ce9b078f81194dc1a55f23739bc570f8320dcd9795ca2caa850dc5`,
+  `gemini-base` 79, Umbriel 1.0.0-1.2, Noctalia 5.7.0-1.1. Its only user is a throwaway
+  made by the first-boot questions. It stays under `artifacts/`.
+- GPU job, texture and shader encodings are those documented by Mesa's Panfrost and
+  Midgard code (MIT). The model's code is its own; Mesa's disassembler was used to check it.
 - The comparison log is a real boot of image 154, which has the same kernel and
   device tree. It is private; only its differences are quoted.
 - Register meanings come from the station kernel's drivers and from
@@ -64,6 +83,9 @@ are made up or blank; the image and the comparison log stay under ignored
 - [`run.sh`](run.sh): boots an image with the serial console in the terminal.
 - [`emmc.py`](emmc.py): makes a blank eMMC with the `linux` partition the station's
   `init` looks for. Without one it waits 30 s and does not start the display itself.
+- [`try-root.py`](try-root.py): the test of an image with a root, with
+  [`guest/check`](guest/check), which it runs in the guest, and
+  [`expected.txt`](expected.txt), the complaints it accepts.
 - [`dmesg.py`](dmesg.py): reads the guest's kernel log from its memory, because the
   station's forced command line keeps most of it off the console.
 - [`compare.sh`](compare.sh): the early boot of two logs, side by side.
@@ -76,19 +98,38 @@ experiments/2026-12-12-gemini-qemu/build.sh
 experiments/2026-12-12-gemini-qemu/run.sh artifacts/station-work-155/image/boot.img
 ```
 
-With an eMMC and a card, the station hands over to the card's root:
+To test an image with an Arch root, answer the first-boot questions of a fresh card once,
+then run the test on the result as often as needed, about three minutes each:
+
+```sh
+cd experiments/2026-12-12-gemini-qemu
+./try-root.py ../../artifacts/station-work-155/image/boot.img \
+    ../../artifacts/qemu/root.qcow2 /tmp/first --first-boot ../../artifacts/qemu/prepared.qcow2
+./try-root.py ../../artifacts/station-work-155/image/boot.img \
+    ../../artifacts/qemu/prepared.qcow2 /tmp/run1
+```
+
+It prints PASS or FAIL with everything unexpected, and keeps the serial log, the kernel
+log, a picture of the desktop and the list of registers that are not modelled. The root is
+never written: a run works on an overlay it deletes. `--shell` leaves the machine on, with
+a root shell on the serial socket, for anything else one wants to try. The gadget's USB
+network is up in every run, and `--shell` also forwards a port to the guest's SSH port; the
+stock root masks its SSH server, so start that from the shell. The desktop session
+owns the panel, so the test types its commands on the second text console.
+
+To look and type oneself, use `run.sh`:
 
 ```sh
 experiments/2026-12-12-gemini-qemu/emmc.py artifacts/qemu/emmc.img
 experiments/2026-12-12-gemini-qemu/run.sh artifacts/station-work-155/image/boot.img \
     -drive if=sd,index=0,format=raw,file=artifacts/qemu/emmc.img \
-    -drive if=sd,index=1,format=qcow2,file=artifacts/qemu/card.qcow2 \
+    -drive if=sd,index=1,format=qcow2,file=artifacts/qemu/try.qcow2 \
     -display cocoa
 ```
 
-The window is the panel as it is mounted, 1080x2160, so its text runs sideways. Keys go
-to the Gemini's keyboard matrix; a key the Gemini does not have does nothing. Keep the
-card image as a qcow2 base and boot an overlay of it, as the root writes to it.
+The window is the panel as it is mounted, 1080x2160, so its picture runs sideways. Keys go
+to the Gemini's keyboard matrix; a key the Gemini does not have does nothing. The mouse
+button is a finger. Give it an overlay of the prepared root, as the root writes to it.
 
 `artifacts/qemu/unmodelled.log` then lists the first read and the first write of
 every register the model does not know. Nothing is accepted silently.
@@ -103,10 +144,12 @@ and run `dmesg.py /tmp/g.sock SYSTEM_MAP` from a second terminal.
 | 1 | CPUs, memory map, GIC, timer, UART, PSCI, LK's handoff; the image reaches its own `/init` | done |
 | 2 | clocks, resets, pins and EINT, watchdog, power domains, PMIC wrapper and MT6351, I2C and its devices | done |
 | 3 | microSD as root, keyboard, then the display pipeline up to a visible frame | done |
-| 4 | SPM sleep, USB, audio, thermal: only where a real question needs them | not started |
+| 4 | touch, and the GPU with its shaders; the stock root reaches its desktop; a test of both | done |
+| 5 | USB gadget network, as the stock kernel and root set it up | done |
+| 6 | SPM sleep, audio, thermal: only where a real question needs them | not started |
 
-Wi-Fi, Bluetooth, GNSS, the modem and the GPU stay absent. Their behaviour lives in
-firmware or in cores we cannot model from evidence.
+Wi-Fi, Bluetooth, GNSS and the modem stay absent. Their behaviour lives in firmware we
+cannot model from evidence.
 
 ## Fidelity
 
@@ -133,7 +176,18 @@ is written and reads it back, and every register it has is logged as unmodelled.
 | I2C controllers, AP DMA | source | FIFO, DMA, write-then-read, held restarts and NACK. A transfer is instant: no bus speed, timeouts or arbitration |
 | DA9214, RT5735, FUSB301/301A, AW9523, AW9120, BMI160, STK3311 identities | observed | recorded registers, others zero. Only the AW9523 behaves: keyboard matrix, interrupt, reset |
 | BQ25896 | mixed | LK's recorded settings with no cable; the status and ADC registers are made up |
-| Touch and camera | absent | they do not answer |
+| NT36772 touch | observed and source | recorded identity and firmware answers, one finger, its interrupt and reset. No pressure or gestures |
+| Camera | absent | it does not answer |
+| Mali-T880 identity, features, issues | observed | as the station's kernel printed them. `JS_FEATURES`, the thread limits and the texture features are guesses |
+| Mali power, reset, MMU, job slots | source | cores power at once; Midgard page tables with faults; chains with dependencies, barriers, soft and hard stop, and their interrupts. No performance counters, no protected mode |
+| Mali jobs | source | vertex, compute, tiler and fragment jobs run on the host's threads by interpreting the Midgard shaders. Nothing is ever reported done that was not drawn |
+| Mali drawing | source | triangles, depth, stencil, blending, blend shaders, mipmaps, linear, tiled and AFBC surfaces. Multisampling, points, lines, occlusion counts, compressed textures and triangles that cross the eye plane are not done: they are logged, and the job fails where it can |
+| Mali polygon list and AFBC bodies | made up | their layout is private to the GPU, so the model has its own. AFBC is stored uncompressed, in the space the driver sets aside |
+| Mali speed | none | a full-screen pass takes up to a second. Panfrost gives up after half a second, so the guest's clock stops once a job has run for 150 ms and goes on when it ends. Frame rates and job times mean nothing here |
+| MTU3 USB device | observed and source | size, endpoints and version as the station's kernel printed them. Endpoint 0, descriptor queues, high speed only. Transfers are instant; no isochronous transfers, suspend or wake |
+| USB cable and host | made up | with a QEMU network, VBUS is present and the PMIC's charger detection finds a host port. The host takes the gadget's CDC Ethernet function and passes its frames. No cable and no other function is the other choice |
+| USB host mode, the second port, Type-C roles | absent | the Type-C controllers see nothing attached |
+| Chip identity | observed | the version word the sleep driver reads, nothing else |
 | Clock muxes and PLLs | mixed | two mux words and the CPU PLLs are observed. The MAINPLL, UNIVPLL and MSDCPLL words are derived from the rates the kernel reported. The rest are zero. Nothing runs slower or faster |
 | Clock gates, bus protection | source | set, clear and status registers; protection acknowledges at once. Using a block with its clock off is not caught |
 | Power domains | observed and source | the recorded status words with CONN off, as the bootloader leaves it; each domain acknowledges at once |
@@ -171,15 +225,47 @@ Of the probes in the real log, 90 end the same in that run. When the RAM root st
 display, the 34 lines of the M4U and display binding are the real boot's, word for word.
 `probes.sh` shows what still differs:
 
-- USB and the GPU fail: their blocks are stubs. Touch and the camera do not answer.
-- CPU frequency scaling, Wi-Fi, Bluetooth, FM and the video decoder are not tried:
-  the card's older `gemini-base` or the missing firmware keeps them off.
+- The camera does not answer. The video decoder finds its
+  clock at 0 Hz, as that PLL's setting is not on record.
+- Wi-Fi, Bluetooth and FM are not tried: their firmware is not on the card.
 - The SoC thermal driver fails with `-EINVAL`. It needs the eFuse calibration, which is
   unique to a unit, so the model has none.
 - The cards are other cards, without the fast modes of the real ones.
 - I2C6 gets its bus number earlier. The handoff ends with a fixed 100 ms delay; on the
   device the I2C drivers are tried before that is over, and here after it. This is the
   kind of ordering the model cannot predict.
+
+### The desktop
+
+Image 155 and the stock root, neither changed, reach Umbriel and Noctalia on the modelled
+panel. Panfrost's probe prints the lines of the recorded station boot, word for word, and
+everything on the screen is drawn by GPU jobs the model runs, with no fault and no timeout.
+The key overview, the launcher, a terminal, typing and a tap on a button work. The test
+ends with a power-off that stops the machine through the PMIC.
+
+The picture was checked against the same desktop rendered by Mesa in software. That
+found four bugs of the model: shaders' spilled registers lost on triangle edges, depth a
+rounding step above 1, texture numbers read four bits off, and uniform reads cut to nothing
+at the end of a buffer.
+
+### The USB network
+
+With the gadget controller modelled, the stock `g_ether` and the root's own network setup
+bring up `usb0` at its usual address, and the probe's lines are the real boot's. Frames of
+every size around a packet boundary pass, 20 MB went each way with the same checksum, and a
+port of the host reaches the guest. This needed no change in the guest and no network device
+the Gemini does not have.
+
+Found on the way, and not the model's:
+
+- **The desktop does not start without a GPU.** `umbriel-session` asks Mesa for software
+  rendering then, but Umbriel refuses it unless `WLR_RENDERER_ALLOW_SOFTWARE` is set, gives
+  up after five tries and leaves a login prompt. With that variable set for one run, both
+  programs came up. The root is not changed here: `gemini-base` should set it.
+- On a card's first boot systemd cannot apply its unit presets, as the root is still
+  read-only then. The units `gemini-base` needs are enabled when the card is built.
+- A card built from the repository has no SPM firmware, as it may not be redistributed. The
+  sleep driver says so and stays off.
 
 These things on the way were about the firmware's part, not the kernel's:
 
@@ -190,6 +276,9 @@ These things on the way were about the firmware's part, not the kernel's:
   so it must be off at the handoff.
 - Card detect is active high, as the device tree says. The model had it low first, and the
   card was not seen.
+- The sleep driver reads the chip's version word. With nothing at that address the read
+  aborted, and the module loader died holding a lock that stopped a later module in some
+  boots. The word was on record.
 - LK does not only add reservations. It also removes the two dynamic modem ones from
   the board's device tree.
 
@@ -212,18 +301,34 @@ keyboard input.
 `confirmed` for milestone 2: the stock PMIC, I2C, pin, clock and keyboard drivers bind
 to the model without changes.
 
-Not tested: translation faults, panel sleep and wake, the lid, the watchdog's reset, and
-writing to the eMMC beyond its mount.
+`confirmed` for milestone 4: the unmodified image and root start the desktop, drawn by the
+stock Panfrost driver and Mesa on the modelled GPU, and it takes keys and touch.
+
+`confirmed` for milestone 5: the stock USB gadget network carries traffic both ways.
+
+Three runs in a row of the test pass with nothing unexpected. With the GPU left out
+(`--no-gpu`) it fails as it should, and names Panfrost's reset, the failed session unit and
+the programs that are not running.
+
+Not tested: display translation faults, panel sleep and wake, the lid, the watchdog's
+reset, and writing to the eMMC beyond its mount. Of the GPU, only what this desktop uses
+was exercised; a game or a browser will find what is missing.
 
 ## Follow-up
 
-Milestone 4 only when a question needs it. Each part has its own cost:
+Two questions for the device's custodian:
+
+- **Does the keyboard lose a press now and then?** Here the keypad driver missed 1 of 600
+  presses, all of it, press and release, even one held for 120 ms. The model's interrupt
+  follows the AW9523's description, so a gap between the driver's last scan and its
+  interrupts going back on is possible on the device too. It may as well be the model.
+- `gemini-base`: set `WLR_RENDERER_ALLOW_SOFTWARE=1` along with the software fallback.
+
+Milestone 6 only when a question needs it. Each part has its own cost:
 
 - **SPM sleep** needs an interpreter for the SPM's program. The programs are described in
   [their own record](../../docs/hardware/mt6797-spm-programs.md); how the modem and the
   connectivity processor answer them would be a guess.
-- **USB** is the best next piece of use: the gadget's network would give a shell. Its
-  controller is documented only by its driver.
 - **Thermal** needs made-up calibration for the eFuse and a temperature to report.
 
 These values would replace derived or zero ones. They are reads of always-on blocks that
@@ -236,6 +341,7 @@ a running station can give, for the device's custodian to decide on:
 | infracfg `0x10001000` | `0x90`, `0x94`, `0xb0` | zero: all clocks open |
 | MT6351 | LDO control `0x0a00`-`0x0abe`, LDO selectors `0x0ac0`-`0x0b22` | mostly zero |
 | BQ25896 | registers `0x00`-`0x14` | several made up |
+| Mali `0x13040000` | `JS_FEATURES` `0xc0`-`0xfc`, thread limits `0xa0`-`0xac`, texture features `0xb0`-`0xb8` | guessed |
 | MMSYS `0x14000000` | `0x034`-`0x0a0` | derived |
 
 A station that is up has already changed some of them, so the state LK leaves can only be

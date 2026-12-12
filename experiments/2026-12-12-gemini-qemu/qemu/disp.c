@@ -482,7 +482,8 @@ static void ovl_reset(MtBlk *b)
 }
 
 static const MtReg ovl_regs[] = {
-    { OVL_EN, 1 }, { 0x020, HEIGHT << 16 | WIDTH }, { OVL_BGCLR, 0xff000000 }, { MT_END }
+    { OVL_EN, 1 }, { 0x020, HEIGHT << 16 | WIDTH }, { OVL_BGCLR, 0xff000000 },
+    { 0x240, 1 } /* flow state: idle, as nothing is ever in flight */, { MT_END }
 };
 
 static const MtRange ovl_ranges[] = {
