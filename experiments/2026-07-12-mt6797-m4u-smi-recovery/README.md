@@ -670,6 +670,13 @@ So on a working boot, the reads of a loader overlay stopped mid-frame drain
 within milliseconds, even after the IOMMU attach. A stalled boot of the same
 image is still needed for the comparison.
 
+Boot `7d251d53` (image 153, after a clean `poweroff`) also worked: 833 OVL0
+interrupts, no timeout or fault, taint 0. Its OVL0 lines matched `ce143fc9` word
+for word: mid-frame at probe, idle after the stop, and idle around the first
+reset [O]. Image 153 now stands at 2 of 2 working, against 2 of 4 for images
+151/152. The wait after each reset never ran past its first poll on these boots,
+so it cannot explain the difference [I]. More boots are needed to catch a stall.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
