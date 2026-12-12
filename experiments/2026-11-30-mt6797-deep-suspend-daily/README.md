@@ -577,6 +577,35 @@ charger, or after 14 h.
   record, because the watchdog hook cannot be armed across suspends that last
   hours. A logger stop: read its reason first.
 
+**Overnight soak, result (boot `95ad870c`, 2026-12-11 20:53 to 2026-12-12 06:50
+EST).** The station was alive in the morning on the same boot, taint 0, no failed
+suspend, the logger still running [O]. The night was one suspend, not many:
+
+- SODI had 2,221 entries and 454 s of residency; neither count moved after the
+  wake, so all of it came before the suspend [O].
+- One idle suspend, entered with CPU0 at 806 MHz (221 and 338 MHz in T-PDN's
+  rounds), slept 35,233 s (9.79 h, `timer_out` `0x44d062ec`) without a timer wake
+  (`loops=0`) and returned on the owner's key press: `cpu pdn 1 ret 0`,
+  `returned=1`, `backstop=0`, `r12=0x40` [O].
+- The predeclaration expected 600 s timer wakes and re-sleeps. That was wrong:
+  with a gauge reading, the suspend sleeps for the battery estimate (132,268 s
+  here), and `timer_sec` applies only without one. So the night tested one entry
+  and one long sleep, not repeated entries [O].
+- Draw: 3,118,287 to 2,655,674 uAh from the entry to 10 s after the wake, 462.6 mAh,
+  **about 47 mA average** asleep. The 8.28 h night on image 143 gave about 60 mA,
+  but the image, the CPU entry and the M4U and display state all differ, so the
+  13 mA is not attributed to the power-down [O, with I for the attribution].
+
+Analysis: every SODI-then-suspend entry returned, so the predeclared branch is met,
+but by a single entry, which the old hang rate would pass about half the time.
+Counting only suspends after SODI residency, the power-down is now at 7 returns of
+7 (T-PDN's six rounds and this one), against 5 hangs of 10 with CPU0 kept powered:
+about 4 % by chance (Fisher's exact test) [I]. The "0 of 7" above included T-PDN's
+control, which had no SODI before it; the like-for-like count was then 0 of 6.
+Seven returns still allow a hang rate up to about 35 % (95 % bound) [I]. Whether to
+unmask `gemini-sodi` now or after more rounds is the owner's decision; it stays
+masked until then.
+
 
 1. Commit the patch into the v7.3.8 series and push it (standing approval
    covers reviewed module code).
