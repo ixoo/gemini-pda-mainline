@@ -438,8 +438,8 @@ per window; S1 in the [cpuidle record](../../experiments/2026-11-07-mt6797-cpuid
 Which loaded driver costs the gap between the S1 figure and image 143's is
 not measured. The vendor's "under 10 mA" is not approached.
 
-**Limitation: a deep suspend after SODI residency can hang** (observed on
-images 143 and 144, [deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). Idle suspends that followed time in the SODI idle state
+**Limitation: a deep suspend after SODI residency can hang when CPU0 is kept
+powered** (observed on images 143, 144 and 152, [deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). Idle suspends that followed time in the SODI idle state
 returned 0 of 3 times, then 1 of 2 in a watchdog-armed capture; every
 suspend without SODI residency returned. That capture kept the console record: it ends at `Disabling
 non-boot CPUs ...`, after every device suspended, so the hang lies between
@@ -448,5 +448,9 @@ the CPU step and resume (`syscore_suspend`, the program run or
 return, since a suspend, unlike a SODI period, had no CPU0 timer backstop
 (inferred). Patch 0879 adds one. On image 145, four idle suspends after
 8,946 SODI entries all returned on the PCM timer without the backstop
-firing, so whether 0879 recovers a hang is not shown. `gemini-sodi` stays
-masked on the station until this is fixed.
+firing, so whether 0879 recovers a hang is not shown. In all, 5 of 10 idle
+suspends after SODI hung with CPU0 kept powered. With CPU0 powered down
+through PSCI at entry (patch 1041, `sleep_cpu_pdn=1`, the station's default),
+7 of 7 returned on images 152 and 154, one of them after 9.79 h. Seven returns
+do not exclude a rarer hang. `gemini-sodi` is unmasked on the station since
+2026-12-12 and needs that setting.
