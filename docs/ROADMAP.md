@@ -34,7 +34,7 @@ which also keeps the [earlier roadmap](../experiments/2026-10-05-repository-cons
   one's limits.
 - **Power.** Deep suspend through the vendor's SPM program is the daily suspend, at about
   47-60 mA overnight. A CPU0 idle state below WFI (SODI) is on again since 2026-12-12:
-  suspends after SODI hung 5 times of 10 with CPU0 kept powered, and returned 7 of 7 times
+  suspends after SODI hung 5 times of 10 with CPU0 kept powered, and returned 14 of 14 times
   with it powered down, now the default
   ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s are off at
   boot after power losses on battery boots of image 138.
@@ -63,12 +63,13 @@ station, the country protocol, and a second unit.
 Suspend, cpuidle and cpufreq decide battery life and heat, and each now runs on the card.
 What is left, in order:
 
-- **The hang after SODI.** Not seen since suspends power CPU0 down (7 of 7 returned). Watch
+- **The hang after SODI.** Not seen since suspends power CPU0 down (14 of 14 returned). Watch
   daily use with SODI unmasked, and mask it again on the first hang
   ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)).
-- **The suspended draw.** About 54 mA in deep windows against 41-45 mA on the stripped D3
-  configuration; the gap is not traced to a driver yet.
-- **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144.
+- **The suspended draw.** About 47 mA asleep against 41-45 mA on the stripped D3
+  configuration. Holding the A53 rail at its floor saves only 1 mA; the rest of the gap is not traced to a driver yet.
+- **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144. With the driver and
+  start-up fixes it rejoined 7 of 7 times on image 155; watch daily use.
 - **The A72s at boot**: the all-cores gap retest before the flag goes back on
   ([all-cores record](../experiments/2026-11-01-mt6797-all-cores/README.md)).
 - [Power accounting](../experiments/2026-11-01-gemini-power-accounting/README.md) remains a

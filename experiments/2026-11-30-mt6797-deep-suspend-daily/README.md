@@ -5,10 +5,10 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-30-mt6797-deep-suspend-daily` |
-| Status | `running`: deep SPM suspend is the station's daily suspend since gemini-base 75 (2026-12-07); overnight on image 143 about 60 mA average (8.28 h asleep, 49 re-sleeps); about 54 mA in 600 s windows whatever the loaded driver groups, gap to D3's 41-45 mA not traced; idle suspends after SODI residency returned 0 of 3, then 1 of 2 in a watchdog-kept console capture, so `gemini-sodi` is masked; 0879's CPU0 timer backstop: 4 of 4 idle suspends after SODI returned on image 145 but the backstop never fired, so recovery is unproven; a timer wake now idles back to sleep with Noctalia 5.7.0-1.1 |
+| Status | `running`: deep SPM suspend is the station's daily suspend since gemini-base 75 (2026-12-07); overnight on image 143 about 60 mA average (8.28 h asleep, 49 re-sleeps); about 47 mA asleep on images 154 and 155 with CPU0 powered down, 1 mA less with the A53 rail at its floor, gap to D3's 41-45 mA not traced; suspends after SODI hung 5 times of 10 with CPU0 kept powered and returned 14 of 14 with it powered down, so `gemini-sodi` is on again since 2026-12-12; 0879's CPU0 timer backstop never fired, so recovery is unproven; a timer wake now idles back to sleep with Noctalia 5.7.0-1.1 |
 | Subsystem | System suspend, SPM `mem` program, `mt6797-spm-sleep` module, s2idle, systemd sleep |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2, card-32 Arch root |
-| Date(s) | 2026-11-30 to 2026-12-10 |
+| Date(s) | 2026-11-30 to 2026-12-12 |
 | Investigator(s) | Julien Etienne; Claude (analysis); device runs by the custodian session |
 | Tracking issue | none; [roadmap](../../docs/ROADMAP.md) section 2, Power |
 
@@ -39,13 +39,15 @@ cpuidle record (S1, D3) and to the "Suspend stall" entry, now in the
   unchanged within about ±1 mA by `pmic_modes` or unloading the camera,
   sensor, touch, haptic, LED, decoder, Bluetooth and FM groups. The gap to
   D3's 41-45 mA is not traced; the display, GPU and audio drivers and D3's
-  other differences are untested.
+  other differences are untested. On 2026-12-12, with CPU0 powered down and
+  the awake part left out, seven 600 s windows drew 46.3-47.8 mA; holding the
+  A53 rail at its floor saved 1.0 mA on average, too little for a sleep hook.
 - **SODI then deep suspend hangs.** Idle suspends after SODI residency
   returned 0 of 3, then 1 of 2 in a console capture; every suspend without
   SODI residency returned. The hang
   lies between the CPU step and the resume (a watchdog-kept console
   record). With CPU0 powered down at entry (1041, the default since
-  2026-12-11), 7 of 7 suspends after SODI returned, one of 9.79 h, against 5
+  2026-12-11), 14 of 14 suspends after SODI returned, one of 9.79 h, against 5
   hangs of 10 with it kept powered. `gemini-sodi` is unmasked since
   2026-12-12.
 - **0879's CPU0 timer backstop (image 145):** 4 of 4 idle suspends after
@@ -315,14 +317,15 @@ during SPM sleep, before another device run.
 `inconclusive` so far. Confirmed for this unit on images 141-145: deep SPM
 suspend works as the daily suspend with SODI masked, at about 54-60 mA.
 On images 152 and 154, with CPU0 powered down at entry, it also returned
-after SODI, 7 of 7 times; the owner unmasked SODI on 2026-12-12. Not
+after SODI, 7 of 7 times; the owner unmasked SODI on 2026-12-12, and image 155
+then returned 7 of 7 times, at about 47 mA asleep. Not
 established: why it draws more than D3, whether a rarer hang after SODI
 remains, and whether 0879 recovers one.
 
 ## Follow-up
 
-- Trace the gap to D3's 41-45 mA: the display, GPU and audio drivers, CPUs
-  1-7 offline before suspend, the hand-staged vendor program.
+- Trace the gap to D3's 41-45 mA: the display, GPU and audio drivers, the
+  hand-staged vendor program. The A53 rail is ruled out as its main cause.
 - Watch daily use for a hang after SODI, now that `gemini-sodi` is unmasked;
   mask it again on the first one.
 - s2idle with a frozen tick (0874) is not measured.
@@ -1032,3 +1035,41 @@ The log is `/var/tmp/suspend-draw.log`. Afterwards a `poweroff`, the owner's boo
 selection, and `sudo python3 /var/tmp/suspend-draw.py boot`: it must show `gemini_sodi`
 active, `sodi_disabled` 0, `sleep_cpu_pdn` Y, taint 0, Wi-Fi joined with `iwd_after_phy_s`
 above 0 and no refusal.
+
+### Result of the A53 floor run (2026-12-12, boot `5bec6f96`, image 155)
+
+10:40 to 12:07 EST, gemini-base 79-1, cable out, battery 94 to 91 % at the windows'
+starts [O]. Every window slept 600.4 s and woke on the SPM timer (`r12=1`).
+
+| Window | Kind | `vproc1` | CCI | CPU0 at entry | Charge used | Draw asleep |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | base | 1200 mV | 988 MHz | 1014 MHz | 7944 µAh | 47.63 mA |
+| 2 | floor | 860 mV | 234 MHz | 221 MHz | 7719 µAh | 46.28 mA |
+| 3 | base | 1200 mV | 988 MHz | 1547 MHz | 7975 µAh | 47.82 mA |
+| 4 | floor | 860 mV | 234 MHz | 221 MHz | 7723 µAh | 46.31 mA |
+| 5 | base | 1200 mV | 988 MHz | 897 MHz | 7817 µAh | 46.87 mA |
+| 6 | floor | 860 mV | 234 MHz | 221 MHz | 7731 µAh | 46.35 mA |
+| 7 | base | 1200 mV | 988 MHz | 897 MHz | 7802 µAh | 46.78 mA |
+
+`vproc1` and the CCI were read in the dark just before the suspend; CPU0's clock is the
+kernel's own line at entry.
+
+- **The floor saves 1.44, 1.04 and 0.47 mA, 0.98 mA on average** [O]. That is just under
+  the 1 mA branch, with every base window 340 mV above the floor, so **candidate 1 is
+  out** as the cause of the gap, and no sleep hook is added. All three pairs agree in sign,
+  so a small saving is probably real [I]: about 2 % of the asleep draw.
+- **The floor windows agree within 0.07 mA; the base windows spread over 1.04 mA** [O].
+  The two that entered with CPU0 at 897 MHz drew about 0.9 mA less than the two at 1014
+  and 1547 MHz. The rail at entry may therefore have been below the 1200 mV read earlier
+  in those two; it was not read at entry [I].
+- **The asleep current is about 47 mA as the station suspends today**, the same as the
+  9.79 h sleep gave [O]. The gap to D3 is about 2-6 mA and is still not traced.
+- **gemini-base 79 rejoined Wi-Fi after 7 of 7 wakes**, with iwd started 1.8-2.2 s after
+  the phy and no refusal [O].
+- **Seven more suspends after SODI, all returned**: 14 of 14 with CPU0 powered down [O].
+  SODI was entered 59 to 85 times in the 15 s before each.
+- Taint 0, no failed suspend, no kernel warning and no display stall line. The timer
+  settings and the CCI limit read back as before, as did CPU0-3's limit; CPU4-7 were
+  offline, so theirs was restored without an error but not read back [O].
+
+The `boot` check passed on this same boot, so no further restart is needed for it.
