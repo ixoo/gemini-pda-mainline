@@ -715,7 +715,44 @@ Bluetooth start about 2 s later. ShellCheck and `sh -n` pass. The real fix
 belongs to the driver: no announced netdev should refuse an up during
 start-up. Either register the hardware only after the record load and the
 TX-status check, or let `add_interface` accept and wait as it does for
-`restart_pending` (0884). That is for the Wi-Fi driver session.
+`restart_pending` (0884). Prepared below.
+
+**Driver fix, prepared and compiled, not run** (2026-12-12).
+[1043](../../patches/v7.3.8/1043-wifi-mt6797-let-the-interface-come-up-before-the-att.patch)
+takes the second way, without the wait [O, source]:
+
+- `start`, `add_interface` and `config` accept an up before the attach is done. They cannot
+  wait for it: they run under RTNL, which the attach needs. Registering later is not
+  possible either, since the configuration reads the channel limits that registration
+  computes. The up sends nothing to the firmware.
+- A scan that arrives early is held and submitted once the firmware is ready. Accepting the
+  up alone would have moved the failure to iwd's first scan, which iwd does not retry when
+  refused (noted in `mt6797_mac_hw_scan()`).
+- A failure in the attach's last step now closes the layer, so the next up or scan asks for
+  a firmware restart (at most one every 30 s) where the up used to be refused.
+- The same window after an in-place firmware restart is covered.
+
+On boot `95ad870c` the window was at most about 10 ms at the boot and 2 ms after the first
+resume, from the record load to the last TX-status line [O].
+
+Checked: a VM build with `W=1` and lock checking configured, without a warning, and
+`checkpatch --strict`. Not checked: sparse (the VM's copy is too old), lockdep at run time,
+and the station. It needs a Buildbox build, and its mac and CONSYS modules must be loaded
+together.
+
+To test it, iwd must be running before the modules load, the order gemini-base 79 now
+avoids: with `wifi-start`'s wait bypassed for the test, reload the modules under a running
+iwd, at most ten times.
+
+- **Hypothesis.** Every reload joins.
+- **Unique observation.** The line `WLAN attach done with the interface up`, which appears
+  only when the up came first, with `scan-held` 0 or 1.
+- **Branches.** The line appears and Wi-Fi joins each time: the fix works in the window it
+  is for. It never appears: the race was not exercised, and the run shows only that the
+  normal path still works. A reload without a join, a warning or a taint: stop and keep the
+  journal.
+
+gemini-base 79's wait stays until that test passes.
 
 **Test.** A 1-in-33 race has no cheap decisive test. One proposal: with the
 package installed, confirm in the journal of each resume (and boot) that iwd

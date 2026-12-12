@@ -1052,3 +1052,4 @@ upstream-4d7d9486/rtc/0001-rtc-mt6397-preserve-interrupt-enables-on-alarm.patch
 upstream-4d7d9486/mmc/0001-mmc-mtk-sd-propagate-pinctrl-errors-during-voltage.patch
 upstream-4d7d9486/power-supply/0001-power-supply-bq25890-resolve-IRQ-before-initializing.patch
 upstream-4d7d9486/rtc/0002-rtc-mt6397-report-alarm-IRQ-wake-errors.patch
+v7.3.8/1043-wifi-mt6797-let-the-interface-come-up-before-the-att.patch
