@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# The desktop's power profiles (power-profiles.c). Started over D-Bus by its first client,
+# Noctalia at the session's start.
+[Unit]
+Description=Gemini power profiles
+
+[Service]
+Type=dbus
+BusName=org.freedesktop.UPower.PowerProfiles
+ExecStart=/usr/lib/gemini/power-profiles

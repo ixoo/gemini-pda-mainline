@@ -3081,3 +3081,33 @@ taint 0; SODI and iwd stayed active [O]. Not yet exercised: a suspend and a boot
 new `wifi-start`, since the charger was attached, and `gemini-sodi` coming up at a boot.
 Rollback: gemini-base 78 is kept on the card, but mask `gemini-sodi` first, since 78 does
 not set `sleep_cpu_pdn`.
+
+#### Power profiles in the desktop (gemini-base 80, owner, 2026-12-12)
+
+Power-saver, balanced and performance now show in the Power tab of Noctalia's control centre
+and can be set there, in the emulator; **not yet installed on a Gemini**.
+
+- `power-profiles` is a small D-Bus service on `org.freedesktop.UPower.PowerProfiles`, the
+  name Noctalia already looks for, so Noctalia needs no patch or setting. It runs
+  [`cpu-profile`](gemini-base/cpu-profile), whose values come from the
+  [measurement](../2026-11-06-gemini-power-management/README.md#result-power-save-is-four-cpus-capped-2026-12-12).
+- The first client starts it over D-Bus. It has no timer; it stays at about 3 MB.
+- Root and `wheel` may set a profile, anyone may read it. A change is refused while the
+  screen is off. The last choice is put back at the next boot's first session.
+- `performance` is balanced with a quicker schedutil until the A72s are on again.
+- The profile holds of power-profiles-daemon (`powerprofilesctl launch`) are not offered. The
+  package conflicts with that daemon, since both want the name.
+- 80 also carries `cpus-dark` with the A72 order written for the ten-core retest. With the
+  A72s offline it does as before. The package is `aarch64` now, as it has a compiled file.
+
+`gemini-base-80-1-aarch64` (`f6fce379…`) was built in the dev VM's Arch root. Checked [O]:
+
+- on a private bus against a substituted CPU tree: each profile, an unknown name, the
+  screen-off refusal, a user outside and inside `wheel`, the choice kept over a restart of the
+  service and put back after a simulated boot, and no wakeup in 3 s idle;
+- in the [QEMU model](../2026-12-12-gemini-qemu/README.md) with image 155: the upgrade from 79,
+  all three profiles through Noctalia, CPUs 0-3 or 0-7 online to match, the Power tab, no
+  failed unit and no kernel warning. The model has no cpufreq, so the caps were not seen there.
+
+Still to check on the Gemini: the caps, a screen-off and a suspend in power-saver, and the
+choice coming back after a boot.

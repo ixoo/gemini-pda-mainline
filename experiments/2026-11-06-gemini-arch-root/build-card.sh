@@ -178,7 +178,7 @@ cp "$here"/gemini-base/* "$station/audio-start" "$station/display-start" \
 chown -R 65534:65534 "$build"
 # gemini-base's makedepends: perl and kbd come with the tarball; xkeyboard-config stays,
 # since the compositor needs it too.
-in_root pacman --gpgdir /run/pacman-gnupg -S --needed --noconfirm --noprogressbar fakeroot perl kbd xkeyboard-config >>"$work/pacman.log" 2>&1
+in_root pacman --gpgdir /run/pacman-gnupg -S --needed --noconfirm --noprogressbar fakeroot perl kbd xkeyboard-config gcc >>"$work/pacman.log" 2>&1
 chroot "$mnt" /usr/bin/runuser -u nobody -- /usr/bin/env -i PATH=/usr/bin HOME=/run/build LANG=C \
 	PKGDEST=/run/build/out sh -c 'cd /run/build/src && makepkg --nodeps --noprogressbar' >"$work/makepkg.log" 2>&1 ||
 	{ tail -20 "$work/makepkg.log" >&2; echo "build-card: makepkg failed" >&2; exit 1; }

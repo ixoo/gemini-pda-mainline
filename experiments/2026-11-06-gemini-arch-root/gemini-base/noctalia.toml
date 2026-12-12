@@ -92,7 +92,7 @@ battery_plugged = "/usr/lib/gemini/idle-timeout"
 # package's plugin, gemini/gnss, from its path source, as a control-center tile. Listing
 # plugin sources or shortcuts replaces Noctalia's defaults, so the default sources stay
 # listed. The Home tab shows six tiles: the defaults without the power-profile tile, since
-# the card has no power-profiles-daemon, and with GPS after Bluetooth.
+# the Power tab has that control, and with GPS after Bluetooth.
 [plugins]
 enabled = ["gemini/gnss"]
 

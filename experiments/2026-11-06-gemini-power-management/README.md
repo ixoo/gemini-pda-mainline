@@ -1867,15 +1867,15 @@ three loads and logs one line per window; `report` prints the table the branches
 [ten-core retest](../2026-11-01-mt6797-all-cores/README.md), and on battery
 `battery-headroom` holds the A72s at 338 MHz below about 3.9 V.
 
-**The desktop switch.** Noctalia has a power-profile tile that talks to
-`org.freedesktop.UPower.PowerProfiles`. `power-profiles-daemon` is not the way: without a
-platform or CPU driver it knows, it offers power-saver and balanced only [O, its source]. A
-small service of our own on that D-Bus name, calling `cpu-profile`, can offer all three. That
-comes after the measurement fixes the values.
+**The desktop switch.** Noctalia's control for `org.freedesktop.UPower.PowerProfiles` sets the
+profiles through a small service of our own in
+[gemini-base 80](../2026-11-06-gemini-arch-root/README.md#power-profiles-in-the-desktop-gemini-base-80-owner-2026-12-12).
+`power-profiles-daemon` is not the way: without a platform or CPU driver it knows, it offers
+power-saver and balanced only [O, its source].
 
 **Checked.** `cpu-profile` ran against a substituted CPU tree [O]: each profile's CPUs, caps
 and rate; CPU8 before CPU9 up and after it down; CPUs 8-9 untouched without their driver; a
-refusal while `cpus-dark` holds CPUs. It is not packaged and has not run on the station.
+refusal while `cpus-dark` holds CPUs. The measurement then ran its settings on the station.
 
 ### Result: power-save is four CPUs, capped (2026-12-12)
 

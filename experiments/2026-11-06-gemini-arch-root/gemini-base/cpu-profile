@@ -1,15 +1,16 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # CPU profiles: which CPUs are online, the top rate of each A53 cluster, and how soon
-# schedutil may change a rate again. Not packaged yet. power-save was measured with the screen
-# on (experiments/2026-11-06-gemini-power-management, "CPU profiles").
+# schedutil may change a rate again. The desktop sets them through power-profiles.c.
+# power-save was measured with the screen on (experiments/2026-11-06-gemini-power-management,
+# "CPU profiles").
 #   power-save   CPUs 0-3, LL at most 897 MHz, which needs 1.00 V on the rail against 1.20 V
 #                at the top (L is capped at 1209 MHz, its 1.00 V point, before it goes down)
 #   balanced     CPUs 0-7, no cap: the state the station boots in
 #   performance  as balanced, with a quicker schedutil, and CPUs 8-9 if the A72 driver is loaded
 # The caps are cpufreq's user limits, so the battery and thermal limits still apply under them.
 # CPUs 8-9 are touched only with their driver loaded: starting one without it hangs.
-# A profile lasts until the next one or a reboot.
+# A profile lasts until the next one or a reboot; power-profiles puts the desktop's choice back.
 # Refused (exit 3) while cpus-dark holds CPUs offline, whose lock this shares: cpufreq takes
 # no limit for a cluster that is offline, and the CPUs to bring back are already recorded.
 # usage: cpu-profile power-save|balanced|performance|status
