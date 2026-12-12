@@ -65,7 +65,7 @@ fragment, so it carries the sleep hooks, 0667, the A72 module and the new
 On the card root the image's modules are loaded only by name: the Arch root
 removes `modules.alias`, so udev cannot load them around the gate.
 
-Every test in this phase runs from the RAM root (a key at the boot prompt), so a
+Every test in this phase runs from the RAM root (a key held at boot), so a
 forced power-off cannot damage a card. Order, lowest risk first:
 
 | Boot | Tests | Record | New writes needing approval | Owner action |

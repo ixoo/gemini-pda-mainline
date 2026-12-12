@@ -1316,6 +1316,42 @@ again. In a VM, the disk's flag alone kept boot2 read-only.
 Tested only in the dev VM so far: see the [Arch root record](../2026-11-06-gemini-arch-root/README.md#step-1-result).
 No image with this `init` has been composed or booted.
 
+## No wait for a key before the card root (image 156, owner, 2026-12-12)
+
+The owner rarely uses the RAM root now and asked for the card to start at once unless a key is
+pressed. `init` no longer shows a prompt or waits 3 s: it looks once for characters already
+queued on the console.
+
+**To stay in the RAM root, hold a letter or the space bar while the image starts**, until
+"Staying in the RAM shell." appears. A key pressed and released before the kernel brings up the
+keyboard is missed, and the look comes about 0.7 s after that (image 155's boot `5bec6f96`) [O], so
+hold it. Shift, Ctrl and Fn queue nothing. Without a card, or with a root that is refused or
+fails to mount, the RAM root still stays by itself.
+
+`read -t 0` would not do: with the image's busybox 1.36.1 it misses queued characters,
+because it looks before it leaves the terminal's line mode. `-t 0.001` finds them [O, VM].
+
+Image 156 is image 155's package, device tree, parent and tools; `init` is the only file that
+differs in the RAM root. boot2 SHA-256 `827d78f0…`. In the
+[emulator](../2026-12-12-gemini-qemu/README.md), not on the device:
+
+| Held from the start | Result |
+| --- | --- |
+| nothing | card root; the data partition is unmounted 0.5 s after `/init` starts, against 3.5 s with image 155 |
+| space | RAM root |
+| `a` | RAM root |
+| Esc | card root |
+| Shift | card root |
+
+**Written to boot2** on 2026-12-12 from boot `5bec6f96`, readback matching, predecessor image 155
+(`ce03f656…`), which is the fallback [O]. Not booted yet.
+
+**First boot, declared.** Hypothesis: the device starts the card root about 3 s sooner and is
+otherwise as with 155. Read: `arch=handover` in `/run/station/status`, the time between the data
+partition's mount and unmount in the kernel log, failed units and taint. A second start with a
+letter held should give `arch=kept-ram-root`. If an unattended start stays in the RAM root, or a
+held key doesn't, write 155 back and look at what the console had queued.
+
 ## FM and GNSS firmware in `firmware-get` (2026-11-07)
 
 [`release/firmware-get`](release/firmware-get) now also copies `mt6631_fm_v1_patch.bin`,

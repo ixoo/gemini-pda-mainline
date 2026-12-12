@@ -956,7 +956,7 @@ wake other than the timer, a resume error or `WARNING`, the battery under
 | A4 | screen off at entry | the session's DPMS off (the screen-off step, not `cpus-dark`) before the suspend, as D3's blanked `fb0` | 1 mA or more lower: blank first in the sleep path | as A0 |
 | A5 | GPU group out | stop the graphical session, unload Panfrost, RT5735 and the MFG clock, blank fbcon; after, `hw-load gpu` and restart the session | 1 mA or more lower: switch VGPU off at suspend in Panfrost's MT6797 ops (a module, iterated by unload and load) | the owner's agreement: it interrupts the session |
 | A6 | the WLAN firmware stopped at unload | `unload_wlan_stop=1` for the window | 1 mA or more lower: revisit 0889 | the owner's explicit agreement: two deep-suspend hangs followed this path before 0889 (since tied to SODI residency, not proven); with the watchdog-kept console hook |
-| A7 | only if more than 3 mA remains after A1-A6: D3's state on today's image | RAM root by a key at the boot prompt; D3's procedure (CPU0 alone, radios out, `fb0` blanked, no DVFS stack) | 41-45 mA there: the card root's state or userspace holds the rest; about 54 mA: the kernel or image | a power-off and the owner's key at boot; no boot2 write |
+| A7 | only if more than 3 mA remains after A1-A6: D3's state on today's image | RAM root by a key held at boot; D3's procedure (CPU0 alone, radios out, `fb0` blanked, no DVFS stack) | 41-45 mA there: the card root's state or userspace holds the rest; about 54 mA: the kernel or image | a power-off and the owner's key at boot; no boot2 write |
 
 Order: A0, A1, A2, A3, A4, then A5-A7 only as needed: about 15 windows,
 roughly 3 h on battery at about 55 mA, so start at 80 % or more. A2-A4 add no

@@ -190,7 +190,9 @@ fi
 # A persistent root (experiments/2026-11-06-gemini-arch-root): exactly one partition
 # named gemini-arch, off the eMMC, with an init. It is handed over only on a normal
 # start, since LK leaves lk, nvram and boot writable in the other modes; and not if
-# a key is pressed within 3 s on the console, which keeps this RAM root as the rescue.
+# a key is held while the image starts, which keeps this RAM root as the rescue. There
+# is no wait (owner, 2026-12-12): a held key repeats, so its characters are queued on the
+# console by now. Shift, Ctrl, Fn and the side key give none.
 # Otherwise every eMMC partition goes read-only, nvdata is mounted read-only, and
 # systemd gets the root read-only with this image's modules, to check and remount it.
 new=/newroot
@@ -226,9 +228,9 @@ elif [ "$mode" != 0 ]; then
 else
     $bb chvt 1
     $bb loadkmap </etc/gemini-us.bkeymap
-    $bb printf '\nPress any key within 3 s to stay in the RAM shell.\n' >/dev/tty1
+    # -t 0 would miss the queued characters: it looks before read leaves line mode.
     # shellcheck disable=SC3045 # busybox ash has read -t and -n
-    if read -r -t 3 -n 1 _ </dev/tty1; then
+    if read -r -t 0.001 -n 1 _ </dev/tty1; then
         status arch=kept-ram-root
         $bb printf 'Staying in the RAM shell.\n' >/dev/tty1
     else
