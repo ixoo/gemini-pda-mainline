@@ -7,32 +7,112 @@ The first CRTC enable programs the mutex and pulses the overlay's reset
 before it starts the overlay, but never stops it first: on a cold start
 it is idle. When the loader leaves OVL0 scanning out its splash and the
 overlay can still read it, for example through an identity mapping
-behind the M4U, the reset lands on a busy engine and OVL0 never signals
-another frame; every commit then times out.
+behind the M4U, the overlay can end up waiting in its soft-reset state
+for layer reads that never complete. It then never signals another
+frame, and every commit times out.
 
 Clear the enable bit at probe, next to the interrupt quiesce and behind
-the same open-gate check, so the first enable starts from an idle
-overlay. The panel shows no splash from probe to the first modeset.
+the same open-gate check. On MT6797 also poll the overlay's flow-control
+state until the frame in flight has drained (about 4 ms on the Gemini
+PDA), before the rest of the display path probes. Stopping without that
+wait still left the overlay stuck on some boots. The panel shows no
+splash from probe to the first modeset.
 
 Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
 ---
- drivers/gpu/drm/mediatek/mtk_disp_ovl.c | 6 ++++++
- 1 file changed, 6 insertions(+)
-
 diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-index dba7a2419..bde416333 100644
+index dba7a24..9568ae2 100644
 --- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
 +++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
-@@ -649,6 +649,12 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+@@ -7,9 +7,11 @@
+ #include <drm/drm_fourcc.h>
+ #include <drm/drm_framebuffer.h>
+ 
++#include <linux/bitfield.h>
+ #include <linux/clk.h>
+ #include <linux/clk-provider.h>
+ #include <linux/component.h>
++#include <linux/iopoll.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+@@ -44,6 +46,10 @@
+ #define DISP_REG_OVL_RDMA_GMC(n)		(0x00c8 + 0x20 * (n))
+ #define DISP_REG_OVL_ADDR_MT2701		0x0040
+ #define DISP_REG_OVL_CLRFMT_EXT			0x02d0
++#define DISP_REG_OVL_FLOW_CTRL_DBG		0x0240
++#define OVL_FLOW_STATE				GENMASK(9, 0)
++#define OVL_FLOW_IDLE				BIT(0)
++#define OVL_FLOW_WAIT_SOF			BIT(1)
+ #define OVL_CON_CLRFMT_BIT_DEPTH_MASK(n)		(GENMASK(1, 0) << (4 * (n)))
+ #define OVL_CON_CLRFMT_BIT_DEPTH(depth, n)		((depth) << (4 * (n)))
+ #define OVL_CON_CLRFMT_8_BIT				(0)
+@@ -151,6 +157,7 @@ struct mtk_disp_ovl_data {
+ 	const u32 *formats;
+ 	size_t num_formats;
+ 	bool supports_clrfmt_ext;
++	bool has_flow_dbg;
+ };
+ 
+ /*
+@@ -608,6 +615,33 @@ static const struct component_ops mtk_disp_ovl_component_ops = {
+ 	.unbind = mtk_disp_ovl_unbind,
+ };
+ 
++static bool mtk_ovl_flow_idle(u32 flow)
++{
++	u32 state = FIELD_GET(OVL_FLOW_STATE, flow);
++
++	return state == OVL_FLOW_IDLE || state == OVL_FLOW_WAIT_SOF;
++}
++
++/*
++ * Stop a loader's running overlay and let it drain. Clearing the enable bit
++ * ends the scan at the frame in flight; until the layer reads of that frame
++ * complete, the rest of the display path must not be touched, or the overlay
++ * can be left waiting for reads that never return and never finish a frame.
++ */
++static void mtk_disp_ovl_stop_loader(struct device *dev,
++				     struct mtk_disp_ovl *ovl)
++{
++	u32 flow;
++
++	writel(0x0, ovl->regs + DISP_REG_OVL_EN);
++	if (!ovl->data->has_flow_dbg)
++		return;
++
++	if (readl_poll_timeout(ovl->regs + DISP_REG_OVL_FLOW_CTRL_DBG, flow,
++			       mtk_ovl_flow_idle(flow), 20, 50000))
++		dev_warn(dev, "loader's overlay did not drain: flow %08x\n", flow);
++}
++
+ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+ {
+ 	struct device *dev = &pdev->dev;
+@@ -649,6 +683,7 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
  	if (__clk_is_enabled(priv->clk)) {
  		writel(0x0, priv->regs + DISP_REG_OVL_INTEN);
  		writel(0x0, priv->regs + DISP_REG_OVL_INTSTA);
-+		/*
-+		 * Stop its scanout too: the first CRTC enable resets the
-+		 * overlay without stopping it, which a block still reading
-+		 * the loader's frame does not survive.
-+		 */
-+		writel(0x0, priv->regs + DISP_REG_OVL_EN);
++		mtk_disp_ovl_stop_loader(dev, priv);
  	}
  
  	ret = devm_request_irq(dev, irq, mtk_disp_ovl_irq_handler,
+@@ -702,6 +737,7 @@ static const struct mtk_disp_ovl_data mt8173_ovl_driver_data = {
+ };
+ 
+ static const struct mtk_disp_ovl_data mt6797_ovl_driver_data = {
++	.has_flow_dbg = true,
+ 	.addr = DISP_REG_OVL_ADDR_MT8173,
+ 	.gmc_bits = 8,
+ 	.layer_nr = 4,
+@@ -712,6 +748,7 @@ static const struct mtk_disp_ovl_data mt6797_ovl_driver_data = {
+ };
+ 
+ static const struct mtk_disp_ovl_data mt6797_ovl_2l_driver_data = {
++	.has_flow_dbg = true,
+ 	.addr = DISP_REG_OVL_ADDR_MT8173,
+ 	.gmc_bits = 8,
+ 	.layer_nr = 2,
+-- 
+2.50.1
+
