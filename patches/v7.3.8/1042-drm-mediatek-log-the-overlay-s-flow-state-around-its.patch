@@ -1,0 +1,153 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Fri, 11 Dec 2026 19:45:00 -0500
+Subject: [PATCH] drm/mediatek: log the overlay's flow state around its resets
+
+On the Gemini PDA the first CRTC enable sometimes leaves OVL0 enabled but
+never completing a frame. Its flow-control debug register then reads the
+soft-reset wait state, with layer read channels 0 and 3 still holding an
+SMI request that never completes.
+
+For MT6797 only, read that register, and the four layer read-channel
+debug registers, when probe stops a loader's overlay and after the first
+reset of each overlay, and wait up to 20 ms for the overlay to reach idle
+or wait-for-frame-start after every reset, as the vendor's driver does.
+Report the state whenever the wait times out. This is a diagnostic: it
+does not try to recover a stuck overlay.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+diff --git a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+index bde4163..ebd3e31 100644
+--- a/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
++++ b/drivers/gpu/drm/mediatek/mtk_disp_ovl.c
+@@ -7,9 +7,11 @@
+ #include <drm/drm_fourcc.h>
+ #include <drm/drm_framebuffer.h>
+ 
++#include <linux/bitfield.h>
+ #include <linux/clk.h>
+ #include <linux/clk-provider.h>
+ #include <linux/component.h>
++#include <linux/iopoll.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+ #include <linux/platform_device.h>
+@@ -44,6 +46,11 @@
+ #define DISP_REG_OVL_RDMA_GMC(n)		(0x00c8 + 0x20 * (n))
+ #define DISP_REG_OVL_ADDR_MT2701		0x0040
+ #define DISP_REG_OVL_CLRFMT_EXT			0x02d0
++#define DISP_REG_OVL_FLOW_CTRL_DBG		0x0240
++#define OVL_FLOW_STATE				GENMASK(9, 0)
++#define OVL_FLOW_IDLE				BIT(0)
++#define OVL_FLOW_WAIT_SOF			BIT(1)
++#define DISP_REG_OVL_RDMA_DBG(n)		(0x024c + 0x4 * (n))
+ #define OVL_CON_CLRFMT_BIT_DEPTH_MASK(n)		(GENMASK(1, 0) << (4 * (n)))
+ #define OVL_CON_CLRFMT_BIT_DEPTH(depth, n)		((depth) << (4 * (n)))
+ #define OVL_CON_CLRFMT_8_BIT				(0)
+@@ -151,6 +158,7 @@ struct mtk_disp_ovl_data {
+ 	const u32 *formats;
+ 	size_t num_formats;
+ 	bool supports_clrfmt_ext;
++	bool has_flow_dbg;
+ };
+ 
+ /*
+@@ -162,6 +170,7 @@ struct mtk_disp_ovl {
+ 	struct drm_crtc			*crtc;
+ 	struct clk			*clk;
+ 	void __iomem			*regs;
++	bool				reset_logged;
+ 	struct cmdq_client_reg		cmdq_reg;
+ 	const struct mtk_disp_ovl_data	*data;
+ 	void				(*vblank_cb)(void *data);
+@@ -311,6 +320,37 @@ static void mtk_ovl_set_bit_depth(struct device *dev, int idx, u32 format,
+ 			   OVL_CON_CLRFMT_BIT_DEPTH_MASK(idx));
+ }
+ 
++static bool mtk_ovl_flow_idle(u32 flow)
++{
++	u32 state = FIELD_GET(OVL_FLOW_STATE, flow);
++
++	return state == OVL_FLOW_IDLE || state == OVL_FLOW_WAIT_SOF;
++}
++
++/*
++ * Wait up to 20 ms for the overlay's flow control to return to idle or to
++ * waiting for a frame start, as the vendor's driver does after a reset, and
++ * report the layer read channels if it does not.
++ */
++static int mtk_ovl_wait_idle(struct device *dev, void __iomem *regs,
++			     const char *when, bool always)
++{
++	u32 before = readl(regs + DISP_REG_OVL_FLOW_CTRL_DBG);
++	u32 flow;
++	int ret;
++
++	ret = readl_poll_timeout_atomic(regs + DISP_REG_OVL_FLOW_CTRL_DBG, flow,
++					mtk_ovl_flow_idle(flow), 10, 20000);
++	if (ret || always)
++		dev_info(dev, "%s: flow %08x -> %08x%s, sta %08x rdma %08x %08x %08x %08x\n",
++			 when, before, flow, ret ? " (not idle)" : "",
++			 readl(regs), readl(regs + DISP_REG_OVL_RDMA_DBG(0)),
++			 readl(regs + DISP_REG_OVL_RDMA_DBG(1)),
++			 readl(regs + DISP_REG_OVL_RDMA_DBG(2)),
++			 readl(regs + DISP_REG_OVL_RDMA_DBG(3)));
++	return ret;
++}
++
+ void mtk_ovl_config(struct device *dev, unsigned int w,
+ 		    unsigned int h, unsigned int vrefresh,
+ 		    unsigned int bpc, struct cmdq_pkt *cmdq_pkt)
+@@ -328,8 +368,17 @@ void mtk_ovl_config(struct device *dev, unsigned int w,
+ 	mtk_ddp_write_relaxed(cmdq_pkt, OVL_COLOR_ALPHA, &ovl->cmdq_reg,
+ 			      ovl->regs, DISP_REG_OVL_ROI_BGCLR);
+ 
++	if (ovl->data->has_flow_dbg && !cmdq_pkt && !ovl->reset_logged)
++		dev_info(dev, "before reset: flow %08x en %08x src %08x\n",
++			 readl(ovl->regs + DISP_REG_OVL_FLOW_CTRL_DBG),
++			 readl(ovl->regs + DISP_REG_OVL_EN),
++			 readl(ovl->regs + DISP_REG_OVL_SRC_CON));
+ 	mtk_ddp_write(cmdq_pkt, 0x1, &ovl->cmdq_reg, ovl->regs, DISP_REG_OVL_RST);
+ 	mtk_ddp_write(cmdq_pkt, 0x0, &ovl->cmdq_reg, ovl->regs, DISP_REG_OVL_RST);
++	if (ovl->data->has_flow_dbg && !cmdq_pkt) {
++		mtk_ovl_wait_idle(dev, ovl->regs, "reset", !ovl->reset_logged);
++		ovl->reset_logged = true;
++	}
+ }
+ 
+ unsigned int mtk_ovl_layer_nr(struct device *dev)
+@@ -654,7 +703,14 @@ static int mtk_disp_ovl_probe(struct platform_device *pdev)
+ 		 * overlay without stopping it, which a block still reading
+ 		 * the loader's frame does not survive.
+ 		 */
++		if (priv->data->has_flow_dbg)
++			dev_info(dev, "loader overlay: en %08x src %08x addr %08x\n",
++				 readl(priv->regs + DISP_REG_OVL_EN),
++				 readl(priv->regs + DISP_REG_OVL_SRC_CON),
++				 readl(priv->regs + DISP_REG_OVL_ADDR(priv, 0)));
+ 		writel(0x0, priv->regs + DISP_REG_OVL_EN);
++		if (priv->data->has_flow_dbg)
++			mtk_ovl_wait_idle(dev, priv->regs, "probe stop", true);
+ 	}
+ 
+ 	ret = devm_request_irq(dev, irq, mtk_disp_ovl_irq_handler,
+@@ -708,6 +764,7 @@ static const struct mtk_disp_ovl_data mt8173_ovl_driver_data = {
+ };
+ 
+ static const struct mtk_disp_ovl_data mt6797_ovl_driver_data = {
++	.has_flow_dbg = true,
+ 	.addr = DISP_REG_OVL_ADDR_MT8173,
+ 	.gmc_bits = 8,
+ 	.layer_nr = 4,
+@@ -718,6 +775,7 @@ static const struct mtk_disp_ovl_data mt6797_ovl_driver_data = {
+ };
+ 
+ static const struct mtk_disp_ovl_data mt6797_ovl_2l_driver_data = {
++	.has_flow_dbg = true,
+ 	.addr = DISP_REG_OVL_ADDR_MT8173,
+ 	.gmc_bits = 8,
+ 	.layer_nr = 2,
+-- 
+2.50.1
+
