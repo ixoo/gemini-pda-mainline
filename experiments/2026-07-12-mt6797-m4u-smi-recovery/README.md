@@ -630,6 +630,29 @@ to 20 ms for idle, as the vendor's driver does. Profile
 `mt6797-a53-station-ovl-diag` is the station series plus 1042. It changes only
 `mediatek-drm.ko`.
 
+- **Candidate.** Package `a665eac4…` from commit `f01981a1b`, which differs
+  from image 152's package only in `mediatek-drm.ko`. It reuses image 152's
+  parent RAM root, tools and board tree (`1022250e…`). That makes **image 153**,
+  boot2 `c4d3c1e3903b6bd188085f5c8ea48866bc95d585f2256c4cabea5b24e39bba53`,
+  13,133,824 bytes. Image 152 is the fallback and has the same display
+  behaviour.
+- **Hypothesis.** The lost SMI reads happen at one step, either before or at
+  the probe stop, or at the first reset. Whether a boot stalls should not
+  change, since 1042 does not recover anything.
+- **Unique observation.** The `loader overlay`, `probe stop`, `before reset`
+  and `reset` lines for `1400b000.ovl`, on a stalled boot and on a working
+  one.
+- **Branches.**
+  - Read channels 0 and 3 are still busy after the probe stop: the reads were
+    lost before or at the stop. The next step is to stop or drain the overlay
+    before the IOMMU switches its port.
+  - Idle at probe and not idle after the first reset: the reset or start
+    sequence loses them. The next step is to change how that reset waits
+    and starts.
+  - A working boot logs the baseline. Another boot is needed for a stall.
+  - An oops, or no USB SSH: go back to image 152 over USB SSH, or through
+    Gemian's reviewed guard.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
