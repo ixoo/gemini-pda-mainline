@@ -593,6 +593,43 @@ the same way: the first-modeset warning, repeated timeouts, no OVL0 interrupt [O
 So the forced power-off is not the trigger. Image 151/152 now stand at two working
 boots and two stalled ones.
 
+**Where OVL0 is stuck (boot `a26b3470`, 2026-12-11).** `display-regs.py` now also
+reads each overlay's 0x200-0x29f debug block. At the stall, with the CRTC enabled
+[O]:
+
+- OVL0's flow-control debug word (0x240) is `0x2806ae00`. Its state field reads
+  the soft-reset wait state, the read channels for layers 0 and 3 are not idle,
+  and the blend and output stages are idle. The field meanings come from the
+  vendor's driver.
+- The read-channel debug words for layers 0 and 3 (0x24c, 0x258) are
+  `0x40000004`, with the SMI-busy bit set. Layers 1 and 2 read `0x00000001`.
+- The display path uses no command queue: the mailbox has no driver, and the
+  MMSYS node has no `mboxes`. So plane setup is written only from OVL0's
+  frame interrupt. A stuck OVL0 never raises it, and that explains why the
+  loader's layer registers stay in place.
+
+So the CRTC enable's reset waits for two layer read channels, and those
+channels wait for SMI reads that never return [O for the state; I, strong, that
+the reads were lost, since the state persisted through a CRTC disable and
+enable and through every suspend since boot]. The loader used layers 0 and 3:
+image 148's handover faults come from SMI IDs 0 and 3. Mainline pulses the
+reset without waiting, and the vendor's driver polls this register for up to
+20 ms after its reset. Where the reads are lost is open: at the IOMMU port
+switch, at 1040's stop, or at the first reset. Each points to a different fix.
+
+This boot also logged one M4U fault, at iova 0 from larb 0 port 0, at 14.08 s,
+between the DRM bind and the first-modeset timeout. Stalled boot `dde57b52`
+had none, so the fault is not required for the stall [O].
+
+**Image 153 (diagnostic, prepared 2026-12-11).** Patch
+[1042](../../patches/v7.3.8/1042-drm-mediatek-log-the-overlay-s-flow-state-around-its.patch),
+MT6797 only, logs the flow-control and read-channel words in two places. At
+probe it logs them before and after 1040 stops the loader's overlay. After
+each overlay's first reset it logs them again. After every reset it waits up
+to 20 ms for idle, as the vendor's driver does. Profile
+`mt6797-a53-station-ovl-diag` is the station series plus 1042. It changes only
+`mediatek-drm.ko`.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
