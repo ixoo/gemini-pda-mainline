@@ -698,6 +698,10 @@ Boot `a058815c` (image 153) worked: 988 OVL0 interrupts, taint 0, the same OVL0
 lines, and RDMA0's probe 38 ms after OVL0's stop [O]. That is 0 stalls in 4 boots,
 a 1-in-16 chance at an unchanged 50% rate.
 
+Boot `6351ff70` (image 153) worked: 630 OVL0 interrupts, taint 0, the same OVL0
+lines, and RDMA0's probe 39 ms after OVL0's stop [O]. That is 0 stalls in 5 boots,
+a 1-in-32 chance at an unchanged 50% rate.
+
 ## Conclusion
 
 The static MT6797 M4U/SMI contract is recovered and its live, source, and
