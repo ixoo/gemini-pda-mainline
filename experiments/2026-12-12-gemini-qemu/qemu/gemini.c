@@ -170,34 +170,34 @@ static const struct {
     uint32_t size;
     int spi;
 } blocks[] = {
-    { NULL, "topckgen",     0x10000000, 0x1000 },
-    { NULL, "infracfg",     0x10001000, 0x1000 },
+    { TYPE_MT6797_TOPCKGEN, "topckgen", 0x10000000, 0x1000 },
+    { TYPE_MT6797_INFRACFG, "infracfg", 0x10001000, 0x1000 },
     { NULL, "iocfg",        0x10002000, 0x1000 },
-    { NULL, "gpio",         0x10005000, 0x1000 },
-    { NULL, "spm",          0x10006000, 0x1000 },
-    { NULL, "toprgu",       0x10007000, 0x1000, 137 },
-    { NULL, "eint",         0x1000b000, 0x1000, 170 },
-    { NULL, "apmixed",      0x1000c000, 0x1000 },
-    { NULL, "pwrap",        0x1000d000, 0x1000, 178 },
-    { NULL, "mcumixed",     0x1001a000, 0x1000 },
+    { TYPE_MT6797_GPIO, "gpio", 0x10005000, 0x1000 },
+    { TYPE_MT6797_SPM, "spm", 0x10006000, 0x1000 },
+    { TYPE_MT6797_TOPRGU, "toprgu", 0x10007000, 0x1000, 137 },
+    { TYPE_MT6797_EINT, "eint", 0x1000b000, 0x1000, 170 },
+    { TYPE_MT6797_APMIXED, "apmixed", 0x1000c000, 0x1000 },
+    { TYPE_MT6797_PWRAP, "pwrap", 0x1000d000, 0x1000, 178 },
+    { TYPE_MT6797_MCUMIXED, "mcumixed", 0x1001a000, 0x1000 },
     { NULL, "m4u",          0x10205000, 0x1000, 156 },
     { NULL, "gce",          0x10212000, 0x1000, 152 },
     { NULL, "mipi-tx",      0x10215000, 0x1000 },
     { NULL, "mipi-rx",      0x10217000, 0x2000 },
     { NULL, "a72-power",    0x10222000, 0x1000 },
-    { NULL, "ap-dma",       0x11000000, 0x1000 },
-    { NULL, "auxadc",       0x11001000, 0x1000, 74 },
-    { NULL, "i2c0",         0x11007000, 0x1000, 84 },
-    { NULL, "i2c1",         0x11008000, 0x1000, 85 },
+    { TYPE_MT6797_APDMA, "ap-dma", 0x11000000, 0x1000 },
+    { TYPE_MT6797_AUXADC, "auxadc", 0x11001000, 0x1000, 74 },
+    { TYPE_MT6797_I2C, "i2c0", 0x11007000, 0x1000, 84 },
+    { TYPE_MT6797_I2C, "i2c1", 0x11008000, 0x1000, 85 },
     { NULL, "therm",        0x1100b000, 0x1000, 78 },
     { NULL, "btif",         0x1100c000, 0x1000, 130 },
-    { NULL, "i2c6",         0x1100e000, 0x1000, 88 },
+    { TYPE_MT6797_I2C, "i2c6", 0x1100e000, 0x1000, 88 },
     { NULL, "disp-pwm",     0x1100f000, 0x1000 },
-    { NULL, "i2c7",         0x11010000, 0x1000, 89 },
-    { NULL, "i2c4",         0x11011000, 0x1000, 90 },
-    { NULL, "i2c8",         0x11014000, 0x1000, 96 },
-    { NULL, "cspm",         0x11015000, 0x1000, 161 },
-    { NULL, "i2c5",         0x1101c000, 0x1000, 83 },
+    { TYPE_MT6797_I2C, "i2c7", 0x11010000, 0x1000, 89 },
+    { TYPE_MT6797_I2C, "i2c4", 0x11011000, 0x1000, 90 },
+    { TYPE_MT6797_I2C, "i2c8", 0x11014000, 0x1000, 96 },
+    { TYPE_MT6797_CSPM, "cspm", 0x11015000, 0x1000, 161 },
+    { TYPE_MT6797_I2C, "i2c5", 0x1101c000, 0x1000, 83 },
     { NULL, "usb11",        0x11200000, 0x1000, 73 },
     { NULL, "usb11-phy",    0x11210000, 0x1000 },
     { NULL, "afe",          0x11220000, 0x1000, 151 },
@@ -234,12 +234,77 @@ static const struct {
     { NULL, "camsys",       0x1a000000, 0x60000 },
 };
 
+static MtBlk *block(MtBlk **created, const char *name)
+{
+    for (int i = 0; i < ARRAY_SIZE(blocks); i++) {
+        if (!strcmp(blocks[i].name, name)) {
+            return created[i];
+        }
+    }
+    g_assert_not_reached();
+}
+
+/* Which external interrupt a pin is, from the pin controller driver's table. */
+static int pin_to_eint(int pin)
+{
+    static const struct {
+        int first, last, eint;
+    } runs[] = {
+        { 28, 29, 17 }, { 31, 60, 19 }, { 61, 68, 0 }, { 69, 84, 49 }, { 85, 93, 8 },
+        { 94, 98, 65 }, { 106, 113, 73 }, { 126, 141, 81 }, { 151, 157, 97 },
+        { 179, 181, 104 }, { 183, 219, 107 }, { 232, 261, 144 },
+    };
+
+    for (int i = 0; i < ARRAY_SIZE(runs); i++) {
+        if (pin >= runs[i].first && pin <= runs[i].last) {
+            return runs[i].eint + pin - runs[i].first;
+        }
+    }
+    return -1;
+}
+
+#define PIN_LID         66
+#define PIN_KEYBOARD    87
+#define EINT_PMIC       176
+
+static void connect_board(MtBlk **created)
+{
+    static const struct {
+        int n;
+        uint32_t window;        /* of its AP DMA channel */
+    } buses[] = {
+        { 0, 0x100 }, { 1, 0x180 }, { 4, 0x300 }, { 5, 0x380 }, { 6, 0x500 }, { 7, 0x580 },
+        { 8, 0x480 },
+    };
+    DeviceState *gpio = DEVICE(block(created, "gpio"));
+    DeviceState *eint = DEVICE(block(created, "eint"));
+
+    for (int pin = 0; pin < 262; pin++) {
+        if (pin_to_eint(pin) >= 0) {
+            qdev_connect_gpio_out_named(gpio, "level", pin,
+                                        qdev_get_gpio_in(eint, pin_to_eint(pin)));
+        }
+    }
+    qdev_connect_gpio_out(DEVICE(block(created, "pwrap")), 0,
+                          qdev_get_gpio_in(eint, EINT_PMIC));
+    for (int i = 0; i < ARRAY_SIZE(buses); i++) {
+        g_autofree char *name = g_strdup_printf("i2c%d", buses[i].n);
+
+        gemini_i2c_chips(buses[i].n,
+                         mt6797_i2c_bus(block(created, name), block(created, "ap-dma"),
+                                        buses[i].window),
+                         qdev_get_gpio_in(gpio, PIN_KEYBOARD));
+    }
+    qemu_irq_raise(qdev_get_gpio_in(gpio, PIN_LID));    /* the lid is open */
+}
+
 static void gemini_init(MachineState *machine)
 {
     MemoryRegion *sysmem = get_system_memory();
     ARMCPU *cpu = create_cpus();
     DeviceState *gic = create_gic();
     MtBlk *mcucfg = mt_blk_create(TYPE_MT6797_MCUCFG, "mcucfg", 0x10220000, 0);
+    MtBlk *b, *created[ARRAY_SIZE(blocks)];
 
     memory_region_add_subregion(sysmem, GEMINI_RAM_BASE, machine->ram);
 
@@ -248,14 +313,16 @@ static void gemini_init(MachineState *machine)
     }
 
     for (int i = 0; i < ARRAY_SIZE(blocks); i++) {
-        MtBlk *b = mt_blk_create(blocks[i].type, blocks[i].name, blocks[i].base,
-                                 blocks[i].size);
+        b = created[i] = mt_blk_create(blocks[i].type, blocks[i].name, blocks[i].base,
+                                         blocks[i].size);
 
         if (blocks[i].type && blocks[i].spi) {
             sysbus_connect_irq(SYS_BUS_DEVICE(b), 0,
                                qdev_get_gpio_in(DEVICE(mcucfg), blocks[i].spi));
         }
     }
+
+    connect_board(created);
 
     /* UART0: a 16550 with MediaTek's extra registers above it. */
     serial_mm_init(sysmem, 0x11002000, 2, qdev_get_gpio_in(DEVICE(mcucfg), 91),
