@@ -3153,3 +3153,46 @@ screen off brought back the screen, CPUs 0-7 and performance; no failed unit, ta
 The owner then pulled the cable and put it back with the screen on: balanced with the 120 s
 timeout at 18:23:06 EST, performance with 600 s at 18:23:22, one change each [O]. Not tried: the
 cable with the screen off or the lid closed.
+#### Boot time (gemini-base 83 and 84, owner, 2026-12-12)
+
+The owner asked whether the boot is optimal. `systemd-analyze` stops at `graphical.target`, before
+the desktop draws, so the times here are kernel time from the journal. Three delays were avoidable
+and 83 removes them:
+
+- **The desktop waited for Wi-Fi.** The session needs `systemd-user-sessions`, which follows
+  `network.target`, iwd and `gemini-wifi`, and `wifi-start` polled for the netdev in 1 s steps, then
+  slept 1 s more. gemini-base 79 added that wait for a driver fault that
+  [1043](../2026-11-30-mt6797-deep-suspend-daily/README.md) fixes, so it is gone. **This needs image
+  155 or later**: with an older one, Wi-Fi can stay down until iwd is restarted.
+- **Noctalia waited for UPower**, started on demand. It now starts with the boot.
+- **`sysinit.target` waited for the console keymap.** udev starts `systemd-vconsole-setup` during
+  early boot and converting the keymap takes about 1 s. A copy of the unit in `/etc/systemd/system`
+  leaves out `Before=sysinit.target`, which a drop-in cannot remove.
+
+| Kernel time | 82, `c733067e` | 83, `a0992956` |
+| --- | --- | --- |
+| `sysinit.target` | 9.24 s | 8.50 s |
+| `gemini-wifi` takes | 3.45 s | 0.44 s |
+| Session allowed to start | 13.82 s | 10.24 s |
+| Umbriel starts | 16.30 s | 13.66 s |
+| Wi-Fi has an address | 15.35 s | 12.51 s |
+| Noctalia creates the bar | 22.81 s | 18.65 s |
+| `systemd-analyze` total | 13.96 s | 10.92 s |
+
+One boot each, both with image 156 and the charger in [O]; the boot before `c733067e`, also with 82,
+gave 22.76 s for the bar. On `a0992956`: no failed unit, taint 0, no kernel warning, Bluetooth up,
+SODI enabled.
+
+**Radio reloads** (boot `c733067e`, charger in): `sleep-radios` was run by hand, with the old
+`wifi-start` three times and the new one six times. Wi-Fi rejoined 9 of 9, in 3.6-3.7 s with the
+old and 3.0-3.3 s with the new, and the hook returns after 0.6 s instead of 3.6 s [O]. Both
+versions log iwd scans refused while the firmware restarts, as before. No real suspend was made:
+the charger driver refuses one while a charger is attached.
+
+**A side effect, fixed in 84.** On `a0992956` the charger was in, but Noctalia now starts before
+the battery's status changes from Discharging, so `idle-timeout` chose the battery settings. UPower
+corrected it about 35 s later [O]. `idle-timeout` now asks the charger chip whether it is online,
+which also covers a weak charger that cannot keep up.
+
+84 (`22f19f7a…`) is installed and reads `charger` with the charger in [O]. Still to check: a boot
+with 84, the cable with its new test, and Wi-Fi after a real suspend. Rollback: 82.

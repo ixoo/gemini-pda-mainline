@@ -16,9 +16,10 @@
 # usage: idle-timeout (from Noctalia's started and battery_* hooks)
 file=${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/50-gemini-idle.toml
 # On battery the device also suspends after 10 min idle (owner, 2026-11-24), without locking
-# first; on the charger it doesn't.
+# first; on the charger it doesn't. The charger chip says which: the battery's status still
+# reads Discharging for some seconds after a start on the charger, and on a weak one.
 suspend=
-if [ "$(cat /sys/class/power_supply/battery/status 2>/dev/null)" = Discharging ]; then
+if [ "$(cat /sys/class/power_supply/bq25890-charger-0/online 2>/dev/null)" != 1 ]; then
     source=battery profile=balanced
     timeout=120
     suspend='

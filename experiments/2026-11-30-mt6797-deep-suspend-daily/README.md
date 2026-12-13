@@ -810,6 +810,7 @@ Wi-Fi joins, late.
 
 gemini-base 79's wait can go once image 155 has booted well. It costs about 1.5-2 s per
 resume and does no harm meanwhile.
+**Done in [gemini-base 83](../2026-11-06-gemini-arch-root/README.md)** (2026-12-12), which so needs image 155 or later.
 
 **Image 155 installed** (2026-12-12). Written to boot2 from the station with
 `flash-boot2`; the full readback matches `ce03f656…`, predecessor image 154 `d280e84e…` [O].
