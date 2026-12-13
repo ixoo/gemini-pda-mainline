@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Fetch the Gemini's device firmware from Planet Computers' own site.
+
+usage: planet-firmware DIRECTORY
+
+Writes DIRECTORY/vendor/, laid out as on Gemian, for gemian-firmware to install. Runs on any
+computer with Python 3.8 or later. The files belong to Planet Computers and MediaTek and are for
+use on a Gemini PDA; the project has no right to pass them on, so each owner fetches them.
+
+They are in Planet's Debian package of May 2019, 1.7 GB. Its disk image is one compressed
+stream, so this reads only two pieces of it, about 5 MB, and starts decompressing a little
+before the files, where a compressed block starts. What those first blocks copy from earlier
+data comes out wrong, and no longer matters by the time the files begin: every file is checked
+against its SHA-256, and nothing is written unless all of them match.
+Exit: 0 all written, 1 not, 2 usage."""
+import hashlib
+import pathlib
+import sys
+import urllib.request
+import zlib
+
+URL = "https://support.planetcom.co.uk/download/LinuxFirmware8/debian.zip"
+SIZE = 1678177459
+BLOCK = 4096
+# First byte and length in the package; where that is in the disk image; and the files there:
+# path, size, SHA-256, and (first block, blocks) of the disk image.
+PIECES = [
+    (214799727, 540951, 684002533, [
+        ("firmware/ROMv3_patch_1_0_hdr.bin", 210904,
+         "450c2b0949cf879217ac9aef81b18b860982f0e69340784b448b54365d8cf630", [(167018, 52)]),
+        ("firmware/ROMv3_patch_1_1_hdr.bin", 46472,
+         "5732c0730380e937b48ad169f2805b65e8d4a178265566c5083cb2cc2d249f1e", [(167071, 12)]),
+        ("firmware/WIFI_RAM_CODE_6797", 411632,
+         "a69383d74d829430487c39eef6b5e281b25f901595c903a632a10aa8631426dd", [(167084, 101)]),
+        ("firmware/mt6631_fm_v1_coeff.bin", 1092,
+         "d32f4a16b35f950ed1a57f2ae88f77ac4b5674d5c4210b65f6fe7912901fd8db", [(167229, 1)]),
+        ("firmware/mt6631_fm_v1_patch.bin", 1028,
+         "ba35c74d26660729caf83b41a567e700f633b6c99384dfa6cbb3c17ceb767e26", [(167231, 1)]),
+        ("firmware/pcm_sodi.bin", 6423,
+         "dda8cca1e110d57137afb8ef4957da758c19d38db45ea2bb30bc7133cc122ae4", [(167239, 2)]),
+        ("firmware/pcm_suspend.bin", 7378,
+         "d6e8a0b8851e78e95891c995605ffbf210eade56583b14cf6b4a67e7d770f4e0", [(167245, 2)]),
+    ]),
+    (228909454, 4649834, 719207306, [
+        ("lib/libmnl.so", 2411928,
+         "a2e3fe692215352f4d27646e72aa1c439ba60d60883c26d8bcc3227fdb5d330f",
+         [(175647, 481), (178176, 108)]),
+    ]),
+]
+
+
+def fetch(first, length):
+    request = urllib.request.Request(URL, headers={"Range": f"bytes={first}-{first + length - 1}"})
+    with urllib.request.urlopen(request, timeout=60) as reply:
+        if reply.status != 206 or reply.headers["Content-Range"].split("/")[-1] != str(SIZE):
+            raise ValueError("Planet's package is not the one this was made for")
+        return reply.read()
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        print(__doc__, file=sys.stderr)
+        return 2
+    found = {}
+    try:
+        for first, length, start, files in PIECES:
+            end = max(block + count for *_, extents in files for block, count in extents) * BLOCK
+            disk = zlib.decompressobj(-15, zdict=bytes(32768)).decompress(fetch(first, length), end - start)
+            for path, size, digest, extents in files:
+                data = b"".join(disk[block * BLOCK - start:(block + count) * BLOCK - start]
+                                for block, count in extents)[:size]
+                if hashlib.sha256(data).hexdigest() != digest:
+                    raise ValueError(f"{path} is not the expected file")
+                found[path] = data
+    except (OSError, ValueError, zlib.error) as error:
+        print(f"planet-firmware: {error}; nothing written", file=sys.stderr)
+        return 1
+    for path, data in found.items():
+        target = pathlib.Path(sys.argv[1], "vendor", path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        print(target)
+    return 0
+
+
+sys.exit(main())

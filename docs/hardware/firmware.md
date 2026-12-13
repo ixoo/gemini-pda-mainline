@@ -173,13 +173,28 @@ without a matching `pcm_sodi.bin` the module loads with SODI off
 | `pcm_suspend.bin` | `/vendor/firmware/pcm_suspend.bin` | 7,378 | `d6e8a0b8851e78e95891c995605ffbf210eade56583b14cf6b4a67e7d770f4e0` | `mem` suspend |
 | `pcm_sodi.bin` | `/vendor/firmware/pcm_sodi.bin` | 6,423 | `dda8cca1e110d57137afb8ef4957da758c19d38db45ea2bb30bc7133cc122ae4` | SODI periods and CPU0's idle state |
 
-Neither `firmware-get` nor `gemian-firmware` copies them. The cpuidle record
+`gemian-firmware` copies them since 2026-12-13; `firmware-get` does not. The cpuidle record
 places them at `/lib/firmware/mediatek/mt6797/` on the RAM root and at
 `/usr/lib/firmware/mediatek/mt6797/` on the card root, staged for its tests.
 On card-32 they are still those hand-staged copies: both files are at
 `/usr/lib/firmware/mediatek/mt6797/`, dated 2026-11-16, with the SHA-256 values
-above, and no package owns them (read on boot `5c29d61f`, 2026-12-10). A new card
-needs them copied the same way until `gemian-firmware` or a package carries them.
+above, and no package owns them (read on boot `5c29d61f`, 2026-12-10).
+
+### The same files from Planet's own package
+
+Planet Computers still publishes the Gemini's systems on its
+[firmware page](https://support.planetcom.co.uk/index.php/Gemini_Firmware). Its Debian package
+(`LinuxFirmware8/debian.zip`, 1,678,177,459 bytes, MD5 `e11b6f711ddadbd0f8cb50aeb5826145` as
+Planet lists it) holds a Gemian disk image, and in it a `/data/system.img` of the same 642,129,920
+bytes as this unit's. Read on 2026-12-13: all 28 files of the
+[firmware inventory](../../experiments/2026-07-11-gemian-firmware-inventory/results/manifest.sha256)
+are identical to this unit's, and so is `libmnl.so`, which holds the GNSS image.
+
+[`planet-firmware`](../../experiments/2026-11-06-gemini-arch-root/planet-firmware) fetches the files
+the drivers use from there, on any computer, reading about 5 MB of the package, and
+`gemian-firmware` installs them. Tested on a directory, not yet on a card in the device. The Wi-Fi
+record is not in the package: it belongs to each unit. No licence to redistribute these files was
+found, so each owner fetches their own.
 
 The connectivity loader first received normal `request_firmware` failures and
 then Android `ueventd` supplied files from `/system/vendor/firmware`. The NVT

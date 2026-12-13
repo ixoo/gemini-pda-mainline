@@ -1,11 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
-# Copy the device firmware the mainline drivers use from the owner's own Gemian system into a
-# mounted root, at /usr/lib/firmware/mediatek/mt6797/. See docs/hardware/firmware.md.
+# Copy the device firmware the mainline drivers use from the owner's own Gemian system, or from
+# what planet-firmware fetched, into a mounted root, at /usr/lib/firmware/mediatek/mt6797/.
+# See docs/hardware/firmware.md.
 #
 # usage: gemian-firmware SOURCE ROOT [RECORD]
 #   SOURCE  Gemian's Android system: its ext4 image (on the station, /mnt/data/data/system.img,
 #           from the linux partition init mounts read-only), or a directory holding vendor/.
+#           planet-firmware makes such a directory from Planet Computers' own package.
 #   ROOT    the mounted target root, for example the card's gemini-arch partition.
 #   RECORD  the device's 514-byte Wi-Fi calibration record (on the station, the copy stage 1
 #           made in RAM: /lib/firmware/mediatek/mt6797/WIFI.storage). Given, it is copied as
@@ -29,6 +31,8 @@ ROMv3_patch_1_1_hdr.bin vendor/firmware/ROMv3_patch_1_1_hdr.bin 5732c0730380e937
 WIFI_RAM_CODE_6797 vendor/firmware/WIFI_RAM_CODE_6797 a69383d74d829430487c39eef6b5e281b25f901595c903a632a10aa8631426dd
 mt6631_fm_v1_patch.bin vendor/firmware/mt6631_fm_v1_patch.bin ba35c74d26660729caf83b41a567e700f633b6c99384dfa6cbb3c17ceb767e26
 mt6631_fm_v1_coeff.bin vendor/firmware/mt6631_fm_v1_coeff.bin d32f4a16b35f950ed1a57f2ae88f77ac4b5674d5c4210b65f6fe7912901fd8db
+pcm_suspend.bin vendor/firmware/pcm_suspend.bin d6e8a0b8851e78e95891c995605ffbf210eade56583b14cf6b4a67e7d770f4e0
+pcm_sodi.bin vendor/firmware/pcm_sodi.bin dda8cca1e110d57137afb8ef4957da758c19d38db45ea2bb30bc7133cc122ae4
 gnss_dsp_6797.bin vendor/lib/libmnl.so a99cacea8b7509d310d2b66e29fe71f3ed5c6b775c0a8a825f1c6a021370f497 gnss
 '
 

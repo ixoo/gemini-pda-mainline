@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Emulated Gemini: browser test</title>
+<style>
+  body { margin: 0 auto; padding: 1rem; max-width: 1080px; background: #1c1d20; color: #e8e8e8; font: 15px/1.5 system-ui, sans-serif }
+  h1 { font-size: 1.2rem; margin: 0 0 .5rem }
+  canvas { display: block; width: 100%; background: #000; border: 14px solid #34363b; border-radius: 12px; box-sizing: border-box }
+  canvas:focus { outline: 2px solid #7ab8ff }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .1rem 1rem; margin: 1rem 0 }
+  dt { color: #a9adb5 } dd { margin: 0; font-variant-numeric: tabular-nums }
+  pre { max-height: 14rem; overflow: auto; background: #111; padding: .5rem; font-size: 12px; white-space: pre-wrap }
+</style>
+<h1>Emulated Gemini, running in this page</h1>
+<canvas id="panel" width="2160" height="1080" tabindex="0" aria-label="The Gemini's screen. Click it, then type."></canvas>
+<dl>
+  <dt>Status</dt><dd id="status">loading</dd>
+  <dt>Emulator ready</dt><dd id="loaded">-</dd>
+  <dt>First kernel line</dt><dd id="kernel">-</dd>
+  <dt>Startup program loads drivers</dt><dd id="drivers">-</dd>
+  <dt>Key to picture</dt><dd id="typing">click the screen and type</dd>
+  <dt>Pictures drawn</dt><dd id="frames">0</dd>
+</dl>
+<pre id="log"></pre>
+<script type="module">
+const $ = id => document.getElementById(id), t0 = performance.now();
+const seconds = () => ((performance.now() - t0) / 1000).toFixed(1) + ' s';
+const set = (id, text) => { $(id).textContent = text };
+const fail = e => set('status', 'stopped: ' + (e?.message ?? e));
+addEventListener('error', e => fail(e.error ?? e.message));
+addEventListener('unhandledrejection', e => fail(e.reason));
+
+const marks = [['kernel', 'Booting Linux'], ['drivers', '11220000.audio-controller']];
+function line(text) {
+  if (!text || text.includes('unsupported syscall')) return;
+  $('log').append(seconds().padStart(8) + '  ' + text + '\n');
+  $('log').scrollTop = $('log').scrollHeight;
+  for (const [id, word] of marks)
+    if ($(id).textContent === '-' && text.includes(word)) set(id, seconds());
+}
+
+// KeyboardEvent.code to Linux key codes; Alt is the Gemini's Fn.
+const codes = { Escape: 1, Backspace: 14, Tab: 15, Enter: 28, ControlLeft: 29, ShiftLeft: 42, ShiftRight: 54,
+  Comma: 51, Period: 52, Slash: 53, Space: 57, Quote: 40, ArrowUp: 103, ArrowLeft: 105, ArrowRight: 106,
+  ArrowDown: 108, Backquote: 41, AltLeft: 125, AltRight: 125 };
+'QWERTYUIOP'.split('').forEach((c, i) => codes['Key' + c] = 16 + i);
+'ASDFGHJKL'.split('').forEach((c, i) => codes['Key' + c] = 30 + i);
+'ZXCVBNM'.split('').forEach((c, i) => codes['Key' + c] = 44 + i);
+'1234567890'.split('').forEach((c, i) => codes['Digit' + c] = 2 + i);
+
+async function start() {
+  if (!crossOriginIsolated) throw new Error('the page is not isolated; use serve.py');
+  const boot = new Uint8Array(await (await fetch('boot.img')).arrayBuffer());
+  const { default: qemu } = await import('./qemu-system-aarch64.js');
+  let pressed = 0;
+  const delays = [];
+  const m = await qemu({
+    arguments: ['-accel', 'tcg,thread=multi', '-M', 'gemini-pda,gpu=off', '-m', '2G', '-nodefaults',
+      '-display', 'none', '-serial', 'stdio', '-kernel', '/boot.img'],
+    print: line, printErr: line,
+    stdin: () => null,          // or the browser asks for input in a dialog, and the page stops
+    preRun: [m => m.FS.writeFile('/boot.img', boot)],
+  });
+  set('loaded', seconds());
+  set('status', 'starting; the prompt takes two to four minutes, then click the screen and type');
+
+  const g = $('panel').getContext('2d', { alpha: false });
+  const image = g.createImageData(2160, 1080), out = new Uint32Array(image.data.buffer);
+  let last = 0, shown = new Uint32Array(1080 * 2160), panel;
+  function draw() {
+    const n = m._page_frames(), at = Number(m._page_pixels());
+    if (n !== last && at) {
+      last = n;
+      set('frames', n);
+      panel = new Uint32Array(m.HEAPU8.buffer, at, 1080 * 2160);
+      let changed = 0;
+      for (let y = 0; y < 2160; y++)          // the panel is mounted on its side
+        for (let x = 0, i = y * 1080; x < 1080; x++, i++) {
+          const p = panel[i];
+          if (p !== shown[i]) {
+            changed++;
+            shown[i] = p;
+            out[x * 2160 + 2159 - y] = 0xff000000 | (p & 0xff) << 16 | p & 0xff00 | p >> 16 & 0xff;
+          }
+        }
+      if (changed) g.putImageData(image, 0, 0);
+      // A blinking cursor alone changes 32 pixels.
+      if (changed > 32) {
+        if (pressed) {
+          delays.push(performance.now() - pressed);
+          pressed = 0;
+          const sorted = [...delays].sort((a, b) => a - b);
+          set('typing', `${Math.round(delays.at(-1))} ms; median ${Math.round(sorted[sorted.length >> 1])} ms of ${delays.length}`);
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+  // The slow guest misses a press under about 150 ms, repeats one over 250 ms and mixes up
+  // overlapping ones. So keys go one at a time, each as a tap of HOLD; only modifiers are held.
+  const HOLD = 180, GAP = 80;
+  let next = 0;
+  const send = (code, down, wait) => {
+    const time = Math.max(next, performance.now());
+    setTimeout(() => m._page_key(code, down), time - performance.now());
+    next = time + wait;
+  };
+  const key = down => e => {
+    const code = codes[e.code];
+    if (!code || e.metaKey) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (down) pressed ||= performance.now();
+    if (/^(Shift|Control|Alt)/.test(e.code)) {
+      send(code, down, GAP);
+    } else if (down) {
+      send(code, 1, HOLD);
+      send(code, 0, GAP);
+    }
+  };
+  $('panel').addEventListener('keydown', key(true));
+  $('panel').addEventListener('keyup', key(false));
+}
+start().catch(fail);
+</script>
+</html>

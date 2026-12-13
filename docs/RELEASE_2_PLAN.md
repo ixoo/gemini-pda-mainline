@@ -17,7 +17,7 @@ was: without the side key, the Gemini starts it as before.
 | 2 | CPU scaling, and with it the A72s, starts only if `cpufreq-at-boot` exists on that partition | A new device would run slower, with no scaling | On by default, with the switch on the card |
 | 3 | No tool writes the first `boot2` for anyone but the author ([gap 6](RELEASE_READINESS.md#known-gaps-in-v1)) | Nobody else can start | An installer, below |
 | 4 | `boot2` may hold another system on someone else's Gemini. Not checked on any other unit | The write would remove it | Back it up first, say what is there, and offer the way back |
-| 5 | Wi-Fi, Bluetooth, FM, GNSS and sleep need firmware from the owner's device, which may not be redistributed. [`gemian-firmware`](../experiments/2026-11-06-gemini-arch-root/gemian-firmware) copies it only at card build, and no tool copies the two sleep programs | A published card would have no Wi-Fi and no deep sleep | Copy it on the device at first setup, from the eMMC mounted read-only, with the checksums already known |
+| 5 | Wi-Fi, Bluetooth, FM, GNSS and sleep need firmware that the project may not redistribute, and a published card cannot hold it | A published card would have no Wi-Fi and no deep sleep | **Owner, 2026-12-13:** a script fetches it from Planet's own site. [`planet-firmware`](../experiments/2026-11-06-gemini-arch-root/planet-firmware) does, in about 5 MB ([record](hardware/firmware.md#the-same-files-from-planets-own-package)). It runs on the owner's computer while preparing the card, since Wi-Fi itself needs the files. Still open: a place on the card that any computer can write to. The Wi-Fi record stays per device and is copied at first setup |
 | 6 | The station image holds the author's SSH key | It must not ship | The release RAM root already refuses keys; carry that over |
 | 7 | The card's root does not grow to fill the card | 4 GB would fill up quickly | Grow it at first start |
 | 8 | Everything has run on one unit | Other variants, keyboards and firmware versions are unknown | One other unit before the announcement, or an announcement that says so |
@@ -63,7 +63,8 @@ To add, in this order:
 
 1. the notice below, with a key to accept it;
 2. growing the root to the card's size;
-3. the firmware copy, with a plain line for each part that will not work without it;
+3. installing the firmware the owner put on the card and the device's own Wi-Fi record, with a
+   plain line for each part that will not work without it;
 4. joining a Wi-Fi network;
 5. a short closing page: the side key, the shortcuts, how to go back.
 
@@ -105,24 +106,27 @@ From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit
 
 ## Website and a Gemini in the browser
 
-**Possible, with the speed unknown.** QEMU 11.1.4, the version our model uses, already builds for the
-browser (a WebAssembly backend and a `wasm64` host, read in its source). Our model has not been built
-that way.
+**A text Gemini works; the desktop is open.** Since 2026-12-13 our boot image starts unchanged in a web
+page, shows its prompt on the emulated panel and takes typed keys
+([record](../experiments/2026-12-13-gemini-wasm/README.md)).
 
 | Question | What we know |
 | --- | --- |
-| Speed | A native run takes about three minutes for the whole desktop test. The browser will be slower |
-| Graphics | One full-screen pass takes 0.25 to 0.9 s in the model's own interpreter, natively. The fast path uses Apple's Metal; a browser would need it rewritten for WebGPU |
-| Memory | The model has 4 GiB, as the device does. The page needs a smaller one |
-| Download | The card root is gigabytes. It needs a small root, fetched in pieces |
+| Speed | Two to three minutes to the prompt in Chrome on an Apple M3, of which 30 s is a storage wait that can go. Slow typing works; fast typing loses and repeats letters |
+| What makes it possible | A code generator for the browser that is not in QEMU yet, neither in 11.1.4 nor in 11.2.0-rc4, but as patches on its list. QEMU's own interpreter is about 80 times slower than QEMU on the Mac |
+| Download | 5 MB of emulator and a 13 MB boot image. The card root is gigabytes: a desktop needs a small root, fetched in pieces |
+| Memory | 3 GB for the page, as the guest needs 2 |
+| Graphics | Not tried. One full-screen pass takes 0.25 to 0.9 s in the model's own interpreter, natively. The fast path uses Apple's Metal, and a browser would need it rewritten for WebGPU |
+| Browsers | Chrome. Firefox, Safari and phones were not tried |
 | Firmware | None is needed: the model has no radios and no sleep |
 
 1. **The site:** what it is, the notice, features and gaps, how to install, photos and a short recording.
    It does not wait for the emulator.
-2. **Trial:** our kernel to a text prompt in the browser, on a drawing of the Gemini with its keyboard.
-   Measured: time to the prompt and typing delay.
-3. **Decision:** the live desktop only if the trial leaves room for the WebGPU work. Otherwise the text
-   Gemini stays, which is already worth showing.
+2. **The text Gemini:** reliable typing, a release boot image without the author's key, no storage wait,
+   and a drawing of the Gemini with its keyboard.
+3. **A saved state,** so that a visitor does not wait for a boot. The model cannot save one yet.
+4. **The desktop:** only with a saved state and the WebGPU work. The processor is the limit, so a first
+   measurement comes before either.
 
 ## Order of work
 
@@ -130,7 +134,7 @@ that way.
 2. The release kernel and boot image, then a full first start on the author's unit, on a new card.
 3. The installer and its way back, on the author's unit.
 4. Setup instructions followed by someone else, on another unit.
-5. The website, beside 1 to 4. The browser trial runs on its own.
+5. The website, beside 1 to 4. The text Gemini can join later.
 6. Announcement. Then `qemu` and `linux` move out.
 
 ## Owner decisions

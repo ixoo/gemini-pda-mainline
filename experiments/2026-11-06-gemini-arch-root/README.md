@@ -60,6 +60,8 @@ Today's decisions:
 - **Firmware.** The device's own files are copied to `/usr/lib/firmware/mediatek/mt6797/`,
   with no package owning them, by [`gemian-firmware`](gemian-firmware) from the owner's
   Gemian system ([firmware](../../docs/hardware/firmware.md#the-set-the-card-root-carries)).
+  Without that system, [`planet-firmware`](planet-firmware) fetches the same files from Planet's
+  own download first (2026-12-13; not yet tried on a card).
   They are never in a published image.
 
 ### Placement and handover
