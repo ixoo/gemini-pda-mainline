@@ -2001,7 +2001,11 @@ asleep each, one window per state, battery at 97 %, no kernel warning, taint 0:
 [1045](../../patches/v7.3.8/1045-soc-mediatek-mt6797-a72-switch-VPROC2-off-with-both-.patch) clears
 BUCKB's enable bit once the last A72 is dead, after the checks that a new bring-up makes. If one fails
 the rail stays on and the kernel says `BUCKB not switched off`. Compiled in the dev VM with `W=1`, no
-warning; checkpatch clean. The new image differs from 158 by this patch only.
+warning; checkpatch clean.
+
+Candidate: image 159, boot2 `f561c60c…`, kernel package `1d48f8b6…` from `328b631ba`. Against image 158
+only `mt6797-a72.ko` differs: the same kernel, DTB and other modules. Written from the station on
+2026-12-13 with a matching full readback.
 
 - **Hypothesis:** the rail follows the A72s by itself, across many cycles and a suspend.
 - **1. After the start,** on the charger and parked: `0x5e` reads `0x00`. In performance it reads `0x01`
