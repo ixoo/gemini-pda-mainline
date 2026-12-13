@@ -131,8 +131,8 @@ Owner action throughout: real authorship, a truthful DCO and the choice of targe
 
 The ordered path from the station's Wi-Fi to daily use by any owner is the
 [daily-use plan](WIFI_DAILY_USE_PLAN.md). Phases 1 and 2 passed and phase 3 is part done;
-phase 5's interrupt holdoff (0872) and firmware-left-running unload (0876) are on the card. What remains is 2.4 GHz transmit, security modes beyond WPA2-PSK, rekey, the idle disconnect, power saving
-and `ip link down`.
+phase 5's interrupt holdoff (0872) and firmware-left-running unload (0876) are on the card. What remains is 2.4 GHz transmit, security modes beyond WPA2-PSK, rekey, the idle disconnect
+and `ip link down`. 802.11 power save is on by default.
 
 ## Rules of the road
 

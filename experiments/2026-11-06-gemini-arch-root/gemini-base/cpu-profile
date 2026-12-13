@@ -7,7 +7,8 @@
 #   power-save   CPUs 0-3, LL at most 897 MHz, which needs 1.00 V on the rail against 1.20 V
 #                at the top (L is capped at 1209 MHz, its 1.00 V point, before it goes down)
 #   balanced     CPUs 0-7, no cap: the state the station boots in
-#   performance  as balanced, with a quicker schedutil, and on the charger CPUs 8-9, the A72s
+#   performance  as balanced, with a quicker schedutil, and on the charger CPUs 8-9, the A72s,
+#                and Wi-Fi without power save (wifi-power-save)
 # The caps are cpufreq's user limits, so the battery and thermal limits still apply under them.
 # CPUs 8-9 are touched only with their driver loaded: starting one without it hangs. The boot
 # image loads it and parks them. They run only under battery-headroom, which caps
@@ -156,5 +157,6 @@ if [ -d "$modules/mt6797_a72" ]; then
 fi
 for n in 7 6 5 4 3 2 1; do [ "$n" -gt "$last" ] && online $n 0; done
 echo "$*" >"$run/cpu-profile"
+/usr/lib/gemini/wifi-power-save
 status
 exit "$failed"

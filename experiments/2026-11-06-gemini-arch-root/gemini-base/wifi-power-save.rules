@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+# Wi-Fi power save follows the charger and the profile (wifi-power-save).
+ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="bq25890-charger-0", RUN+="/usr/lib/gemini/wifi-power-save"
+ACTION=="add", SUBSYSTEM=="net", ENV{DEVTYPE}=="wlan", RUN+="/usr/lib/gemini/wifi-power-save"

@@ -3097,6 +3097,12 @@ and can be set there. Installed on card-32 the same day.
 - `performance` is balanced with a quicker schedutil and, on the charger only, the two A72s (85).
   Since 86 they are parked while a hot load keeps more than two CPUs busy
   ([T13](../2026-11-01-mt6797-all-cores/README.md)).
+- Wi-Fi power save (87, owner, 2026-12-13) is off in `performance` on the charger, for quicker
+  answers, and on otherwise. [`wifi-power-save`](gemini-base/wifi-power-save) sets it at a profile
+  change, when the charger chip changes, and when the wireless device appears. 87 (`1f516325…`) is
+  built, and the script chose correctly in eight cases against stand-in files. Not installed yet. To
+  check on the Gemini: `iw`'s setting in each profile, the cable in and out, a radio reload, a start with
+  the cable in, and the ping each way. Rollback: 86.
 - The profile holds of power-profiles-daemon (`powerprofilesctl launch`) are not offered. The
   package conflicts with that daemon, since both want the name.
 - 80 also carries `cpus-dark` with the A72 order written for the ten-core retest. With the

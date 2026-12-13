@@ -130,7 +130,7 @@ What keeps it from being anyone's Wi-Fi:
 | Security | WPA2-PSK only. No PMF (`ieee80211w=0`), so no WPA3. No group-key or PTK rekey: EAPOL after the 4-way handshake is dropped. No 802.1X |
 | Roaming | Scan while associated (0430, 0461) ran 171 times on one boot, link kept. `wpa_cli roam` works on one boot, 21 clean at the driver, one TCP stall under a download (0456-0457, 0463-0469). Signal threshold events work at the desk, from data frames (0458, 0470). Three walks on one boot: moved by itself both ways on the first, weak links carry data with rate control (0471) on the third, gaps up to about 27 s. Closed as a success for now by the owner. Open: one access point refuses the handshake; channel 149 not settled; 0473 on a strong link only; fixes in boot2, booted once, no `bgscan` there; no network manager tried |
 | Regulatory | An update that really changes the domain during a lifetime, such as an access point advertising another country than the one set, ends the lifetime until a module reload |
-| Battery | Receive is polled, since the HIF interrupt line never asserted. No 802.11 power save, and no system suspend on this kernel |
+| Battery | 802.11 power save is on by default (fast profile): 86-93 mA against 143 mA on a quiet link with the screen off, for about 95 ms a ping instead of about 30. Receive is interrupt-driven. The radios unload across a deep suspend. Details in phase 5 |
 
 ## Phases
 
