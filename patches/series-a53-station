@@ -1040,3 +1040,4 @@ v7.3.8/1039-arm64-dts-mediatek-gemini-pda-map-the-splash-for-OVL.patch
 v7.3.8/1040-drm-mediatek-stop-a-loader-s-running-overlay-at-prob.patch
 v7.3.8/1041-soc-mediatek-mt6797-spm-sleep-optionally-power-CPU0-.patch
 v7.3.8/1043-wifi-mt6797-let-the-interface-come-up-before-the-att.patch
+v7.3.8/1044-soc-mediatek-check-the-stopped-DVFSP-between-I2C6-tr.patch

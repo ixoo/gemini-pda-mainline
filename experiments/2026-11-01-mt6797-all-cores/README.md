@@ -1845,7 +1845,7 @@ takes the A72s too, CPU9 and CPU8 first, and brings them back last with CPU8 fir
 driver requires. Run against a substituted CPU tree with ten, nine, eight and one CPU online
 and with the screen lit [O]: the order is right, and with the A72s offline it does as before.
 
-**T13: ten cores in the performance profile only (owner, 2026-12-12; predeclared, not run).**
+**T13: ten cores in the performance profile only (owner, 2026-12-12; predeclared, run 1 below).**
 The owner asked for all ten cores in performance mode. This replaces T12's plan of running all
 ten from the boot on, and so its stage 3, the low-battery boots.
 
@@ -1892,6 +1892,33 @@ Stages, each only if the one before passed:
 | 3: CPU8 does not come back | `no-a72`, read the `not prepared` line |
 | 4: a power loss, or the SoC at 80 C | Performance goes back to eight cores |
 | All pass | Daily use. The idle and asleep cost of the rail left on is still to be measured |
+
+**T13 run 1 (2026-12-12, boot `c1b4875b`, image 157): stages 1 and 2 passed, stage 3 stopped.**
+
+- **Stage 1 passed** [O]: on battery at 95 %, `a72=loaded`, `a72-parked`, CPUs 0-7, no cap
+  loaded, taint 0. Both A72s were down about 0.17 s after they came up, and the desktop bar
+  appeared at 18.8 s, against 18.65 s before.
+- **Stage 2 passed** [O]: four suspends of 30 s with the CPU0 power-down, each woken by its timer,
+  Wi-Fi joined 3.0 s after, CPUs 0-7, no new warning.
+- **Stage 3 stopped at its third cycle** [O]. Three times all ten CPUs came up, with equal hashes
+  on CPU0, 8 and 9 and the cap loaded. The fourth time CPU8 was refused: `DVFSP firmware check
+  failed: -112`, then `CPU8 not prepared`. From then on every voltage change was refused too,
+  so the A53s kept the rates they had. Nothing hung, and the profile went back to eight cores.
+- **Cause** [O, from the samples and the source]: the check wants the I2C6 clock gated. In the
+  failing sample it was open, with the firmware's own registers unchanged, and CPU4's voltage
+  write failed in the same microseconds. The check did not wait for transfers already on the bus,
+  and it keeps its fault until a restart. Earlier hotplug runs did not meet it [I]: cpufreq was
+  unloaded, or the rates were held.
+- **Fix:** [1044](../../patches/v7.3.8/1044-soc-mediatek-check-the-stopped-DVFSP-between-I2C6-tr.patch)
+  takes the lock that covers a whole transfer, as the suspend and resume checks do. Compiled in
+  the VM, not run.
+
+The Gemini was asleep when the cable went in, which does not wake it, so the test began only
+at the next key press. That is its usual behaviour.
+
+Run 2, on an image with 1044: stage 1, one suspend, then stages 3 to 5 as above, with fifty cycles
+instead of ten while a load on the A53s keeps their rates moving. Any `-112` line means the cause
+is not, or not only, this one: image 156 back, and no third run.
 
 Also known: with the driver loaded the system reports `Vulnerable` for Spectre-v2 and
 speculative store bypass, which the owner accepted on 2026-11-11.
