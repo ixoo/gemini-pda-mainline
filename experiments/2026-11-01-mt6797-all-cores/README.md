@@ -1935,7 +1935,21 @@ sleep draw open.**
   `11271000.usb` stayed runtime-active with its clocks on though the cable was out, and SODI's
   refusals named AP DMA and USB, not an online CPU. The log has `mtu3 ... ip sleep failed!!!` from a suspend
   refused earlier in that boot with the charger in. That this refusal left USB powered is an
-  inference; BUCKB, left on, is not excluded as part of the draw. To repeat on a fresh boot.
+  inference; BUCKB, left on, is not excluded as part of the draw. Repeated below.
+
+**The sleep draw again** (2026-12-13, boot `c72f333d`, image 158, gemini-base 86, the charger
+out). USB runtime-suspended, no `ip sleep failed`, 92 SODI entries in
+15 s, and still 67.3 mA over 10 min [O]. So USB explains the missing SODI entries at most, not the
+draw. Image 156 drew 46.8 to 47.8 mA over four such windows with the battery at 91 to 94 %; these
+two were at 93 and 97 %. Parked, the A72s leave `vproc-big` (BUCKB) on at 880 mV and `vsram_b` in
+use [O]; that this is the extra 15 to 20 mA is an inference. Next: the same image with
+`/mnt/data/no-a72`, one window.
+
+| Result | Meaning | Next |
+| --- | --- | --- |
+| About 47 mA | Loading and parking the A72s costs the rest | Design BUCKB off while both are down |
+| Above 60 mA | Something else between 156 and 158, or in the setup | Compare the two images, no change to the A72 driver |
+| Between | Part of it | A second window before deciding |
 
 **Eight against ten CPUs, on the charger** [O, boot `99253b32`]. sha512 unless named; the short
 ones are the mean of two runs in opposite orders.

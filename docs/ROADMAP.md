@@ -70,7 +70,7 @@ What is left, in order:
   configuration. Holding the A53 rail at its floor saves only 1 mA; the rest of the gap is not traced to a driver yet.
 - **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144. With the driver and
   start-up fixes it rejoined 7 of 7 times on image 155; watch daily use.
-- **The A72s**: in use in the performance profile on the charger; sleep draw to measure again on a fresh boot
+- **The A72s**: in use in the performance profile on the charger; asleep the station draws 62 to 67 mA with them parked, against 47 mA before
   ([all-cores record](../experiments/2026-11-01-mt6797-all-cores/README.md)).
 - [Power accounting](../experiments/2026-11-01-gemini-power-accounting/README.md) remains a
   design proposal only.
