@@ -169,6 +169,9 @@ hardware.
 
 ## License
 
-Documentation and repository tooling are licensed under the terms in
-[LICENSE](LICENSE). Imported or referenced patches retain their own authorship
-and licensing metadata.
+[MIT](LICENSE), with two exceptions:
+
+- a file that states another license has that one;
+- a patch has the license of the code it changes, which is GPL-2.0 for Linux.
+
+No firmware is included. This project is not affiliated with Planet Computers, MediaTek or Google.

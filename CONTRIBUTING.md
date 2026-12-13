@@ -71,6 +71,14 @@ An internal experiment archive may use a clearly synthetic, non-certifying
 `From:` identity only when it carries no synthetic sign-off and is explicitly
 not submission-ready.
 
+### License of contributions
+
+There is no contributor agreement to sign. Your contribution has the license of the file or code it
+changes, and [MIT](LICENSE) for a new file that states none. Sign off every commit with `git commit -s`:
+it certifies that you may submit the work under that license
+([Developer Certificate of Origin](https://developercertificate.org/)). Say where code you did not
+write comes from, and its license.
+
 ### Tooling and reproducibility
 
 - Pin external source revisions and verify downloads where practical.

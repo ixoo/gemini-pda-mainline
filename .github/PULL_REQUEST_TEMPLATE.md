@@ -32,6 +32,7 @@ Commands/results:
 - [ ] Destructive behavior is explicit, narrowly targeted, and documented.
 - [ ] No firmware, partition dump, secret, personal identifier, or unredacted device log is included.
 - [ ] Third-party material has compatible licensing and documented provenance.
+- [ ] Every commit is signed off (`git commit -s`).
 
 ## Local patch removal condition
 
