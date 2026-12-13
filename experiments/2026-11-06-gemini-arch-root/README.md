@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-06-gemini-arch-root` |
-| Status | `running`: steps 1 to 3 and R1-R5 (2026-11-06 to 2026-11-07) established the handover to a persistent Arch root; since then card-32 is the station's daily persistent Arch root, with gemini-base up to 76, Noctalia 5.7.0-1.1 and Umbriel `94ab596-8` installed (Umbriel 1.0.0-1.1 built, not installed), the root grown to 32 GiB and the first full `-Syu` done on 2026-12-09; earlier stops (R1 console prompt, R2 `nvdata` hash change, R3/R4 Wi-Fi and keymap) are in the observations |
+| Status | `running`: steps 1 to 3 and R1-R5 (2026-11-06 to 2026-11-07) established the handover to a persistent Arch root; since then card-32 is the station's daily persistent Arch root, with gemini-base up to 87 (2026-12-13), Noctalia 5.7.0-1.1 and Umbriel 1.0.0-1.2 installed, the root grown to 32 GiB and the first full `-Syu` done on 2026-12-09; earlier stops (R1 console prompt, R2 `nvdata` hash change, R3/R4 Wi-Fi and keymap) are in the observations |
 | Subsystem | Root filesystem, boot handover, userland |
 | Device variant | The project's development Gemini PDA |
 | Date(s) | 2026-11-06 to 2026-12-10 |
@@ -2448,7 +2448,8 @@ on a device: it needs a station image built at or after `77541707`.
 persistent, systemd-native Arch Linux ARM root on microSD works as the
 station's daily system, joins Wi-Fi with iwd, updates with `pacman` and runs
 a Wayland session on the panel, with no eMMC partition written by the root.
-Umbriel 1.0.0-1.1 is built but not installed or tested on the device.
+Umbriel 1.0.0-1.2 is on the card since 2026-12-10; its carried patches still need
+a session with the owner.
 
 ## Follow-up
 
@@ -2457,9 +2458,7 @@ Umbriel 1.0.0-1.1 is built but not installed or tested on the device.
   through the power-off-charging start. Its T1 and T2r reads, which wrote nothing,
   found `boot` unprotected in that mode on this unit.
 - The left Type-C chip's sink mode belongs in the kernel, with the usb-c work.
-- The [support matrix](../../docs/HARDWARE_SUPPORT.md) changes only once step 4
-  has a result.
-- Umbriel 1.0.0-1.1 on the device, with the owner (keyboard groups and Fn
+- Umbriel 1.0.0 on the device, with the owner (keyboard groups and Fn
   layer, cheatsheet, video colour, idle frame tick, fullscreen column).
 
 ## Daily-use log

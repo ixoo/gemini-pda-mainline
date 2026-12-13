@@ -588,8 +588,9 @@ online CPU, loads the vendor's `pcm_sodi.bin` and powers CPU0 down through
 PSCI `CPU_SUSPEND` `0x1010000` (0854): 90% residency on a blank screen, 12-14
 mA saved with DRAM self-refresh (D7a, D7f in the
 [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). The card root enabled it at boot from gemini-base 71
-and takes CPUs 1-7 offline once the screen is off; since 2026-12-09 it is
-masked on the station, because deep suspend after SODI residency hung
+and takes CPUs 1-7 offline once the screen is off. It was masked from 2026-12-09
+to 2026-12-12, because deep suspend after SODI residency hung, and is on again now that
+suspends power CPU0 down
 ([deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md#8-figures-the-vendor-material-implies)).
 `deep` (`mem`) suspend through the vendor's `pcm_suspend.bin` is the station's
 suspend from gemini-base 75. `dpidle`, `soidle3` and per-core states are not
@@ -758,7 +759,7 @@ and [thermal management](mt6797-thermal-management.md#7-userspace-policy-android
 | CPU clock backend | Read-only MCUMIXED owner and protected-clock/BigiDVFS backends bind; no writable OPP or cpufreq | [Live resource map](mt6797-live-resource-map.md#cpu-dvfs-thermal-idle-and-suspend) |
 | DA921x | Two read-only providers bind; one same-value write/readback proved; no active rail or rollback | [DA921x boundary](da921x-i2c6-a72.md) |
 | cpufreq | Station modules, not upstream: an LL/L clock provider and cpufreq-dt with schedutil over the vendor points up to the firmware's 1.00 V (passed on one boot, A3), and A72 frequency, voltage and cooling with `battery-headroom` caps (T4-T11). The station init loads them at boot when `cpufreq-at-boot` is set | [A53 cpufreq](../../experiments/2026-11-07-mt6797-a53-cpufreq/README.md), [all ten cores](../../experiments/2026-11-01-mt6797-all-cores/README.md) |
-| Idle and suspend | SODI as CPU0's cpuidle state (0854; at boot from gemini-base 71, masked on the station since 2026-12-09); `deep` suspend through the SPM as the station's suspend from gemini-base 75 | [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md), [deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md) |
+| Idle and suspend | SODI as CPU0's cpuidle state (0854; at boot from gemini-base 71, masked from 2026-12-09 to 2026-12-12); `deep` suspend through the SPM as the station's suspend from gemini-base 75 | [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md), [deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md) |
 | Upstream-ready cpufreq/OPP, idle, CPU cooling | Not implemented. Thermal trips exist on the station | [Support matrix](../HARDWARE_SUPPORT.md) |
 
 Mainline deliberately does not copy the vendor HMP/HPS/PPM policy. The durable

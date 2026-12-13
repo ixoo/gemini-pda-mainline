@@ -130,6 +130,14 @@ removes only stale package staging under its dedicated root while holding the
 staging lock. Kernel sources, published packages, and private evidence are not
 staging cleanup targets.
 
+## Lanes of earlier experiments
+
+> [!NOTE]
+> The sections from here to [Remote storage and concurrency](#remote-storage-and-concurrency)
+> describe one-off lanes of experiments from 2026 August to October. They pin the inputs of their
+> day, and a current kernel build uses none of them. They stay so that those records can be
+> followed.
+
 ## Gemian observer compile-review lane
 
 The separate [Gemian Wi-Fi reference experiment](../experiments/2026-09-26-gemian-wifi-reference/README.md)

@@ -15,6 +15,10 @@ and PID limits remain; no PID reuse, rekey, reconnect or -48 adjustment.
 Ten-minute traffic still requires persistent station/channel monitoring and
 completed crypto/key ownership, not another finite join-time increase.
 
+Some older documents here link to scripts and tests that were
+[retired on 2026-10-24](PRUNING_2026-10-24.md). They are in
+[the commit before that](https://github.com/ixoo/gemini-pda-mainline/tree/8ef24875d35e/experiments/2026-10-13-mt6797-wifi-native-delivery-probe).
+
 | Field | Value |
 | --- | --- |
 | ID | `2026-10-13-mt6797-wifi-native-delivery-probe` |

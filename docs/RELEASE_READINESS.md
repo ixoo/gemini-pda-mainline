@@ -1,6 +1,13 @@
 # Release readiness
 
-What v1 is, what it leaves out, and what stands in the way of daily use.
+What v1 is, what it leaves out, and what stood in the way of daily use when it shipped.
+
+> [!NOTE]
+> **This page is about v1, of 2026-11-05.** The daily system has moved on: see the
+> [README's status](../README.md#current-status) and the
+> [second release plan](RELEASE_2_PLAN.md). Two later parts still count:
+> [Code quality](#code-quality) and the
+> [kernel profile draft](#second-release-profile-draft-prepared-2026-12-11) for the second release.
 
 > [!CAUTION]
 > **v1 ships as it is, and you use it entirely at your own risk.** It can corrupt your data,
@@ -114,7 +121,7 @@ Which of them the next release takes, `station-perf` likely excepted, is an owne
   `panic_on_oops`, so an Oops or a lockup stays hung, and a kernel stuck like that no
   longer kicks the charger watchdog, which restores charging in about 47 s (inference
   from the guard record). The command-line value is live on the station and this image;
-no panic has run on either with it.
+  no panic has run on either with it.
 - Remove unless justified: `THERMAL_EMULATION`, `DEVMEM`, `I2C_CHARDEV`, `DEBUG_FS`.
 - Log noise: 150 `dev_info` calls in Wi-Fi and CONSYS with no `dev_dbg`, and "one-shot"
   naming 82 times in Wi-Fi. `wait_for_bt_irq` printed 1939 lines in one Bluetooth run,
@@ -270,6 +277,12 @@ Details are in each experiment's record.
 > manifest. [Roadmap step 1](ROADMAP.md#1-after-v1) owns the order; this section only
 > prepares the kernel profile. The draft series is
 > [`series-release2-draft`](../patches/series-release2-draft).
+>
+> **Out of date since 2026-12-12.** The station series has grown by 1041 (CPU0 powered down in
+> suspend), 1043 (Wi-Fi may come up before the attach is done) and 1044 (the A72 bring-up's race with
+> A53 voltage writes), and the draft stops at 1040. The daily root needs them: `gemini-base` 79 sets
+> 1041's option, 83 and later need an image with 1043, and all ten cores need 1044. SODI is no longer
+> masked either. The text below is as prepared on 2026-12-11.
 
 ### Where the release profile stands
 

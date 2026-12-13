@@ -1,5 +1,11 @@
 # MT6797 Wi-Fi — upstream inventory (draft)
 
+> [!NOTE]
+> **Superseded: a snapshot of 2026-10-25.** The driver has changed since: it joins other channels, has
+> rate control and HT40, receives from its interrupt, and is rebased on Linux 7.3.8. The counts below
+> are not current. The [roadmap](ROADMAP.md#5-upstream) owns the upstream work. Still useful here: how
+> the driver splits into layers, and the gates before any submission.
+
 Offline inventory, 2026-10-25, of what the experiment tree would become as an
 upstream series. No device, no build. It is a draft started in parallel with the
 HT work (owner's order) because HT changes the same areas the upstream boundary

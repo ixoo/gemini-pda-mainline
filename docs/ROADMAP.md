@@ -12,36 +12,29 @@ This file states the order of work and nothing else. The
 candidates, and [`docs/hardware/`](hardware/README.md) owns durable facts. Keep
 this file under 200 lines; move anything else to an experiment record.
 
-The order below was rewritten on 2026-11-04, and its state on 2026-12-10, from the
-[release readiness audit](RELEASE_READINESS.md) and the follow-ups in each record.
-The owner can reorder it, and any step named as an owner decision waits for one. The
-[version it replaces](https://github.com/ixoo/gemini-pda-mainline/blob/754af5b7/docs/ROADMAP.md),
-which stopped at October's boot queue and Wi-Fi throughput series, stays in Git. The
-reviews behind the earlier order are the
-[2026-10-03 project review](../experiments/2026-10-03-project-review/README.md) and the
-[2026-10-05 consolidation](../experiments/2026-10-05-repository-consolidation/README.md),
-which also keeps the [earlier roadmap](../experiments/2026-10-05-repository-consolidation/ROADMAP_2026-10-04.md).
+The order below dates from 2026-11-04 and its state from 2026-12-13. The owner can reorder
+it, and any step named as an owner decision waits for one. The
+[2026-10-05 consolidation](../experiments/2026-10-05-repository-consolidation/README.md)
+keeps the [earlier roadmap](../experiments/2026-10-05-repository-consolidation/ROADMAP_2026-10-04.md).
 
-## Where we stand (2026-12-10)
+## Where we stand (2026-12-13)
 
 - **Working method.** The station's kernel runs from `boot2`, written from the running
   system with full readback, then a power-off and the owner's selection. Since late
   November it hands over to a persistent [Arch Linux ARM root](../experiments/2026-11-06-gemini-arch-root/README.md)
   on microSD (card-32), which is the daily system. New drivers still iterate as modules.
-- **Loaded at boot on the card.** Display, GPU, keyboard, lid, touch, USB SSH, audio through
-  PipeWire, Wi-Fi as WPA2-PSK, Bluetooth, sensors, front camera, video decode, LEDs and
-  A53 cpufreq with voltage scaling and the CCI. [The matrix](HARDWARE_SUPPORT.md) has each
-  one's limits.
+- **What works** is in the [README's status](../README.md#current-status), and each
+  part's limits in [the matrix](HARDWARE_SUPPORT.md).
 - **Power.** Deep suspend through the vendor's SPM program is the daily suspend, at about
-  47-60 mA overnight. A CPU0 idle state below WFI (SODI) is on again since 2026-12-12:
+  47 mA at best and 62-67 mA on image 158, which parks the A72s. A CPU0 idle state below
+  WFI (SODI) is on again since 2026-12-12:
   suspends after SODI hung 5 times of 10 with CPU0 kept powered, and returned 14 of 14 times
   with it powered down, now the default
   ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s run
   only in the performance profile on the charger, since power losses on battery boots of image 138.
-- **Release.** [v1](RELEASE_READINESS.md), declared on 2026-11-04, is a RAM root from
-  before suspend and cpufreq. It [booted once](../experiments/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04).
-  No one else can install or build it yet, and the release profile has fallen behind the
-  station's.
+- **Release.** [v1](RELEASE_READINESS.md), declared on 2026-11-04, is a RAM root from before
+  suspend and cpufreq. No one else can install or build it yet, and its profile has fallen
+  behind the station's.
 - **Not started.** Upstream submission and the modem.
 
 ## Current order of work
@@ -78,10 +71,9 @@ What is left, in order:
 
 ### 3. Small device checks already written down
 
-None of these needs new design. They go with the next convenient boot.
-
-- [LEDs](../experiments/2026-11-04-gemini-aw9120-leds/README.md#follow-up): caps lock as the
-  default trigger on the next image, step 9, and two open questions.
+None needs new design. They go with the next convenient boot.
+- [LEDs](../experiments/2026-11-04-gemini-aw9120-leds/README.md#follow-up): step 9 and two
+  open questions.
 - [Bluetooth T15](../experiments/2026-11-02-gemini-bluetooth/README.md#t15-prepared-where-the-signal-goes-on-a-walk):
   where the signal goes on a walk, with the owner's phone as the control.
 - [Keys](../experiments/2026-11-03-gemini-pmic-keys/README.md#analysis): whether Esc reaches the
@@ -91,7 +83,7 @@ None of these needs new design. They go with the next convenient boot.
 
 ### 4. Each subsystem's next step
 
-Independent of each other, in no fixed order. Each record owns the detail.
+In no fixed order. Each record owns the detail.
 
 | Subsystem | Next, from its record |
 | --- | --- |
@@ -181,7 +173,7 @@ The right-hand column is how far each has got, read from the matrix. It isn't an
 | M3: input and ports | Keyboard incl. wake and LEDs; lid; microSD hotplug; both USB ports and roles | Keyboard with wake, lid, LEDs, microSD hotplug; USB host on the right port only |
 | M4: local interaction | Native DRM, panel, backlight, repeated modesets, calibrated multitouch | A Wayland desktop on Panfrost with touch at boot; panel adopted from the loader |
 | M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI on since 2026-12-12, under watch; A72s on the charger only |
-| M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM has no result |
+| M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM plays, measured mono; no GNSS position |
 | M7: distribution | Released host support, standard artifacts, maintained loader path, distro packaging, tested updates | Arch Linux ARM root with this project's packages and one full upgrade, on one unit |
 | Full variant coverage | Cellular and cameras on equipped variants, or explicit feasibility and rights blockers | Front camera from modules; no modem |
 

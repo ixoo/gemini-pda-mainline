@@ -159,46 +159,24 @@ builds explicitly select a named experiment profile. The rule and validator
 workflow belong in [the kernel workflow](KERNEL_WORKFLOW.md); point-in-time
 counts and findings belong in experiment records.
 
-Point-in-time conformance findings belong in a
-[profile-series audit](../experiments/2026-07-28-profile-series-invariant-audit/README.md);
-remediation order and exit criteria belong in
-[Roadmap gate 0](ROADMAP.md#0-repair-the-profile-series-invariant).
+`./scripts/validate-manifest-series` checks that rule for every profile, and
+`check-repository` runs it. The rule came from a
+[profile-series audit](../experiments/2026-07-28-profile-series-invariant-audit/README.md)
+of July 2026.
 
 Once a change is merged upstream, remove the local patch and record the first
 containing commit or release in the relevant issue and support entry.
 
 ## Current implementation boundary
 
-The repository currently layers the development path as follows:
+The development path keeps the retained BootROM, preloader, ATF and LK. LK starts a
+validated Android-v0 container on the non-primary `boot2`, which holds Linux 7.3.8 with the
+ordered local patches and the station's RAM root. That hands over to the
+[Arch root](../experiments/2026-11-06-gemini-arch-root/README.md) on microSD.
 
-```text
-retained BootROM / preloader / ATF / LK
-  -> validated Android-v0 container on non-primary boot2
-  -> Linux 7.3.8 + ordered local integration patches
-  -> loader-retained console, keyboard, USB gadget shell, restart
-  -> CPU0-7 serviceability baseline
-  -> DVFSP handoff and shared AP-DMA preservation
-  -> MT6797 I2C6 native packed/FIFO short-read and exact short-write contract
-  -> legacy DA921x read-only board contract
-  -> runtime-proven legacy-family read-only regulator provider
-  -> one runtime-proven default-off same-value write/readback
-  -> isolated A72 admission, CPU9 down/restore and bounded load evidence
-  -> incomplete production power management and default-profile integration
-```
-
-| Layer | Implemented boundary | Deliberately outside the claim |
-| --- | --- | --- |
-| Boot container | Reproducible, validated non-primary development images | Standard upstream bootloader ownership |
-| Console/display | Loader-retained simple framebuffer and fbcon | Native DRM, DSI, panel, and backlight ownership |
-| Input | AW9523 plus generic matrix path | Complete key/wake/rollover regression protocol |
-| USB | Peripheral gadget Ethernet and development shell | Host mode, role switching, charging, both-port mapping |
-| Restart | Native MT6797 TOPRGU restart | Full power-off, suspend, and every reset source |
-| CPU | A53 serviceability plus isolated dual-A72 topology, bounded execution and CPU9 down/restore | Default A72 integration, general hotplug/stress, OPP/cpufreq, idle, protection and suspend |
-| I2C6 | Exact native packed/FIFO one-byte pointer plus one-byte read and one reviewed two-byte same-value write | Arbitrary messages or writes, failure recovery, stress, and resume |
-| External regulator | Read-only legacy-family board tuple, two-provider registration, and one default-off same-value write/readback | Active rail transitions, production ownership, rollback, consumers, resume |
-
-This table is an implementation map, not an experiment ledger. Exact runtime
-evidence and negative results remain in the linked experiment directories.
+What each subsystem does and does not do on that path is in the
+[support matrix](HARDWARE_SUPPORT.md), and the A72 regulator and I2C6 contract in the
+[DA921x boundary](hardware/da921x-i2c6-a72.md). Neither is repeated here.
 
 ## Parallel ownership
 

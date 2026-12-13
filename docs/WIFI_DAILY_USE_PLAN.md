@@ -1,6 +1,12 @@
 # Wi-Fi for daily use, for anyone: plan
 
-Status: plan, updated 2026-11-01.
+> [!NOTE]
+> **State on 2026-12-13.** Phases 1 and 2 passed, and phases 3 to 5 are part done. Wi-Fi is in
+> daily use on the Arch root with iwd, on the owner's network. What is left is in the
+> [roadmap](ROADMAP.md#phase-b-usable-wi-fi), and what is shown in the
+> [support matrix](HARDWARE_SUPPORT.md). The list below is the history, oldest first, so its early
+> entries are out of date.
+
 - Phase 1 (one clean driver) passed on station 24
   ([record](../experiments/2026-10-31-mt6797-wifi-clean-driver/README.md));
   its 2.5 h hold was not repeated.
@@ -88,7 +94,7 @@ Status: plan, updated 2026-11-01.
   failure, one `WLAN restart` 6 ms later, and iwd's new interface was connected with an address 3 s after the
   restart. Bluetooth and FM re-probed and their devices were present afterwards; neither was exercised. It's by design so far: `remove_interface` sets `closing` and `stop` closes the join, so that a
   firmware BSS slot is never reused. Fixing it means re-arming after a close, which needs device tests. Not started.
-- Phases 5-6 are not started.
+- Phase 5 is part done, [below](#5-battery). Phase 6 is not started.
 Priorities stay in the [roadmap](ROADMAP.md#phase-b-usable-wi-fi). Demonstrated support stays in
 [HARDWARE_SUPPORT](HARDWARE_SUPPORT.md). This page orders the work and
 states what "done" means at each step.

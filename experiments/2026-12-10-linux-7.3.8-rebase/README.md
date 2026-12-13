@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-12-10-linux-7.3.8-rebase` |
-| Status | `running`: image 146 (7.3.8, station-dvfs) boots the station to the card root with Wi-Fi, display, Bluetooth and USB SSH; system suspend with the cable in and the host awake is refused by mtu3, as on 7.1.3; a suspend with the cable out is not yet tested |
+| Status | `running`: image 146 (7.3.8, station-dvfs) boots the station to the card root with Wi-Fi, display, Bluetooth and USB SSH; system suspend with the cable in and the host awake is refused by mtu3, as on 7.1.3; suspends with the cable out returned on later 7.3.8 images ([deep suspend](../2026-11-30-mt6797-deep-suspend-daily/README.md)) |
 | Subsystem | Kernel baseline, all station patches |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-12-10 |

@@ -128,11 +128,8 @@ history. Every selected patch must also appear in `patches/series` in the same
 relative order.
 
 Every manifest profile must be checked against this invariant, not merely
-checked for an existing series file and applicable patches. The active
-[profile-series invariant audit](../experiments/2026-07-28-profile-series-invariant-audit/README.md)
-records the point-in-time result; do not select a profile it rejects.
-Remediation order and exit criteria are owned by
-[Roadmap gate 0](ROADMAP.md#0-repair-the-profile-series-invariant).
+checked for an existing series file and applicable patches.
+`./scripts/validate-manifest-series` does that, and `check-repository` runs it.
 
 When the effective series changes, the next preparation replaces only its
 generated guest source tree. Never make unique edits there. Export reviewable
@@ -150,7 +147,7 @@ The default `full` profile uses `configs/gemini.fragment`. Put reusable board
 options there with the patch that requires them.
 
 `full` is the manifest's default and its invariant test requires it, but it is the
-whole canonical `patches/series`, about 1,450 patches, and no recent image comes from
+whole canonical `patches/series`, about 1,050 patches, and no recent image comes from
 it. It stays as the canonical-series check, not a build to boot. The station's live
 profile is `mt6797-a53-station-dvfs`, and the release's is `mt6797-a53-release`; name
 one with `KERNEL_PROFILE` for any real build.
@@ -346,11 +343,12 @@ A partition checksum proves stored bytes, not selection or runtime execution.
 ## Developing on the station with modules
 
 The [mainline station](../experiments/2026-10-30-mainline-dev-station/README.md)
-is the working system: a RAM root on `boot2`, reached over USB SSH.
+is the boot image on `boot2`: a RAM root, reached over USB SSH, that hands over to the
+[Arch root](../experiments/2026-11-06-gemini-arch-root/README.md) on microSD, the daily system.
 
-- **New drivers are modules.** Build them `=m` in the `mt6797-a53-station-a72`
+- **New drivers are modules.** Build them `=m` in the `mt6797-a53-station-dvfs`
   profile, the one boot2 runs. Check the profile before composing an image: the
-  plain `mt6797-a53-station` profile lacks the A72 options.
+  `mt6797-a53-station` and `mt6797-a53-station-a72` profiles lack later options.
 - **Iterate without a boot.** Build from a pushed commit, fetch with the same
   `KERNEL_PROFILE` and `BUILD_MODULES=1`, copy the `.ko` to the station's RAM,
   check its hash, then `rmmod` and `insmod`. VM compile checks are fine between

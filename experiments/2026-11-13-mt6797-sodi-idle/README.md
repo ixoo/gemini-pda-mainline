@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-13-mt6797-sodi-idle` |
-| Status | `completed`: SODI works as CPU0's idle state only with CPU0 powered down through PSCI (0851, 0852, 0854); with the display pair masked (0859) it takes DRAM into self-refresh and saves 12-14 mA in test windows (D7f); the legacy entry with CPU0 in WFI hangs at low operating points and was abandoned; packaged to load at boot in gemini-base 71; masked on the station since 2026-12-09 because a deep suspend after SODI residency hangs, continued in [deep suspend for daily use](../2026-11-30-mt6797-deep-suspend-daily/README.md) |
+| Status | `completed`: SODI works as CPU0's idle state only with CPU0 powered down through PSCI (0851, 0852, 0854); with the display pair masked (0859) it takes DRAM into self-refresh and saves 12-14 mA in test windows (D7f); the legacy entry with CPU0 in WFI hangs at low operating points and was abandoned; packaged to load at boot in gemini-base 71; masked on the station from 2026-12-09 to 2026-12-12 because a deep suspend after SODI residency hung, and on again with CPU0 powered down for suspends, continued in [deep suspend for daily use](../2026-11-30-mt6797-deep-suspend-daily/README.md) |
 | Subsystem | SPM, cpuidle, PSCI `CPU_SUSPEND`, SYS_CIRQ, `mt6797-spm-sleep` module |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-13 to 2026-11-24 |

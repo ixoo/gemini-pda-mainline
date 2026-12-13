@@ -451,6 +451,6 @@ return, since a suspend, unlike a SODI period, had no CPU0 timer backstop
 firing, so whether 0879 recovers a hang is not shown. In all, 5 of 10 idle
 suspends after SODI hung with CPU0 kept powered. With CPU0 powered down
 through PSCI at entry (patch 1041, `sleep_cpu_pdn=1`, the station's default),
-7 of 7 returned on images 152 and 154, one of them after 9.79 h. Seven returns
-do not exclude a rarer hang. `gemini-sodi` is unmasked on the station since
+14 of 14 returned on images 152, 154 and 155, one of them after 9.79 h. That does
+not exclude a rarer hang. `gemini-sodi` is unmasked on the station since
 2026-12-12 and needs that setting.
