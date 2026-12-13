@@ -548,3 +548,27 @@ brightness change across the frame. The lens and the screen's viewing angle were
 than their targets.
 
 Not shown: daylight or room lamps, and the picture in a call with another person.
+
+## L6: red and blue were swapped in the browser
+
+Same boot, 2026-12-13. After L5 the owner compared a test call with a phone photo of the same scene: navy blue parts were
+orange-brown in the call, and a warm ceiling was blue.
+
+The sensor's "100% Colour Bars" test pattern, at 1280x720, read in eight places:
+
+| Path | Order seen |
+| --- | --- |
+| libcamera's `cam`, as XRGB8888, BGR888 and RGB888 | white, yellow, cyan, green, magenta, red, blue, black |
+| A page in qutebrowser, camera and received video | white, cyan, yellow, green, magenta, blue, red, black |
+| The same page with the fix | white, yellow, cyan, green, magenta, red, blue, black |
+
+The browser takes `V4L2_PIX_FMT_RGB24` from libcamera's V4L2 shim, which holds red first as V4L2 defines it, and reads it as blue
+first. The fix is local: with `LIBCAMERA_V4L2_SWAP_RGB24` set, the shim (`libcamera-mt6797` 0.7.2-4) swaps the two 24-bit formats, and
+the qutebrowser wrapper (`gemini-base` 89) sets it. Other programs see no change. Chromium's source was not read.
+
+This corrects L3 to L5: every picture in a page until now, the first real call included, had red and blue swapped. L4 and L5
+measured colours with `cam`, before the fault, so their matrix, white balance and exposure figures stand, but they say
+nothing of what a page showed. The L4 colour bar check also used `cam`.
+
+The test call then encoded 26 to 29 frames a second on eight cores, with taint 0. Not shown: the fixed colours in a call with another
+person.
