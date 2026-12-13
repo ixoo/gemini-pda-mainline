@@ -463,7 +463,7 @@ A local test page opened the camera and sent it to itself over WebRTC, encoded i
 | --- | --- | --- | --- |
 | 1 (screen off) | 640x480 | 10 to 20 | 4 to 6 |
 | 10 | 640x480 | 30 | 29 to 30 |
-| 10, with the microphone | 1280x720 | 31 | 30, at 1280x720 after about 16 s of bandwidth ramp |
+| 10, with a muted microphone track | 1280x720 | 31 | 30, at 1280x720 after about 16 s of bandwidth ramp |
 
 - Started from the desktop with the packages installed, qutebrowser asked before giving the page the camera, and the page then ran.
 - The browser asked Noctalia to keep the screen on ("Video Wake Lock"), so the cores stay on in a call.
@@ -472,5 +472,5 @@ A local test page opened the camera and sent it to itself over WebRTC, encoded i
   `mt6797-vdec: decode timed out` was logged around these playback runs; which run, and why, is unknown.
 - No camera error and taint 0. The picture was upright. No frame was kept.
 
-Not shown: a call with another person or on a public service, left and right, use on battery (eight cores, balanced
+Not shown: sound, since the microphone was muted in PipeWire throughout; a call with another person or on a public service, left and right, use on battery (eight cores, balanced
 profile), suspend while streaming, colour accuracy, or a name better than the device-tree path that pages show for the camera.
