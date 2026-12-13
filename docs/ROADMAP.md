@@ -26,7 +26,7 @@ keeps the [earlier roadmap](../experiments/2026-10-05-repository-consolidation/R
 - **What works** is in the [README's status](../README.md#current-status), and each
   part's limits in [the matrix](HARDWARE_SUPPORT.md).
 - **Power.** Deep suspend through the vendor's SPM program is the daily suspend, at about
-  47 mA at best and 62-67 mA on image 158, which parks the A72s. A CPU0 idle state below
+  47 mA at best and 49.5 mA on image 159, which switches the parked A72s' supply off. A CPU0 idle state below
   WFI (SODI) is on again since 2026-12-12:
   suspends after SODI hung 5 times of 10 with CPU0 kept powered, and returned 14 of 14 times
   with it powered down, now the default
@@ -63,8 +63,8 @@ What is left, in order:
   configuration. Holding the A53 rail at its floor saves only 1 mA; the rest of the gap is not traced to a driver yet.
 - **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144. With the driver and
   start-up fixes it rejoined 7 of 7 times on image 155; watch daily use.
-- **The A72s**: in use in the performance profile on the charger; asleep the station draws 62 to 67 mA with them parked, against 48 mA
-  without their driver. Next: their supply off while both are down
+- **The A72s**: in use in the performance profile on the charger; asleep the station draws 49.5 mA with their supply
+  off (image 159), against 62 to 67 mA before. Next: a whole night's draw
   ([all-cores record](../experiments/2026-11-01-mt6797-all-cores/README.md)).
 - [Power accounting](../experiments/2026-11-01-gemini-power-accounting/README.md) remains a
   design proposal only.

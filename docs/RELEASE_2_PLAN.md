@@ -21,7 +21,7 @@ was: without the side key, the Gemini starts it as before.
 | 6 | The station image holds the author's SSH key | It must not ship | The release RAM root already refuses keys; carry that over |
 | 7 | The card's root does not grow to fill the card | 4 GB would fill up quickly | Grow it at first start |
 | 8 | Everything has run on one unit | Other variants, keyboards and firmware versions are unknown | One other unit before the announcement, or an announcement that says so |
-| 9 | The current image sleeps at 62 to 67 mA against 47 mA before ([record](../experiments/2026-11-01-mt6797-all-cores/README.md)) | Battery life | The parked A72s cost it: 48 mA without them. Next: their supply off while they are down |
+| 9 | Image 158 slept at 62 to 67 mA against 47 mA before ([record](../experiments/2026-11-01-mt6797-all-cores/README.md)) | Battery life | Fixed in image 159: 49.5 mA asleep, with the A72s' supply off while they are down (patch 1045) |
 
 ## Repositories (proposed)
 

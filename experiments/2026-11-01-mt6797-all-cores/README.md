@@ -2022,6 +2022,18 @@ only `mt6797-a72.ko` differs: the same kernel, DTB and other modules. Written fr
 | The rail stays on | A check fails in the hotplug path | Read the message; no harm, as before |
 | A return fails | Switching the rail often is not safe | Back to 158, the patch comes out |
 
+**Result: all three stages passed** [O, boot `af90d742`, image 159, gemini-base 87, 2026-12-13].
+
+1. Parked on the charger `0x5e` reads `0x00`. In performance it reads `0x01`, `0-9` are online and the
+   A72s reach 1677 MHz.
+2. 3 and then 50 cycles under a changing A53 load: the rail was off in every parked state and on in
+   every other, and the hashes on CPU0, 8 and 9 were equal every tenth.
+3. One 600.4 s window asleep with the cable out: **49.5 mA** (8,256 uAh), against 66.8 mA with the rail
+   on and 49.3 mA with it switched off by hand in T14. The rail was still off afterwards.
+
+No `BUCKB not switched off` message, no kernel warning, taint 0. So image 159 is the daily one and
+image 158 the fallback. One window on one unit; a whole night is not measured.
+
 **Eight against ten CPUs, on the charger** [O, boot `99253b32`]. sha512 unless named; the short
 ones are the mean of two runs in opposite orders.
 
