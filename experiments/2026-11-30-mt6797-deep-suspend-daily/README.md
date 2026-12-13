@@ -1056,6 +1056,10 @@ modules stay loaded here: A5 as written above also unloads them.
 | 1 mA or more lower with the GPU out | The supply costs that asleep | Two more windows, then VGPU and the LDOs off at suspend in the MT6797 ops |
 | Less than 1 mA apart | Within the spread of single windows | Leave it |
 
+**Result** (2026-12-13, boot `f1948c32`, image 158, gemini-base 87, A72 driver not loaded): 46.2 mA with
+Panfrost unloaded and VGPU off, 46.9 mA with both back [O]. 0.7 mA apart, so it is left alone. Both
+windows slept 600.4 s with no taint, Wi-Fi rejoined, and the GPU and the session came back.
+
 ### Result of the A53 floor run (2026-12-12, boot `5bec6f96`, image 155)
 
 10:40 to 12:07 EST, gemini-base 79-1, cable out, battery 94 to 91 % at the windows'

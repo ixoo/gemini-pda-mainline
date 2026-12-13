@@ -1951,6 +1951,12 @@ use [O]; that this is the extra 15 to 20 mA is an inference. Next: the same imag
 | Above 60 mA | Something else between 156 and 158, or in the setup | Compare the two images, no change to the A72 driver |
 | Between | Part of it | A second window before deciding |
 
+**Without the A72s** (2026-12-13, boot `f1948c32`, the same image 158, gemini-base 87, `no-a72` set, the
+charger out at 95 %): 48.0 mA over 600 s [O]. Two more windows on that boot with the desktop closed drew
+46.2 and 46.9 mA. So loading and parking the A72s costs the other 15 to 20 mA asleep. That BUCKB and
+`vsram_b`, left on, draw it is still an inference. The flag is removed again. Next, not started:
+BUCKB off while both A72s are down, in the A72 driver, which needs a new image.
+
 **Eight against ten CPUs, on the charger** [O, boot `99253b32`]. sha512 unless named; the short
 ones are the mean of two runs in opposite orders.
 
