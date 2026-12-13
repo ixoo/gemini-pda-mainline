@@ -1037,6 +1037,25 @@ selection, and `sudo python3 /var/tmp/suspend-draw.py boot`: it must show `gemin
 active, `sodi_disabled` 0, `sleep_cpu_pdn` Y, taint 0, Wi-Fi joined with `iwd_after_phy_s`
 above 0 and no refusal.
 
+### A5, the GPU's supply (predeclared 2026-12-13; owner agreed to the closed session)
+
+Panfrost keeps VGPU and the GPU LDOs on while loaded, a suspend included, though the GPU's
+domains are off [source]. Unloading it turns VGPU off, then the LDOs, so the RT5735 and MFG clock
+modules stay loaded here: A5 as written above also unloads them.
+
+- **Run:** session stopped, panel blanked through `fb0`, CPU0 alone, SODI on, cable out. One 600 s
+  window with Panfrost unloaded, then one with it loaded again. Same boot, no flash. It follows the
+  A72 window of the [all-cores record](../2026-11-01-mt6797-all-cores/README.md), on that boot.
+- **Why a pair:** the closed session may change the draw by itself, so the windows of the running
+  desktop do not serve as the base.
+- **Stop:** VGPU not reported off after the unload, or on after the load; any stop of
+  `suspend-draw.py`. The GPU and the session come back however it ends.
+
+| Result | Meaning | Next |
+| --- | --- | --- |
+| 1 mA or more lower with the GPU out | The supply costs that asleep | Two more windows, then VGPU and the LDOs off at suspend in the MT6797 ops |
+| Less than 1 mA apart | Within the spread of single windows | Leave it |
+
 ### Result of the A53 floor run (2026-12-12, boot `5bec6f96`, image 155)
 
 10:40 to 12:07 EST, gemini-base 79-1, cable out, battery 94 to 91 % at the windows'
