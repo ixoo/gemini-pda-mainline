@@ -665,7 +665,8 @@ experiments/2026-07-11-uart-identification/
   results/       small sanitized logs, tables, or summaries
 ```
 
-Copy `experiments/TEMPLATE.md` to the new directory as `README.md`. Omit unused
+Copy `experiments/TEMPLATE.md` to the new directory as `README.md`. For a device
+session, [`DEVICE_SESSION.md`](DEVICE_SESSION.md) is an optional planning template. Omit unused
 subdirectories. Code must state its dependencies and default to read-only or
 dry-run behavior. A command that can modify hardware must require an explicit
 target and opt-in flag.

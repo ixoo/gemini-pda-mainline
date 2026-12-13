@@ -144,7 +144,6 @@ docs/          architecture, safety, workflow, support, and hardware facts
 experiments/   one directory per investigation, including scripts and results
 kernel/        pinned upstream manifest
 patches/       ordered reviewable patch series
-project/       template for planning one device session
 scripts/       safe build, validation, backup, and device helpers
 vm/            development VM definition
 ```

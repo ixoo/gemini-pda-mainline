@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Superseded: a snapshot of 2026-10-25.** The driver has changed since: it joins other channels, has
 > rate control and HT40, receives from its interrupt, and is rebased on Linux 7.3.8. The counts below
-> are not current. The [roadmap](ROADMAP.md#5-upstream) owns the upstream work. Still useful here: how
+> are not current. The [roadmap](../../docs/ROADMAP.md#5-upstream) owns the upstream work. Still useful here: how
 > the driver splits into layers, and the gates before any submission.
 
 Offline inventory, 2026-10-25, of what the experiment tree would become as an
@@ -15,8 +15,8 @@ rows are marked **moving** and are re-read when the HT chain lands.
 Source: the 7.1.3 `mt6797-a53-wifi-lifecycle` profile's series
 (`patches/series-a53-wifi-lifecycle`, retired with the 7.3.8 rebase) and the
 lifecycle fragment. Priorities stay
-in the [roadmap](ROADMAP.md); measured support in
-[hardware support](HARDWARE_SUPPORT.md).
+in the [roadmap](../../docs/ROADMAP.md); measured support in
+[hardware support](../../docs/HARDWARE_SUPPORT.md).
 
 ## The tree today
 

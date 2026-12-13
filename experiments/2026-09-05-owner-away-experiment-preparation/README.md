@@ -43,7 +43,7 @@ membership does not imply readiness.
 The initial preparation design involved documentation only; it performed no
 device access, build, installation or runtime observation. Subsequent milestones
 belong in their own records. Preparation uses the
-[session contract](../../project/DEVICE_SESSION.md) and
+[session contract](../DEVICE_SESSION.md) and
 [safety policy](../../docs/SAFETY.md).
 
 Future packets must specify finite action/time budgets, refusal conditions,
