@@ -90,7 +90,7 @@ In no fixed order. Each record owns the detail.
 | [A72](../experiments/2026-11-01-mt6797-all-cores/README.md#follow-up-full-support-before-loading-by-default) | On in the performance profile on the charger, parked under hot loads of three tasks or more; never on battery |
 | [GPU](../experiments/2026-11-02-mali-t880-first-job/README.md#follow-up) | A cap under real heat; VGPU and the LDOs off at idle; clocks above 520 MHz are a separate decision |
 | [Display](hardware/display-panel.md) | Linux's own panel init; the [review items](../experiments/2026-11-02-gemini-native-display/README.md#what-stands-before-upstream) |
-| [Camera](../experiments/2026-11-04-gemini-camera-receiver/README.md#what-this-does-not-show) | A call with another person, on charger and battery; suspend while streaming; an SMI driver; M4U in place of the bypass; ruling out stray writes |
+| [Camera](../experiments/2026-11-04-gemini-camera-receiver/README.md#what-this-does-not-show) | A call on battery; the GPU timeouts seen in a call; colour in other lights; suspend while streaming; an SMI driver; M4U in place of the bypass; ruling out stray writes |
 | [Audio](hardware/mt6351-accdet.md) | Headset classification and buttons; the earpiece; other rates |
 | [Touch](../experiments/2026-11-02-gemini-touchscreen-module/README.md#follow-up) | Positions on screen, a panel power cycle, suspend |
 | [Sensors](../experiments/2026-10-06-gemini-i2c1-sensors/README.md#limitations) | The IMU's interrupt, buffered capture, suspend |

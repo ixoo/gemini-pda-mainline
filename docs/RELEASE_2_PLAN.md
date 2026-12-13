@@ -143,7 +143,7 @@ From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit
 | Video decoding in hardware (H.264, HEVC, VP9) | All ten cores: on the charger, in Performance | |
 | Sleep and wake, lid, charge limit while running | FM radio: by hand, mono | |
 | microSD at full UHS speed | Light, proximity and motion sensors: no automatic use | |
-| | Front camera: in the browser, tested with itself only so far | |
+| | Front camera: video calls in the browser, colours tuned for one light | |
 | Updates with `pacman` | Battery life: about 47 mA asleep at best | |
 
 **What you can do that the stock systems did not offer** (to check, line by line, before publishing):

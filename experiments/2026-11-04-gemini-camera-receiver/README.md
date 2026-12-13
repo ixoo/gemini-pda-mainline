@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-04-gemini-camera-receiver` |
-| Status | `completed`: the front camera streams through libcamera to the panel (L2, 150 of 150 frames, owner "reviewed and ok"), mirrored by default, and reaches web pages in qutebrowser (L3, a loopback call at 1280x720 and 30 frames a second); a call with another person, auto exposure in bright light (offered, not run), colour accuracy and upstreaming remain open |
+| Status | `completed`: the front camera streams through libcamera to the panel (L2, 150 of 150 frames, owner "reviewed and ok"), mirrored by default, and reaches web pages in qutebrowser (L3, L4: a video call with another person, sound both ways); a colour matrix is fitted for one light (L4); auto exposure in bright light (offered, not run), colour accuracy under other lights and upstreaming remain open |
 | Subsystem | SENINF second interface, MIPI RX analog, CSI-2, Hi-556 streaming |
 | Device variant | Planet Computers Gemini PDA, MT6797X, boot2 station |
 | Date(s) | 2026-11-04 |
@@ -474,3 +474,38 @@ A local test page opened the camera and sent it to itself over WebRTC, encoded i
 
 Not shown: sound, since the microphone was muted in PipeWire throughout; a call with another person or on a public service, left and right, use on battery (eight cores, balanced
 profile), suspend while streaming, colour accuracy, or a name better than the device-tree path that pages show for the camera.
+
+## L4: a real call, and colour
+
+Same boot, 2026-12-13. The owner made a video call from qutebrowser on the charger: the other person saw and heard them. The
+picture was "all greyscale".
+
+During the call the kernel logged four `panfrost: gpu sched timeout` lines between 6210 and 6215 s, with no taint and no
+lasting fault. Their cause is unknown.
+
+Observed:
+
+- The sensor's colour bars came through libcamera as pure cyan, green, magenta and red, so the colour filter order is right.
+- Raw averages at 6 lines of exposure: 64.1 to 64.2 at gain code 0, 65.3 to 66.3 at 240. The black level is 64 of 1023.
+- `hi556` had no black level in our helper and no tuning file, so libcamera guessed the level and applied no colour matrix.
+- The camera faced a laptop screen showing 16 flat sRGB colours besides black, at fixed exposure and gain, reading raw averages
+  of the frame's centre less the black frame. The screen's white fell by 16 percent between the first and last reading, so the first
+  was dropped and each colour was fitted with its own scale.
+
+The fitted matrix, after white balance (red 1.79, blue 1.48), with rows summing to 1:
+
+| | R | G | B |
+| --- | --- | --- | --- |
+| R | 1.6347 | -0.6904 | 0.0557 |
+| G | -0.2428 | 1.5176 | -0.2748 |
+| B | 0.0509 | -0.5982 | 1.5473 |
+
+Before it, the coloured patches had about half to two thirds of their target chroma. On the same patches, the error in CIELAB a*b*
+fell from 70 to 1 for green, 69 to 1 for blue, 49 to 21 for red and 11 to 2 for a skin tone. These are the patches it was
+fitted to, so this is the fit's residual, not an independent test.
+
+With `libcamera-mt6797` 0.7.2-2, which has both, six stripes on the same screen came out more saturated through the whole
+chain (green 0.27 to 0.58, yellow 0.31 to 0.50, blue 0.36 to 0.45), with libcamera's own white balance and the room in view.
+1280x720 still ran at 30 frames a second on eight cores. Only averages were kept, no frame.
+
+Not shown: colour under daylight or room lamps, since one screen gave one light; lens shading; noise; a second unit.
