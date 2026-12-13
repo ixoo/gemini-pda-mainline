@@ -7,6 +7,6 @@ T='traceoff:1 if msg ~ "*gpu sched timeout*"'
 echo "!$T" >events/printk/console/trigger 2>/dev/null
 echo "$T" >events/printk/console/trigger || exit 1
 echo 'dev_name ~ "*gpu*"' >events/devfreq/devfreq_frequency/filter
-for e in queue run done; do echo 1 >events/gpu_scheduler/drm_sched_job_$e/enable; done
+for e in queue run "done"; do echo 1 >events/gpu_scheduler/drm_sched_job_$e/enable; done
 echo 1 >events/devfreq/devfreq_frequency/enable; echo 1 >events/printk/console/enable; echo 1 >tracing_on
 cat tracing_on; grep -v "^#" events/printk/console/trigger
