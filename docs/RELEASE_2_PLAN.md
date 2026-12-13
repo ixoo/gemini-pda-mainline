@@ -1,0 +1,144 @@
+# Second release: plan
+
+> [!NOTE]
+> **Draft, 2026-12-13.** The scope is the owner's request of that day. The choices marked
+> *proposed* await the owner, and nothing here is built. It adds to the
+> [kernel profile draft](RELEASE_READINESS.md#second-release-profile-draft-prepared-2026-12-11).
+
+**Goal.** A Gemini owner puts our system on a microSD card and one boot image in `boot2`, starts it
+with the side key, answers a few questions and has a desktop. The system they already use stays as it
+was: without the side key, the Gemini starts it as before.
+
+## What has to be fixed first
+
+| # | Finding | Why it blocks | Fix |
+| --- | --- | --- | --- |
+| 1 | The boot image mounts the `linux` partition read-write at each start and writes marker files there ([init](../experiments/2026-10-30-mainline-dev-station/initramfs/init)). On a tester's Gemini that can be their Gemian root | It breaks the promise above | Never mount it read-write. Markers and switches go on the card |
+| 2 | CPU scaling, and with it the A72s, starts only if `cpufreq-at-boot` exists on that partition | A new device would run slower, with no scaling | On by default, with the switch on the card |
+| 3 | No tool writes the first `boot2` for anyone but the author ([gap 6](RELEASE_READINESS.md#known-gaps-in-v1)) | Nobody else can start | An installer, below |
+| 4 | `boot2` may hold another system on someone else's Gemini. Not checked on any other unit | The write would remove it | Back it up first, say what is there, and offer the way back |
+| 5 | Wi-Fi, Bluetooth, FM, GNSS and sleep need firmware from the owner's device, which may not be redistributed. [`gemian-firmware`](../experiments/2026-11-06-gemini-arch-root/gemian-firmware) copies it only at card build, and no tool copies the two sleep programs | A published card would have no Wi-Fi and no deep sleep | Copy it on the device at first setup, from the eMMC mounted read-only, with the checksums already known |
+| 6 | The station image holds the author's SSH key | It must not ship | The release RAM root already refuses keys; carry that over |
+| 7 | The card's root does not grow to fill the card | 4 GB would fill up quickly | Grow it at first start |
+| 8 | Everything has run on one unit | Other variants, keyboards and firmware versions are unknown | One other unit before the announcement, or an announcement that says so |
+| 9 | The current image sleeps at 62 to 67 mA against 47 mA before ([record](../experiments/2026-11-01-mt6797-all-cores/README.md)) | Battery life | Under test |
+
+## Repositories (proposed)
+
+`gemini-pda-*`, since `gemini-*` alone reads as Google's Gemini.
+
+| Repository | Holds | From here |
+| --- | --- | --- |
+| `gemini-pda-mainline` | The front door: what it is, support matrix, hardware facts, experiments and evidence | Stays, with its history |
+| `gemini-pda-linux` | Patches, configs, device trees, manifest, kernel build and packages | `patches/`, `configs/`, `kernel/`, part of `scripts/` |
+| `gemini-pda-arch` | `gemini-base`, the desktop packages, the boot image's RAM root, card builder, installer, first setup, releases | `experiments/2026-11-06-gemini-arch-root/`, `…-mainline-dev-station/initramfs` |
+| `gemini-pda-qemu` | The emulator, GPL-2.0-or-later | `experiments/2026-12-12-gemini-qemu/` |
+| `gemini-pda-site` | The website and the browser demo | New |
+
+- **Order:** `arch` first, since the release is built from it; then `qemu`, when its current work
+  pauses; `linux` last. The kernel build servers, `check-repository` and 116 paths in our scripts and
+  configs point into this repository, so moving the kernel before the release would risk the release.
+- **Method:** moved with history, then replaced here by a link, so each file has one home. Experiment
+  records stay here and keep their old links through Git.
+
+## Getting started, as a user would see it
+
+1. Check that your current system starts, and back up.
+2. Write the card image to a microSD card from any computer.
+3. Run the installer once from Gemian. It checks the device, saves the old `boot2` to the card, writes
+   the new one and reads it back.
+4. Power off, hold the side key, and start.
+5. Answer the first-setup questions.
+
+To go back, start without the side key. To remove it, run the installer's restore and take the card out.
+
+*Proposed:* Gemian first, since every check was developed and run there. Android-only owners need
+another way to write `boot2`, such as the flashing tool on a computer, and that is untested here.
+
+## First setup
+
+`gemini-firstboot` already starts by itself on a card's first start, on the text console. It asks for
+the keyboard layout, time zone, hostname, user, password and Wi-Fi country, then opens the desktop.
+To add, in this order:
+
+1. the notice below, with a key to accept it;
+2. growing the root to the card's size;
+3. the firmware copy, with a plain line for each part that will not work without it;
+4. joining a Wi-Fi network;
+5. a short closing page: the side key, the shortcuts, how to go back.
+
+It stays text for this release. It can be tested in the emulator before any device.
+
+## Notice (draft)
+
+> **This is unfinished software. You use it at your own risk.** It has been tested on one Gemini.
+> It can lose your data, stop working or damage your device, and it comes with no warranty and no
+> promise of support. Back up your Gemini first. Don't rely on it for calls, alarms or anything
+> important.
+
+It goes at the top of each README, on the website, in the installer, which asks for a typed yes, and on
+the first-setup screen.
+
+## Features and gaps (draft)
+
+From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit.
+
+| Works | Works with limits | Not yet |
+| --- | --- | --- |
+| Keyboard with its Fn layer and Gemian's layouts | Wi-Fi: WPA2 password networks, no WPA3 or company networks | Calls, SMS and mobile data |
+| Display, touch and free GPU drivers | Bluetooth: music; no headset microphone | GNSS position |
+| Speakers, headphones, microphone | USB devices: right port only, set up by hand | A camera application |
+| Video decoding in hardware (H.264, HEVC, VP9) | All ten cores: on the charger, in Performance | External display |
+| Sleep and wake, lid, charge limit while running | FM radio: by hand, mono | |
+| microSD at full UHS speed | Light, proximity and motion sensors: no automatic use | |
+| Updates with `pacman` | Battery life: about 47 mA asleep at best | |
+
+**What you can do that the stock systems did not offer** (to check, line by line, before publishing):
+
+- run a 2026 Linux kernel on a 2018 pocket computer;
+- keep a full Arch Linux on a card and leave your own system alone;
+- update it like any Arch machine;
+- use a modern Wayland desktop on free graphics drivers, with no vendor blobs for the GPU;
+- watch video decoded by the chip, through a standard Linux interface;
+- stop the charge at 80 % to spare an ageing battery;
+- test a system in an emulated Gemini before it touches the real one.
+
+## Website and a Gemini in the browser
+
+**Possible, with the speed unknown.** QEMU 11.1.4, the version our model uses, already builds for the
+browser (a WebAssembly backend and a `wasm64` host, read in its source). Our model has not been built
+that way.
+
+| Question | What we know |
+| --- | --- |
+| Speed | A native run takes about three minutes for the whole desktop test. The browser will be slower |
+| Graphics | One full-screen pass takes 0.25 to 0.9 s in the model's own interpreter, natively. The fast path uses Apple's Metal; a browser would need it rewritten for WebGPU |
+| Memory | The model has 4 GiB, as the device does. The page needs a smaller one |
+| Download | The card root is gigabytes. It needs a small root, fetched in pieces |
+| Firmware | None is needed: the model has no radios and no sleep |
+
+1. **The site:** what it is, the notice, features and gaps, how to install, photos and a short recording.
+   It does not wait for the emulator.
+2. **Trial:** our kernel to a text prompt in the browser, on a drawing of the Gemini with its keyboard.
+   Measured: time to the prompt and typing delay.
+3. **Decision:** the live desktop only if the trial leaves room for the WebGPU work. Otherwise the text
+   Gemini stays, which is already worth showing.
+
+## Order of work
+
+1. The `arch` repository, with blockers 1, 2, 5, 6 and 7 fixed, tested in the emulator.
+2. The release kernel and boot image, then a full first start on the author's unit, on a new card.
+3. The installer and its way back, on the author's unit.
+4. Setup instructions followed by someone else, on another unit.
+5. The website, beside 1 to 4. The browser trial runs on its own.
+6. Announcement. Then `qemu` and `linux` move out.
+
+## Owner decisions
+
+| Decision | Proposed |
+| --- | --- |
+| Repository names and split | As above |
+| A ready-made card image, or a builder each user runs | Ready-made. It is the only simple way, but it means redistributing Arch's packages and offering their sources, which the project has avoided so far |
+| First install | From Gemian |
+| A second unit | Find a tester before the announcement |
+| SSH | Off, as decided earlier |
