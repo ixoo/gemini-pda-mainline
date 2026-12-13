@@ -481,7 +481,8 @@ Same boot, 2026-12-13. The owner made a video call from qutebrowser on the charg
 picture was "all greyscale".
 
 During the call the kernel logged four `panfrost: gpu sched timeout` lines between 6210 and 6215 s, with no taint and no
-lasting fault. Their cause is unknown.
+lasting fault. Their cause is unknown
+([GPU record, run 24](../2026-11-02-mali-t880-first-job/README.md#run-24-2026-12-13-image-159-boot-af90d742-job-timeouts-in-a-video-call)).
 
 Observed:
 

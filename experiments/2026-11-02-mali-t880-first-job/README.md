@@ -556,6 +556,33 @@ The first load, 60 s on defaults, was clean: `0x880`, 8101 frames, 0 faults, MFG
 
 Bank 1 led the others throughout. About 6.6 C over 10 minutes, still rising about 0.2 C a minute at the end, so not a hard plateau, but far from the 58 C trip. Battery 25.2 to 25.6 C. On a desk at room temperature, on USB power: one condition, which a pocket or a warm room would change.
 
+### Run 24, 2026-12-13, image 159, boot `af90d742`: job timeouts in a video call
+
+During a real call in qutebrowser, on the charger, four fragment jobs timed out between 6210.2 and 6214.9 s, each with
+`status=0x8` (still running) and no "Soft-stop failed". No other boot of the last seven had one. Panfrost's limit is 500 ms.
+
+A call from qutebrowser to itself with a generated 1280x720 picture, its jobs timed by the scheduler's trace events, on battery with
+eight cores:
+
+| Test | Seconds | Rate changes | Longest job | Timeouts |
+| --- | --- | --- | --- | --- |
+| Layout changes, VP8 decoded in software | 130 | governor's | 136 ms | 0 |
+| The same, 365 and 520 MHz in turn every 100 ms | 110 | 1078 | 136 ms | 0 |
+| VP9, hardware decoder | 65 | 12 | 119 ms | 0 |
+| H.264, hardware decoder | 65 | 10 | 121 ms | 0 |
+| WebGL pass over the camera at 640x360, up to 1024 texture reads a pixel | 70 | 65 | 343 ms | 0 |
+| The same from 2048 reads | 40 | 18 | 547 ms | 25, of which 18 with "Soft-stop failed" |
+
+- **Rate changes are not the cause** under this load: undrained changes between 365 and 520 MHz (0857 to 0859) lost no job.
+- Healthy work that is too heavy reaches the 500 ms limit and is killed, with the same main line as in the call. The page
+  isn't told: WebGL reported no lost context.
+- **What ran long in the call is unknown.** All four jobs stopped when asked, which suggests work that was slow and not a hung
+  GPU (inference). A background effect, or the 58 C trip lowering the GPU's rate, are candidates; neither was checked.
+
+[`gpu-trap.sh`](gpu-trap.sh) traces jobs and rates in memory and freezes at the next timeout; [`gpu-trap.py`](gpu-trap.py) then
+shows which process sent the slow jobs, for how long and at which rate. It was proved on the last test above, where it named
+the browser's GPU thread and a job at 508 ms, and is armed for the next call. Nothing in the driver was changed.
+
 ## Analysis
 
 The hypothesis held at 26 MHz: modules alone bring up the GPU with the vendor's power order, it
