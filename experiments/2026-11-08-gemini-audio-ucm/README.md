@@ -1,5 +1,8 @@
 # Experiment: speakers, headphones and microphones through UCM
 
+> On 2026-12-13 the files here that build the system moved, with their history, to
+> [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch). Links to them lead to their last copy in this repository.
+
 ## Record
 
 | Field | Value |
@@ -28,8 +31,8 @@ mixer wrong, or a tone is not heard on the selected output.
 
 ## Design
 
-- [`HiFi.conf`](ucm2/Gemini/HiFi.conf), and its entry,
-  [`mt6797-mt6351.conf`](ucm2/conf.d/mt6797-mt6351/mt6797-mt6351.conf). The entry's directory
+- [`HiFi.conf`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-08-gemini-audio-ucm/ucm2/Gemini/HiFi.conf), and its entry,
+  [`mt6797-mt6351.conf`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-08-gemini-audio-ucm/ucm2/conf.d/mt6797-mt6351/mt6797-mt6351.conf). The entry's directory
   assumes the card's driver name is `mt6797-mt6351`; the test prints it.
 - The [card routing](../../patches/proposals/0399-ASoC-mt6797-add-the-Gemini-speaker-amplifiers.patch)
   feeds the AW8736 inputs from the headphone outputs, as stock's `OpenSpeakerPath` does. So both

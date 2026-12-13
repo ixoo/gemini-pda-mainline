@@ -84,22 +84,25 @@ That needs the project's Buildbox, which testers don't have. This is a gap,
 reserves it for an explicit owner request, it hasn't been tried on this profile, and
 the project doesn't boot VM-built kernels today.
 
-**RAM root.** In the arm64 host, for example inside `./scripts/dev-vm shell`:
+**RAM root.** The scripts for this step and the next are in
+[gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch); clone it in the arm64 host, for example inside
+`./scripts/dev-vm shell`, and on the computer where you compose the image. In the arm64 host:
 
 ```sh
-sh /mnt/gemini-pda-mainline/experiments/2026-10-30-mainline-dev-station/release/build-parent.sh ~/artifacts/release-parent
+sh gemini-pda-arch/image/release/build-parent.sh ~/artifacts/release-parent
 ```
 
 It takes only inputs pinned by SHA-256: an Alpine minirootfs, its packages and Linux's
 keymap. Alpine removes old package revisions, so it fails with a checksum or download
-error once a pin is replaced. That isn't your fault; report it. From the VM, bring the
+error once a pin is replaced. Two have been (seen 2026-12-13), so it stops today. That isn't
+your fault. From the VM, bring the
 output to the host with `./scripts/dev-vm export-artifact release-parent/out`.
 
 **Compose.** With `PACKAGE` the fetched kernel directory, `PARENT` the RAM root's `out`
 directory, and `OUTPUT` a directory that doesn't exist yet:
 
 ```sh
-python3 experiments/2026-10-30-mainline-dev-station/compose-station.py PACKAGE PARENT/parent-initramfs.img PARENT/tools OUTPUT KEY.pub
+python3 gemini-pda-arch/image/compose-station.py PACKAGE PARENT/parent-initramfs.img PARENT/tools OUTPUT KEY.pub
 ```
 
 It stops with an error on an empty, truncated, damaged or multi-line key, a private

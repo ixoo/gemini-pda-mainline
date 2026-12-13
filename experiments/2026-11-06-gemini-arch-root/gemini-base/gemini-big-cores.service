@@ -1,8 +1,0 @@
-# SPDX-License-Identifier: MIT
-# Parks the A72s while the SoC is hot and more than two CPUs are busy. Started and stopped by
-# cpu-profile, with the performance profile on the charger.
-[Unit]
-Description=Gemini big cores, off while eight cores do more
-
-[Service]
-ExecStart=/usr/lib/gemini/cpu-profile watch

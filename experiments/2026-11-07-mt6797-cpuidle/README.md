@@ -366,7 +366,7 @@ take CPU1-3 down on a console blank (1043.24 s) and bring them back on the
 unblank (1945.45 s). Screen blank is covered for the A53s.
 
 **What changed.**
-[`backlight-policy.c`](../2026-10-30-mainline-dev-station/backlight-policy.c)
+[`backlight-policy.c`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/backlight-policy.c)
 now handles CPU1-9:
 
 - going dark, it takes every online CPU from 1 to 9, so CPU8-9 when the
@@ -1084,7 +1084,7 @@ the custodian). Item 1 has three parts:
   keeps off, and clearing enable control could turn one off), VSRAM_PROC's
   0.7 V sleep voltage (CPU0 stays powered in this mode), and the vendor's
   unexplained whole-word write of `0x020e` to `LDO_VA10_CON0`.
-- [`backlight-policy.c`](../2026-10-30-mainline-dev-station/backlight-policy.c):
+- [`backlight-policy.c`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/backlight-policy.c):
   on a lid close, if `/sys/power/mem_sleep` offers `[deep]` (that is, the SPM
   module is loaded), it writes `mem` to `/sys/power/state`. A refusal (a
   charger attached, a radio on) is logged once and waits for the next close.

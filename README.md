@@ -138,6 +138,10 @@ Gemini-specific description belongs in an upstream board Device Tree.
 
 ## Repository layout
 
+The Arch Linux ARM system, its boot image and its microSD card are built in
+[gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch), split out on 2026-12-13. The kernel, the
+hardware facts and the experiments are here.
+
 ```text
 configs/       reusable and named-experiment kernel configuration fragments
 docs/          architecture, safety, workflow, support, and hardware facts

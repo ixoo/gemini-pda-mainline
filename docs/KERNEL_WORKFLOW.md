@@ -345,6 +345,8 @@ A partition checksum proves stored bytes, not selection or runtime execution.
 The [mainline station](../experiments/2026-10-30-mainline-dev-station/README.md)
 is the boot image on `boot2`: a RAM root, reached over USB SSH, that hands over to the
 [Arch root](../experiments/2026-11-06-gemini-arch-root/README.md) on microSD, the daily system.
+Both are built in [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch): `image/compose-station.py`
+makes the boot image from a kernel package built here.
 
 - **New drivers are modules.** Build them `=m` in the `mt6797-a53-station-dvfs`
   profile, the one boot2 runs. Check the profile before composing an image: the

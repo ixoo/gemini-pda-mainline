@@ -13,17 +13,17 @@ was: without the side key, the Gemini starts it as before.
 
 | # | Finding | Why it blocks | Fix |
 | --- | --- | --- | --- |
-| 1 | The boot image mounts the `linux` partition read-write at each start and writes marker files there ([init](../experiments/2026-10-30-mainline-dev-station/initramfs/init)). On a tester's Gemini that can be their Gemian root | It breaks the promise above | Never mount it read-write. Markers and switches go on the card |
+| 1 | The boot image mounts the `linux` partition read-write at each start and writes marker files there ([init](https://github.com/ixoo/gemini-pda-arch/blob/main/image/initramfs/init)). On a tester's Gemini that can be their Gemian root | It breaks the promise above | Never mount it read-write. Markers and switches go on the card |
 | 2 | CPU scaling, and with it the A72s, starts only if `cpufreq-at-boot` exists on that partition | A new device would run slower, with no scaling | On by default, with the switch on the card |
 | 3 | No tool writes the first `boot2` for anyone but the author ([gap 6](RELEASE_READINESS.md#known-gaps-in-v1)) | Nobody else can start | An installer, below |
 | 4 | `boot2` may hold another system on someone else's Gemini. Not checked on any other unit | The write would remove it | Back it up first, say what is there, and offer the way back |
-| 5 | Wi-Fi, Bluetooth, FM, GNSS and sleep need firmware that the project may not redistribute, and a published card cannot hold it | A published card would have no Wi-Fi and no deep sleep | **Owner, 2026-12-13:** a script fetches it from Planet's own site. [`planet-firmware`](../experiments/2026-11-06-gemini-arch-root/planet-firmware) does, in about 5 MB ([record](hardware/firmware.md#the-same-files-from-planets-own-package)). It runs on the owner's computer while preparing the card, since Wi-Fi itself needs the files. Still open: a place on the card that any computer can write to. The Wi-Fi record stays per device and is copied at first setup |
+| 5 | Wi-Fi, Bluetooth, FM, GNSS and sleep need firmware that the project may not redistribute, and a published card cannot hold it | A published card would have no Wi-Fi and no deep sleep | **Owner, 2026-12-13:** a script fetches it from Planet's own site. [`planet-firmware`](https://github.com/ixoo/gemini-pda-arch/blob/main/card/planet-firmware) does, in about 5 MB ([record](hardware/firmware.md#the-same-files-from-planets-own-package)). It runs on the owner's computer while preparing the card, since Wi-Fi itself needs the files. Still open: a place on the card that any computer can write to. The Wi-Fi record stays per device and is copied at first setup |
 | 6 | The station image holds the author's SSH key | It must not ship | The release RAM root already refuses keys; carry that over |
 | 7 | The card's root does not grow to fill the card | 4 GB would fill up quickly | Grow it at first start |
 | 8 | Everything has run on one unit | Other variants, keyboards and firmware versions are unknown | One other unit before the announcement, or an announcement that says so |
 | 9 | Image 158 slept at 62 to 67 mA against 47 mA before ([record](../experiments/2026-11-01-mt6797-all-cores/README.md)) | Battery life | Fixed in image 159: 49.5 mA asleep, with the A72s' supply off while they are down (patch 1045) |
 
-## Repositories (proposed)
+## Repositories (one split, the others proposed)
 
 `gemini-pda-*`, since `gemini-*` alone reads as Google's Gemini.
 
@@ -32,11 +32,11 @@ was: without the side key, the Gemini starts it as before.
 | `gemini-pda-mainline` | The front door: what it is, support matrix, hardware facts, roadmap | Stays, with its history |
 | `gemini-pda-experiments` | Every experiment record with its scripts and evidence, negative results included (owner's idea, 2026-12-13) | `experiments/`, except what `arch` and `qemu` take |
 | `gemini-pda-linux` | Patches, configs, device trees, manifest, kernel build and packages | `patches/`, `configs/`, `kernel/`, part of `scripts/` |
-| `gemini-pda-arch` | `gemini-base`, the desktop packages, the boot image's RAM root, card builder, installer, first setup, releases | `experiments/2026-11-06-gemini-arch-root/`, `…-mainline-dev-station/initramfs` |
+| [`gemini-pda-arch`](https://github.com/ixoo/gemini-pda-arch) | `gemini-base`, the desktop packages, the boot image's RAM root, card builder, installer, first setup, releases | Split out on 2026-12-13, [below](#the-split-of-gemini-pda-arch) |
 | `gemini-pda-qemu` | The emulator, GPL-2.0-or-later | `experiments/2026-12-12-gemini-qemu/` |
 | `gemini-pda-site` | The website and its clickable tour | New |
 
-- **Order:** `arch` first, since the release is built from it; then `qemu`, when its current work
+- **Order:** `arch` first, done, since the release is built from it; then `qemu`, when its current work
   pauses; then `linux`. The kernel build servers, `check-repository` and 116 paths in our scripts and
   configs point into this repository, so moving the kernel before the release would risk the release.
 - **Method:** moved with history, then replaced here by a link, so each file has one home. Experiment
@@ -47,78 +47,43 @@ was: without the side key, the Gemini starts it as before.
   experiment paths about 100 times. Moving it once the kernel has its own home means rewriting those
   links once, not twice.
 
-### The split list for `gemini-pda-arch`
+### The split of `gemini-pda-arch`
 
-Prepared 2026-12-13 from the tracked files at `70bc1a3ce`. **Nothing has moved, and the split and its
-names await the owner.** The records' READMEs and results stay here; only what builds or runs the
-system moves.
+Done on 2026-12-13, with the owner's approval. 128 files moved to
+[gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch) with their history, 200 commits, and left this
+repository in the commit that rewrote this section; `4dc5cf370` is the last one that has them.
 
-**Moves, 128 files.** Shortened: `arch-root` is `experiments/2026-11-06-gemini-arch-root`, and
-`station` is `experiments/2026-10-30-mainline-dev-station`.
+| There | From here |
+| --- | --- |
+| `packages/` | `gemini-base` with the audio profile it installs, the GNSS daemon, the VA-API driver, and the Umbriel, Noctalia, libplacebo and mpv recipes |
+| `card/` | `build-card.sh`, `gemian-firmware`, `planet-firmware` |
+| `image/` | The station's and the release's RAM root files, and what composes the boot image |
+| `image/tools/` | Five helpers, copied, since older experiments here use them too |
 
-| From here | Files | What it is | Proposed place |
-| --- | --- | --- | --- |
-| `arch-root/gemini-base/` | 65 | The setup package | `packages/gemini-base/` |
-| `arch-root/{umbriel,noctalia,libplacebo,mpv}/` | 18 | Recipes and patches for the desktop and player | `packages/` |
-| `experiments/2026-11-09-mt6797-video-codec/libva-v4l2-request/` | 10 | The VA-API driver's recipe, its README included | `packages/` |
-| `experiments/2026-11-10-gemini-gnss-daemon/`, without its README | 9 | The GNSS daemon's package | `packages/gnss-mt6797d/` |
-| `experiments/2026-11-08-gemini-audio-ucm/ucm2/` | 2 | The audio profile `gemini-base` installs | `packages/gemini-base/` |
-| `arch-root/build-card.sh`, `gemian-firmware`, `planet-firmware` | 3 | Card builder and firmware scripts | `card/` |
-| `station/initramfs/`, `station/release/` | 16 | The RAM root's files, the station's and the release's | `image/` |
-| `station/compose-station.py`, `build-station-initramfs.py`, `station-dt.sh`, `backlight-policy.c`, `power-status.c` | 5 | What composes the boot image | `image/` |
+**Stays, though it looks related:** the records' READMEs and results; the station's `charge-guard.c`,
+which the kernel's guard replaced; `wifi-up.sh` and `wifi-cycles.sh`, which are test tools; and the
+kernel profiles, device trees and `gemini-a53-station*` fragments, which go with `gemini-pda-linux`
+later.
 
-**Stays, though it looks related:** `station/charge-guard.c`, which the kernel's guard replaced, and
-`station/wifi-up.sh` and `wifi-cycles.sh`, which are test tools. The kernel profiles, device trees and
-`gemini-a53-station*` fragments go with `gemini-pda-linux` later.
+**Checked before the files left**, with the same inputs in both places:
 
-**Copied, since older experiments here use them too:** `build-android-boot-v0.py` and
-`analyze-lk-boot-image.py` (from `2026-07-12-boot-contract-recovery/scripts/`),
-`validate-emmc-initramfs.py` (`2026-07-25-emmc-development/scripts/`, for its `parse_newc`),
-`generate-console-keymap.py` and `console-unicode-mode.c`
-(`2026-07-20-keyboard-console-map-diagnostic/`). Without them `compose-station.py`,
-`build-station-initramfs.py` and `release/build-parent.sh` stop at once.
+- Image 158's boot image comes out byte for byte the same from both, and the same as the original
+  (boot2 `7ecb811f…`).
+- The release's RAM root is the same from both. Its base was built with the two replaced pins below
+  updated in both copies. No release boot image was composed, since no release kernel package is kept.
+- All seven packages hold the same files, modes and links. Only mpv's two binaries differ, by their
+  build time and the build ID made from it. `gemini-base` and the GNSS daemon now give the new
+  repository's address. Built by each copy's own `build-card.sh` section, in an existing Arch root; a
+  whole card image was not built.
 
-**To change in `gemini-pda-arch`:**
+**Left to do there:**
 
-1. Paths that reach outside the moved directories: `build-card.sh` (four: the VA-API driver, the
-   station's `initramfs`, `ucm2` and the GNSS daemon), `compose-station.py` (`BOOT`),
-   `build-station-initramfs.py` (`parse_newc`) and `release/build-parent.sh` (`keymap_dir`,
-   `backlight-policy.c`).
-2. `url=` in the `gemini-base` and `gnss-mt6797d` recipes, and the comments that name `docs/`,
-   `configs/` or `experiments/` paths here, in about fifteen files.
-3. A README with the notice, a `LICENSE`, and a line on the mixed licences: the project's own files are
-   MIT, the mpv and libplacebo recipes 0BSD, and the VA-API driver GPL-3.0-or-later.
-4. A small check of its own. `check-repository` refuses personal paths, tokens, MAC addresses, images
-   and firmware, and runs ShellCheck; the new repository needs at least that before its first push.
-5. The kernel package as a stated input: `compose-station.py` takes a Buildbox package by path and
-   expects a release name ending in `-gemini-a53-station` or `-gemini-a53-release`. The package's
-   commit and hashes belong in each release's notes.
-6. The station's own parent RAM root is private and holds keys. A public image can only use the
+1. `image/release/build-parent.sh` stops: Alpine has replaced two pinned packages, `busybox-static` and
+   `zstd-libs`.
+2. A release must name its kernel package's commit and hashes. `compose-station.py` takes a package by
+   path, with a release name ending in `-gemini-a53-station` or `-gemini-a53-release`.
+3. The station's own parent RAM root is private and holds keys. A public image can only use the
    `release/` path, with the author's key left out (blocker 6).
-
-**To change here:**
-
-1. Eleven links in five documents go to the new repository: [the support matrix](HARDWARE_SUPPORT.md)
-   (3), [firmware](hardware/firmware.md) (3), [release readiness](RELEASE_READINESS.md) (2),
-   [safety](SAFETY.md) (1) and this plan (2).
-2. Fifty-seven links in thirteen experiment READMEs become permalinks to the last commit that had the
-   files. This can't wait: `check-repository` checks the links of every changed file, so the next edit
-   of such a record would fail. Most are in the station's (21), the Arch root's (10) and the GNSS
-   daemon's (9) own READMEs.
-3. [AGENTS.md](../AGENTS.md) names `flash-boot2`, whose source moves. The
-   [kernel workflow](KERNEL_WORKFLOW.md) and [testing guide](TESTING_GUIDE.md) name the station's
-   tools. The README needs one line on where the system is built.
-4. Nothing in `scripts/`, `kernel/`, `vm/` or `.github/` uses the moved files. Three configuration
-   fragments name the records in comments only, and those records stay.
-
-**How:** clone this repository afresh, keep only the paths above with `git filter-repo` and its path
-renames, and push the result. History is copied, not rewritten here. The moved files then leave this
-repository in one ordinary commit that also fixes the links. Until that commit, changes to
-`gemini-base` or `initramfs/` have to stop, so pick a quiet day.
-
-**Check before removing anything here:** a card and a boot image built from the new repository, with
-the same inputs, match the ones built from this one: `boot.img` byte for byte, and the packages by
-content.
 
 **For the other repositories,** only a first look:
 

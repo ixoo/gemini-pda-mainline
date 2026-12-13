@@ -29,6 +29,9 @@ repository a small patch, tooling and evidence layer; do not vendor Linux.
 
 ## Project knowledge and reproducibility
 
+- The system's packages, RAM root, boot image composer and card builder are in
+  [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch), `flash-boot2` included. Change
+  them there, not here; their records stay in `experiments/`.
 - Read [safety](docs/SAFETY.md), [contribution rules](CONTRIBUTING.md) and
   [architecture](docs/ARCHITECTURE.md) before relevant changes. For kernel/build
   work also read [kernel workflow](docs/KERNEL_WORKFLOW.md) and

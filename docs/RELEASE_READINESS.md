@@ -129,14 +129,14 @@ Which of them the next release takes, `station-perf` likely excepted, is an owne
 
 ### Release RAM root
 
-Two steps, with [`compose-station.py`](../experiments/2026-10-30-mainline-dev-station/compose-station.py)
-and the files in [`release/`](../experiments/2026-10-30-mainline-dev-station/release/):
+Two steps, with [`compose-station.py`](https://github.com/ixoo/gemini-pda-arch/blob/main/image/compose-station.py)
+and the files in [`release/`](https://github.com/ixoo/gemini-pda-arch/tree/main/image/release):
 
 ```sh
 # In the VM. Pinned by SHA-256: the Alpine 3.22.7 minirootfs, packages.sha256, Linux's keymap.
-release/build-parent.sh WORK
+image/release/build-parent.sh WORK
 # With a mt6797-a53-release package. The last argument is the tester's public key.
-compose-station.py PACKAGE WORK/out/parent-initramfs.img WORK/out/tools OUTPUT KEY.pub
+image/compose-station.py PACKAGE WORK/out/parent-initramfs.img WORK/out/tools OUTPUT KEY.pub
 ```
 
 The image holds Alpine's busybox, dropbear, iw, wpa_supplicant, amixer and aplay with

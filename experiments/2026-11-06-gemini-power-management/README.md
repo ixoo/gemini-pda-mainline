@@ -570,7 +570,7 @@ new kernel code: the `CPU_OFF` path is the one R1b used. The owner
 chose to add it on 2026-11-06.
 
 **P2f as written (not yet run on the device).** The station's
-[`backlight-policy`](../2026-10-30-mainline-dev-station/backlight-policy.c)
+[`backlight-policy`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/backlight-policy.c)
 runs this policy:
 - **Dark** (lid closed or console blanked): it offlines whichever of CPUs 1–7
   are online.
@@ -1789,7 +1789,7 @@ nothing recorded what the display wanted while the lid was closed.
 
 The owner asked for power-save, balanced and performance profiles, with fewer cores in
 power-save if that saves enough. The first version is
-[`cpu-profile`](../2026-11-06-gemini-arch-root/gemini-base/cpu-profile):
+[`cpu-profile`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemini-base/cpu-profile):
 
 | Profile | CPUs | Top rate, LL / L | schedutil `rate_limit_us` |
 | --- | --- | --- | --- |

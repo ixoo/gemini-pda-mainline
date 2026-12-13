@@ -102,7 +102,7 @@ log; nothing falls back to another path.
 
 ### Getting them from the owner's own device
 
-The release image's [`firmware-get`](../../experiments/2026-10-30-mainline-dev-station/release/firmware-get)
+The release image's [`firmware-get`](https://github.com/ixoo/gemini-pda-arch/blob/main/image/release/firmware-get)
 copies the three files into RAM from the owner's Gemian, and `radio-start` calls it on each boot, since
 nothing persists. Since 2026-11-07 it also copies the FM and GNSS files of the
 [card root's set](#the-set-the-card-root-carries) to the same directory, but only the three Wi-Fi files
@@ -131,7 +131,7 @@ The GPT partition named `system` on this unit holds an Android boot image, not t
 
 A persistent root keeps its firmware on disk. The
 [Arch card root](../../experiments/2026-11-06-gemini-arch-root/README.md)'s
-[`gemian-firmware`](../../experiments/2026-11-06-gemini-arch-root/gemian-firmware) copies six files
+[`gemian-firmware`](https://github.com/ixoo/gemini-pda-arch/blob/main/card/gemian-firmware) copies six files
 into its `/usr/lib/firmware/mediatek/mt6797/`, from Gemian's `system.img` (or a directory holding its
 `vendor/`), the same read-only way `firmware-get` does, checking each SHA-256. The three files above
 come with:
@@ -190,7 +190,7 @@ bytes as this unit's. Read on 2026-12-13: all 28 files of the
 [firmware inventory](../../experiments/2026-07-11-gemian-firmware-inventory/results/manifest.sha256)
 are identical to this unit's, and so is `libmnl.so`, which holds the GNSS image.
 
-[`planet-firmware`](../../experiments/2026-11-06-gemini-arch-root/planet-firmware) fetches the files
+[`planet-firmware`](https://github.com/ixoo/gemini-pda-arch/blob/main/card/planet-firmware) fetches the files
 the drivers use from there, on any computer, reading about 5 MB of the package, and
 `gemian-firmware` installs them. Tested on a directory, not yet on a card in the device. The Wi-Fi
 record is not in the package: it belongs to each unit. No licence to redistribute these files was

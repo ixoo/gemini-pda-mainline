@@ -1,6 +1,0 @@
-::respawn:/bin/usb-ssh
-tty1::respawn:/bin/console-shell
-::respawn:/bin/backlight-policy
-::ctrlaltdel:/bin/busybox true
-::shutdown:/bin/busybox sync
-::shutdown:/bin/busybox umount -r /mnt/data
