@@ -1957,6 +1957,29 @@ charger out at 95 %): 48.0 mA over 600 s [O]. Two more windows on that boot with
 `vsram_b`, left on, draw it is still an inference. The flag is removed again. Next, not started:
 BUCKB off while both A72s are down, in the A72 driver, which needs a new image.
 
+**T14: BUCKB off while both A72s are down (predeclared 2026-12-13).** First by hand on image 158, before any
+driver change, as the rail being the cause is still an inference.
+
+- **The write:** DA9214 `0x5e` from `0x01` to `0x00` over I2C6, the vendor's own step after its last
+  A72 goes down. Only with CPU8 and CPU9 offline, both power status bits clear, MP2 `0x10132` (the
+  firmware's reset) and the B-side isolation `0x2`: the state in which the driver's own bring-up
+  first finds the cluster, with BUCKB off.
+- **The way back exists:** the driver accepts BUCKB off when it prepares the cluster again, and
+  turns it on, waits 1 ms and goes on as at load. It has only met it already on since the load, so a
+  bring-up from off at VPROC2's 880 mV floor is new.
+- **Run**, cable out, one boot: a 600 s window with the rail on, the write, a 600 s window with it
+  off, then CPU8 and CPU9 up at 338 MHz, a hash on CPU0, 8 and 9, and both down again.
+- **Stop:** a register not as above, no write; a read back that differs; any stop of
+  `suspend-draw.py`; a new kernel warning; CPU8 refused. A hang needs the owner's forced power-off,
+  which leaves the rail as the loader sets it. No retry.
+
+| Result | Meaning | Next |
+| --- | --- | --- |
+| 10 mA or more lower with the rail off, and the A72s return | The rail is the cost | The same write in the driver's hotplug path, on a new image |
+| Less than 5 mA lower | The rail is not most of it | No driver change; look at VSRAM_B and what loading changes |
+| Between | Part of it | A second pair |
+| The A72s do not return | Off at the floor is not a state the firmware starts from | Power cycle; read the refused value or the last line |
+
 **Eight against ten CPUs, on the charger** [O, boot `99253b32`]. sha512 unless named; the short
 ones are the mean of two runs in opposite orders.
 
