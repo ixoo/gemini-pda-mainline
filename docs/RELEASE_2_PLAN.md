@@ -29,17 +29,23 @@ was: without the side key, the Gemini starts it as before.
 
 | Repository | Holds | From here |
 | --- | --- | --- |
-| `gemini-pda-mainline` | The front door: what it is, support matrix, hardware facts, experiments and evidence | Stays, with its history |
+| `gemini-pda-mainline` | The front door: what it is, support matrix, hardware facts, roadmap | Stays, with its history |
+| `gemini-pda-experiments` | Every experiment record with its scripts and evidence, negative results included (owner's idea, 2026-12-13) | `experiments/`, except what `arch` and `qemu` take |
 | `gemini-pda-linux` | Patches, configs, device trees, manifest, kernel build and packages | `patches/`, `configs/`, `kernel/`, part of `scripts/` |
 | `gemini-pda-arch` | `gemini-base`, the desktop packages, the boot image's RAM root, card builder, installer, first setup, releases | `experiments/2026-11-06-gemini-arch-root/`, `…-mainline-dev-station/initramfs` |
 | `gemini-pda-qemu` | The emulator, GPL-2.0-or-later | `experiments/2026-12-12-gemini-qemu/` |
 | `gemini-pda-site` | The website and its clickable tour | New |
 
 - **Order:** `arch` first, since the release is built from it; then `qemu`, when its current work
-  pauses; `linux` last. The kernel build servers, `check-repository` and 116 paths in our scripts and
+  pauses; then `linux`. The kernel build servers, `check-repository` and 116 paths in our scripts and
   configs point into this repository, so moving the kernel before the release would risk the release.
 - **Method:** moved with history, then replaced here by a link, so each file has one home. Experiment
-  records stay here and keep their old links through Git.
+  records keep their old links through Git.
+- **`experiments` goes last, after `linux`.** It holds 11,004 of the 13,659 tracked files, so this
+  repository becomes small and readable. But about 1,250 links lead from the records to `patches/`,
+  `docs/` and the rest, the hardware facts cite the records throughout, and `scripts/buildbox` names
+  experiment paths about 100 times. Moving it once the kernel has its own home means rewriting those
+  links once, not twice.
 
 ### The split list for `gemini-pda-arch`
 
@@ -222,7 +228,7 @@ features and gaps, and how to install.
 3. The installer and its way back, on the author's unit.
 4. Setup instructions followed by someone else, on another unit.
 5. The website, beside 1 to 4.
-6. Announcement. Then `qemu` and `linux` move out.
+6. Announcement. Then `qemu`, `linux` and `experiments` move out, in that order.
 
 ## Owner decisions
 
