@@ -13,19 +13,25 @@
 # image loads it and parks them. They run only under battery-headroom, which caps
 # every CPU to what the battery and the charger can give, as ten loaded CPUs have cut the power.
 # On battery it would hold them at 338 MHz and slow the A53s as well, so there they stay parked.
+# Hot, with more than two CPUs busy, eight CPUs do more work than ten: "watch", which
+# gemini-big-cores.service runs while the A72s are in use, parks them then, and brings them
+# back once at most two are busy or the SoC has cooled (experiments/2026-11-01-mt6797-all-cores).
 # A profile lasts until the next one or a reboot; power-profiles puts the desktop's choice back.
 # Refused (exit 3) while cpus-dark holds CPUs offline, whose lock this shares: cpufreq takes
 # no limit for a cluster that is offline, and the CPUs to bring back are already recorded.
 # usage: cpu-profile power-save|balanced|performance|status
+#        cpu-profile watch
 #        cpu-profile try LAST_A53_CPU LL_KHZ L_KHZ   (for the measurement; 0 kHz: no cap)
 set -u
 cpus=/sys/devices/system/cpu
 modules=/sys/module
 charger=/sys/class/power_supply/bq25890-charger-0/online
+temp=/sys/class/thermal/thermal_zone0/temp
+unit=gemini-big-cores.service
 run=/run/gemini
 mkdir -p "$run"
 
-usage() { echo "usage: cpu-profile power-save|balanced|performance|status" >&2; exit 2; }
+usage() { echo "usage: cpu-profile power-save|balanced|performance|status|watch" >&2; exit 2; }
 
 status() {
     echo "profile=$(cat "$run/cpu-profile" 2>/dev/null || echo balanced)"
@@ -82,12 +88,48 @@ cap() { # POLICY KHZ
     put "$khz" "$d/scaling_max_freq"
 }
 
+# The CPU time used so far by all CPUs and the uptime, both in 1/100 s.
+cpu_time() {
+    read -r _ user nice system _ _ irq softirq _ </proc/stat
+    used=$((user + nice + system + irq + softirq))
+    read -r up _ </proc/uptime
+    up=${up%.*}${up#*.}
+}
+
+# One look every 5 s, only on the charger: cpu-profile stops the unit otherwise. "load" is the
+# number of CPUs busy over those 5 s, in hundredths. The gap between the limits and the 30 s
+# parked at least keep it from switching back and forth.
+watch() {
+    parked=0
+    cpu_time
+    while sleep 5; do
+        used0=$used up0=$up
+        cpu_time
+        load=$(((used - used0) * 100 / (up - up0))) t=$(cat "$temp")
+        flock 9
+        if [ ! -e "$run/cpus-dark" ] && [ "$(cat "$charger")" = 1 ] &&
+            [ "$(cat "$run/cpu-profile")" = performance ]; then
+            if [ "$(cat "$cpus/cpu8/online")" = 1 ]; then
+                if [ "$t" -ge 70000 ] && [ "$load" -ge 280 ]; then
+                    a72_down
+                    parked=$up
+                fi
+            elif [ $((up - parked)) -ge 3000 ] && { [ "$load" -le 250 ] || [ "$t" -le 60000 ]; }; then
+                a72_up
+            fi
+        fi
+        flock -u 9
+        [ "$failed" = 0 ] || return 1
+    done
+}
+
 last=7 ll=0 l=0 a72=0 rate=10000
 case "${1:-}" in
 status) status; exit 0 ;;
 power-save) last=3 ll=897000 l=1209000 ;;
 balanced) ;;
 performance) a72=$(cat "$charger" 2>/dev/null) rate=2000 ;;
+watch) ;;
 try)
     [ $# -eq 4 ] || usage
     case "$2$3$4" in *[!0-9]*) usage ;; esac
@@ -98,6 +140,7 @@ try)
 esac
 
 exec 9>"$run/cpus-dark.lock"
+[ "$1" = watch ] && { watch; exit; }
 flock 9
 [ -e "$run/cpus-dark" ] && { echo "cpu-profile: the screen is off, nothing changed" >&2; exit 3; }
 
@@ -108,6 +151,8 @@ cap 4 "$l"
 [ -e "$cpus/cpufreq/schedutil/rate_limit_us" ] && put "$rate" "$cpus/cpufreq/schedutil/rate_limit_us"
 if [ -d "$modules/mt6797_a72" ]; then
     if [ "$a72" = 1 ]; then a72_up; else a72_down; fi
+    if [ "$(cat "$cpus/cpu8/online")" = 1 ]; then verb=start; else verb=stop; fi
+    systemctl --no-block "$verb" "$unit"
 fi
 for n in 7 6 5 4 3 2 1; do [ "$n" -gt "$last" ] && online $n 0; done
 echo "$*" >"$run/cpu-profile"

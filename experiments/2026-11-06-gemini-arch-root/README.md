@@ -3094,7 +3094,9 @@ and can be set there. Installed on card-32 the same day.
 - The first client starts it over D-Bus. It has no timer; it stays at about 5 MB.
 - Root and `wheel` may set a profile, anyone may read it. A change is refused while the
   screen is off. The last choice is put back at the next boot's first session.
-- `performance` is balanced with a quicker schedutil until the A72s are on again.
+- `performance` is balanced with a quicker schedutil and, on the charger only, the two A72s (85).
+  Since 86 they are parked while a hot load keeps more than two CPUs busy
+  ([T13](../2026-11-01-mt6797-all-cores/README.md)).
 - The profile holds of power-profiles-daemon (`powerprofilesctl launch`) are not offered. The
   package conflicts with that daemon, since both want the name.
 - 80 also carries `cpus-dark` with the A72 order written for the ten-core retest. With the

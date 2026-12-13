@@ -36,8 +36,8 @@ which also keeps the [earlier roadmap](../experiments/2026-10-05-repository-cons
   47-60 mA overnight. A CPU0 idle state below WFI (SODI) is on again since 2026-12-12:
   suspends after SODI hung 5 times of 10 with CPU0 kept powered, and returned 14 of 14 times
   with it powered down, now the default
-  ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s are off at
-  boot after power losses on battery boots of image 138.
+  ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s run
+  only in the performance profile on the charger, since power losses on battery boots of image 138.
 - **Release.** [v1](RELEASE_READINESS.md), declared on 2026-11-04, is a RAM root from
   before suspend and cpufreq. It [booted once](../experiments/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04).
   No one else can install or build it yet, and the release profile has fallen behind the
@@ -70,7 +70,7 @@ What is left, in order:
   configuration. Holding the A53 rail at its floor saves only 1 mA; the rest of the gap is not traced to a driver yet.
 - **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144. With the driver and
   start-up fixes it rejoined 7 of 7 times on image 155; watch daily use.
-- **The A72s at boot**: the all-cores gap retest before the flag goes back on
+- **The A72s**: in use in the performance profile on the charger; sleep draw to measure again on a fresh boot
   ([all-cores record](../experiments/2026-11-01-mt6797-all-cores/README.md)).
 - [Power accounting](../experiments/2026-11-01-gemini-power-accounting/README.md) remains a
   design proposal only.
@@ -94,7 +94,7 @@ Independent of each other, in no fixed order. Each record owns the detail.
 
 | Subsystem | Next, from its record |
 | --- | --- |
-| [A72](../experiments/2026-11-01-mt6797-all-cores/README.md#follow-up-full-support-before-loading-by-default) | Off at boot after power losses on battery boots of image 138; the all-cores gap retest before it goes back on |
+| [A72](../experiments/2026-11-01-mt6797-all-cores/README.md#follow-up-full-support-before-loading-by-default) | On in the performance profile on the charger, parked under hot loads of three tasks or more; never on battery |
 | [GPU](../experiments/2026-11-02-mali-t880-first-job/README.md#follow-up) | A cap under real heat; VGPU and the LDOs off at idle; clocks above 520 MHz are a separate decision |
 | [Display](hardware/display-panel.md) | Linux's own panel init; the [review items](../experiments/2026-11-02-gemini-native-display/README.md#what-stands-before-upstream) |
 | [Camera](../experiments/2026-11-04-gemini-camera-receiver/README.md#what-this-does-not-show) | An application; an SMI driver; M4U in place of the bypass; ruling out stray writes |
@@ -179,7 +179,7 @@ The right-hand column is how far each has got, read from the matrix. It isn't an
 | M2: headless system | Safe PMIC, RTC, restart, power-off; bounded storage; USB administration; Wi-Fi association and traffic; charger telemetry | Each shown on one unit |
 | M3: input and ports | Keyboard incl. wake and LEDs; lid; microSD hotplug; both USB ports and roles | Keyboard with wake, lid, LEDs, microSD hotplug; USB host on the right port only |
 | M4: local interaction | Native DRM, panel, backlight, repeated modesets, calibrated multitouch | A Wayland desktop on Panfrost with touch at boot; panel adopted from the loader |
-| M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI on since 2026-12-12, under watch; A72s off |
+| M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI on since 2026-12-12, under watch; A72s on the charger only |
 | M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM has no result |
 | M7: distribution | Released host support, standard artifacts, maintained loader path, distro packaging, tested updates | Arch Linux ARM root with this project's packages and one full upgrade, on one unit |
 | Full variant coverage | Cellular and cameras on equipped variants, or explicit feasibility and rights blockers | Front camera from modules; no modem |

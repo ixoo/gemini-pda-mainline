@@ -1845,7 +1845,7 @@ takes the A72s too, CPU9 and CPU8 first, and brings them back last with CPU8 fir
 driver requires. Run against a substituted CPU tree with ten, nine, eight and one CPU online
 and with the screen lit [O]: the order is right, and with the A72s offline it does as before.
 
-**T13: ten cores in the performance profile only (owner, 2026-12-12; predeclared, run 1 below).**
+**T13: ten cores in the performance profile only (owner, 2026-12-12; predeclared; runs 1 and 2 below).**
 The owner asked for all ten cores in performance mode. This replaces T12's plan of running all
 ten from the boot on, and so its stage 3, the low-battery boots.
 
@@ -1919,6 +1919,69 @@ at the next key press. That is its usual behaviour.
 Run 2, on an image with 1044: stage 1, one suspend, then stages 3 to 5 as above, with fifty cycles
 instead of ten while a load on the A53s keeps their rates moving. Any `-112` line means the cause
 is not, or not only, this one: image 156 back, and no third run.
+
+**T13 run 2 (2026-12-12, boot `99253b32`, image 158 with 1044, gemini-base 85): passed, with the
+sleep draw open.**
+
+- **Boot** [O]: taint 0, no `-112`, no failed unit. The charger was in, so the saved performance
+  profile brought all ten CPUs up by itself.
+- **Fifty cycles** down and up under a load on the A53s [O]: 52 bring-ups in all, equal hashes on
+  CPU0, 8 and 9, no `-112` line. Run 1 stopped at its fourth.
+- **Five minutes of load on all ten** [O]: SoC 74.8 °C on average and 77.9 °C at most; battery at
+  least 4.06 V, discharging at most 343 mA; mean rates LL 1465, L 394 and A72 433 MHz.
+- **Charger out** [O]: CPUs 0-7 and the cap unloaded within about 9 s.
+- **One suspend of 10 min** [O]: returned, taint 0, Wi-Fi back. It drew 61.8 mA, against 46.8 to
+  47.8 mA on image 156 the same morning, and SODI had no entry with the screen off.
+  `11271000.usb` stayed runtime-active with its clocks on though the cable was out, and SODI's
+  refusals named AP DMA and USB, not an online CPU. The log has `mtu3 ... ip sleep failed!!!` from a suspend
+  refused earlier in that boot with the charger in. That this refusal left USB powered is an
+  inference; BUCKB, left on, is not excluded as part of the draw. To repeat on a fresh boot.
+
+**Eight against ten CPUs, on the charger** [O, boot `99253b32`]. sha512 unless named; the short
+ones are the mean of two runs in opposite orders.
+
+| Work | 8 CPUs | 10 CPUs |
+| --- | --- | --- |
+| Python loop | 3.7 s | 2.1 s |
+| Sort text | 0.72 s | 0.51 s |
+| xz -3 | 5.75 s | 4.7 s |
+| One task, 5 s | 203.7 MB/s | 228.5 MB/s |
+| Ten tasks, 5 s | 1514 MB/s | 1274 MB/s |
+| Ten tasks, 90 s | 1231 MB/s | 922 MB/s |
+
+So the A72s help one task and hurt a full load, where all share one heat and power budget.
+
+**When to park them** [O, same boot, 2026-12-13]. Heat alone does not tell the two apart. One task
+for 3 min reached 46 °C. Two for 5 min reached 74 °C, still rising, with both A72s at 1677 MHz all
+along. Then 3 to 10 tasks ran on without a break while the A72s went down and up, 45 s measured in
+each state after 30 s to settle, twice each:
+
+| Tasks | 10 CPUs | 8 CPUs |
+| --- | --- | --- |
+| 3 | 564, 499 MB/s | 583, 568 MB/s |
+| 4 | 656, 628 MB/s | 677, 668 MB/s |
+| 6 | 637, 646 MB/s | 721, 740 MB/s |
+| 10 | 786, 780 MB/s | 806, 796 MB/s |
+
+Hot, eight CPUs do more from three tasks up. This is one integer workload on one unit.
+
+**The rule, in gemini-base 86.** `cpu-profile watch`, run by `gemini-big-cores.service` only while
+the performance profile is on with the charger in, looks every 5 s. At 70 °C or more with more
+than 2.8 CPUs busy it parks the A72s. After 30 s at least, it brings them back once no more than
+2.5 are busy or the SoC is at 60 °C or less.
+
+Checked [O, gemini-base 86 (`eb0a8137…`), 120 s loads from 36 to 43 °C, taint 0]:
+
+| Load | 8 CPUs | 10 CPUs, not parked | With the rule |
+| --- | --- | --- | --- |
+| Ten tasks, mean of two in mixed order | 848 MB/s | not run | 855 MB/s |
+| Ten tasks, first round | 932 MB/s | 850 MB/s | 843 MB/s |
+| Four tasks | 669 MB/s | 639 MB/s | 671 MB/s |
+
+In the first round eight CPUs ran first, from the coolest start, so the mixed round is the one to
+compare. The A72s went down 5 s into each load and were back 4 to 5 s after it. Two tasks for 8 min
+kept them up throughout, at 433 MB/s and 76 °C at most. The balanced profile stops the unit. Not
+run: the charger pulled out while the A72s are parked, and daily use. Rollback: gemini-base 85.
 
 Also known: with the driver loaded the system reports `Vulnerable` for Spectre-v2 and
 speculative store bypass, which the owner accepted on 2026-11-11.
