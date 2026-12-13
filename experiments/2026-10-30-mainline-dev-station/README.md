@@ -1365,6 +1365,12 @@ taint 0, and boot2 still matches. The owner reports that the held-key start stay
 root; nothing was read from it, but no card boot is in the journal for that time. Image 156 is
 the daily image.
 
+## The A72s loaded, then parked (image 157, 2026-12-12)
+
+`init` loads the A72 driver unless `/mnt/data/no-a72` exists and takes both cores down again
+before schedutil, for gemini-base's performance profile. Design, test plan and results: T13 in the
+[all-cores record](../2026-11-01-mt6797-all-cores/README.md). Image 157 is otherwise image 156.
+
 ## FM and GNSS firmware in `firmware-get` (2026-11-07)
 
 [`release/firmware-get`](release/firmware-get) now also copies `mt6631_fm_v1_patch.bin`,

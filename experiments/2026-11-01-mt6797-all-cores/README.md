@@ -1786,6 +1786,8 @@ and could report a headroom from it at once. That is for the fuel-gauge session.
 
 **T12: the gap retest and dark suspends with the A72s (predeclared 2026-12-12, not run).**
 
+Replaced by T13 below.
+
 Candidate: image 155 (boot2 `ce03f656…`). Its init carries the fix above, and its package
 has `mt6797-a72.ko` and `battery-headroom.ko` [O]. No new image is needed. `a72-at-boot` is
 renamed back on for the run, with `cpufreq-at-boot` set. Not before the suspend draw test in
@@ -1842,6 +1844,57 @@ The `cpus-dark` change (gemini-base, written 2026-12-12, not packaged or install
 takes the A72s too, CPU9 and CPU8 first, and brings them back last with CPU8 first, which the
 driver requires. Run against a substituted CPU tree with ten, nine, eight and one CPU online
 and with the screen lit [O]: the order is right, and with the A72s offline it does as before.
+
+**T13: ten cores in the performance profile only (owner, 2026-12-12; predeclared, not run).**
+The owner asked for all ten cores in performance mode. This replaces T12's plan of running all
+ten from the boot on, and so its stage 3, the low-battery boots.
+
+Design:
+
+- **Image 157's `init` loads the A72 driver first, as before, then parks both** once the
+  frequency modules are in and before schedutil: policy8 held at 338 MHz, CPU9 offline, then
+  CPU8. The root's start-up, where image 138 lost power, then runs on the A53s. If they do not
+  park, `battery-headroom` loads with its 1 A fallback as before.
+- **It loads by default**, if `cpufreq-at-boot` exists and `/mnt/data/no-a72` does not.
+  `a72-at-boot` is no longer read, so it can stay off for older images, which would run all ten.
+- **`cpu-profile performance` (gemini-base 85) brings them back, on the charger only:** CPU8,
+  CPU9, `battery-headroom`, and only then rates above 338 MHz. Leaving the profile undoes it. The
+  profile already follows the cable.
+- **On battery they stay parked.** Below about 3.9 V at rest the cap would hold them at 338 MHz,
+  and it counts them when it caps the A53s [I, from the module and T10-T11].
+- **The sleep hook takes them down** before any suspend and puts the profile back after it.
+
+Checked off the device: the profile script against stand-in files, with the charger in and out,
+a second run, and the cap module failing, which leaves them parked [O, VM]. In the emulator the
+driver refuses the cluster, which the model lacks, and the boot goes on with eight CPUs [O].
+
+Candidate: image 157, boot2 `c80fe76c…`: image 156 with another `init`, and gemini-base 85
+(`806d5d6a…`). Written from boot `a0992956`, readback matching, predecessor 156 [O].
+
+Hypothesis: boots and suspends stay as they are on eight cores, and on the charger all ten run
+under load within the limits. Unique observations: suspends with the CPU0 power-down after the
+A72 rail was turned on, which no run has shown, and the A72s coming up from a live desktop.
+
+Stages, each only if the one before passed:
+
+1. **Boot with the cable out, above 60 %.** `a72=loaded`, `a72-parked` in the cpufreq line, CPUs
+   0-7, no cap loaded, taint 0.
+2. **Four 30 s suspends, cable out.** Each wakes on its timer, Wi-Fi rejoins, CPUs 0-7.
+3. **Cable in.** The profile turns to performance: CPUs 0-9, three policies, the cap loaded, and
+   equal hashes on CPU0, 8 and 9. Then ten cycles of balanced and performance.
+4. **`t7.sh 300` on the charger,** all ten loaded.
+5. **Cable out again:** CPUs 0-7 and the cap unloaded.
+
+| Result | Next |
+| --- | --- |
+| 1: not parked, or the driver fails | Read the status file; write 156 back if the boot is worse than before |
+| 2: a hang or a failed wake | The A72 rail and the sleep program do not go together: 156 back, no retry |
+| 3: CPU8 does not come back | `no-a72`, read the `not prepared` line |
+| 4: a power loss, or the SoC at 80 C | Performance goes back to eight cores |
+| All pass | Daily use. The idle and asleep cost of the rail left on is still to be measured |
+
+Also known: with the driver loaded the system reports `Vulnerable` for Spectre-v2 and
+speculative store bypass, which the owner accepted on 2026-11-11.
 
 **T4b: A72 voltage.** Profile `mt6797-a53-station-dvfs`, DVFS tree, after the
 cpufreq session's own A53 voltage test passes on that profile. Same loading

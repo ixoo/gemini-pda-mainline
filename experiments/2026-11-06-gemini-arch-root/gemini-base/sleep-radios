@@ -9,6 +9,9 @@
 # modules, and record what was running.
 # post: load back only what was loaded, Wi-Fi first through wifi-start (its proven boot
 # order), then Bluetooth, FM and GNSS, and start the daemons that were running.
+# The A72s go down before the suspend if they are up, since the kernel would bring CPU8 back
+# while its regulator's bus is still suspended, and the profile puts them back after it. No
+# lock: cpu-profile or cpus-dark may be frozen with the user's session, holding theirs.
 # usage (from systemd-sleep): sleep-radios pre|post suspend|hibernate|...
 state=/run/gemini/sleep-radios
 # Unload order: CONSYS's users first, then CONSYS, then the Wi-Fi core, which stays busy
@@ -31,6 +34,11 @@ case "$1" in
 pre)
     mkdir -p "${state%/*}"
     : >"$state"
+    if [ "$(cat /sys/devices/system/cpu/cpu8/online 2>/dev/null)" = 1 ]; then
+        echo a72 >>"$state"
+        echo 0 >/sys/devices/system/cpu/cpu9/online
+        echo 0 >/sys/devices/system/cpu/cpu8/online
+    fi
     for unit in iwd bluetooth gnss-mt6797; do
         if systemctl -q is-active "$unit.service"; then
             echo "unit $unit" >>"$state"
@@ -60,6 +68,8 @@ post)
     for unit in iwd bluetooth gnss-mt6797; do
         had "unit $unit" && systemctl start "$unit.service"
     done
+    # Detached: it waits for a lock a frozen process may hold until the session thaws.
+    had a72 && systemd-run -q --no-block /usr/lib/gemini/cpu-profile "$(cat /run/gemini/cpu-profile)"
     rm -f "$state"
     exit 0
     ;;

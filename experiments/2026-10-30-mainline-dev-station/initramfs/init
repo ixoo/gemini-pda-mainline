@@ -73,16 +73,19 @@ elif $bb i2cset -fy 1 0x25 0x02 0x04 && [ "$($bb i2cget -fy 1 0x25 0x02)" = 0x04
 else
     status left-typec=set-failed
 fi
-# The A72s (experiments/2026-11-01-mt6797-all-cores): off until the custodian creates
-# /mnt/data/a72-at-boot after the A72 soak. They load before the CPU frequency modules
+# The A72s (experiments/2026-11-01-mt6797-all-cores), unless /mnt/data/no-a72 exists. The
+# a72-at-boot file of the images before 157 is not read: those run all ten CPUs from the
+# boot on, so it stays off for them. They load before the CPU frequency modules
 # below, because the cluster clock driver keeps the words it finds at its probe and
 # bringing the A72s up changes some of them. A load that never finished skips the next
-# boot.
+# boot. Once those modules are in, both go down again (owner, 2026-12-12: ten cores in the
+# performance profile only), so the boot runs on the A53s; gemini-base's cpu-profile
+# brings them back.
 (
     marker=/mnt/data/a72-loading
     if ! $bb grep -q ' /mnt/data ' /proc/mounts; then
         status a72=skipped-no-data
-    elif ! [ -e /mnt/data/a72-at-boot ]; then
+    elif [ -e /mnt/data/no-a72 ] || ! [ -e /mnt/data/cpufreq-at-boot ]; then
         status a72=off
     elif [ -e "$marker" ]; then
         $bb rm -f "$marker"
@@ -147,13 +150,23 @@ fi
             result=failed-cci-unbound
         fi
         if [ "${result#failed}" = "$result" ]; then
-            # With the A72s up, cap the CPUs to the battery's headroom: all ten loaded
+            # Park the A72s before schedutil raises any rate, held at their lowest point
+            # for when they come back. CPU9 goes first; the driver takes CPU8 back first.
+            if [ -e /sys/devices/system/cpu/cpufreq/policy8 ]; then
+                (
+                    cd /sys/devices/system/cpu || exit 1
+                    $bb cat cpufreq/policy8/cpuinfo_min_freq >cpufreq/policy8/scaling_max_freq &&
+                        echo 0 >cpu9/online && echo 0 >cpu8/online
+                ) 2>/dev/null && result="$result,a72-parked"
+            fi
+            # If they would not park, cap the CPUs to the battery's headroom: all ten loaded
             # on a low cell reached the PMIC's 2.70 V cut-off
             # (experiments/2026-11-01-mt6797-all-cores, T4b). It loads before
             # schedutil, and until the gauge's first headroom, about 20 s in, it caps
             # as for 1 A: three boots at 16 % lost power uncapped in that gap.
             ko=/lib/modules/$($bb uname -r)/battery-headroom.ko
-            if [ -e /sys/devices/system/cpu/cpufreq/policy8 ] && [ -e "$ko" ]; then
+            if [ "$($bb cat /sys/devices/system/cpu/online)" != 0-7 ] && [ -e "$ko" ] &&
+               [ -e /sys/devices/system/cpu/cpufreq/policy8 ]; then
                 if $bb insmod "$ko" charger=bq25890-charger-0 fallback_ua=1000000; then
                     result="$result,battery-headroom"
                 else
@@ -162,7 +175,7 @@ fi
             fi
             # schedutil on every policy, whatever the image's default governor.
             for policy in /sys/devices/system/cpu/cpufreq/policy*; do
-                [ -e "$policy/scaling_governor" ] && $bb echo schedutil >"$policy/scaling_governor"
+                [ -e "$policy/scaling_governor" ] && $bb echo schedutil >"$policy/scaling_governor" 2>/dev/null
             done
             # At the default 804 us, sugov:0 ran back to back during video
             # (A53 DVFS V12). 10 ms halves its work again at nearly the same

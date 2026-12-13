@@ -7,9 +7,12 @@
 #   power-save   CPUs 0-3, LL at most 897 MHz, which needs 1.00 V on the rail against 1.20 V
 #                at the top (L is capped at 1209 MHz, its 1.00 V point, before it goes down)
 #   balanced     CPUs 0-7, no cap: the state the station boots in
-#   performance  as balanced, with a quicker schedutil, and CPUs 8-9 if the A72 driver is loaded
+#   performance  as balanced, with a quicker schedutil, and on the charger CPUs 8-9, the A72s
 # The caps are cpufreq's user limits, so the battery and thermal limits still apply under them.
-# CPUs 8-9 are touched only with their driver loaded: starting one without it hangs.
+# CPUs 8-9 are touched only with their driver loaded: starting one without it hangs. The boot
+# image loads it and parks them. They run only under battery-headroom, which caps
+# every CPU to what the battery and the charger can give, as ten loaded CPUs have cut the power.
+# On battery it would hold them at 338 MHz and slow the A53s as well, so there they stay parked.
 # A profile lasts until the next one or a reboot; power-profiles puts the desktop's choice back.
 # Refused (exit 3) while cpus-dark holds CPUs offline, whose lock this shares: cpufreq takes
 # no limit for a cluster that is offline, and the CPUs to bring back are already recorded.
@@ -18,6 +21,7 @@
 set -u
 cpus=/sys/devices/system/cpu
 modules=/sys/module
+charger=/sys/class/power_supply/bq25890-charger-0/online
 run=/run/gemini
 mkdir -p "$run"
 
@@ -31,6 +35,34 @@ status() {
             echo "policy$p max=$(cat "$cpus/cpufreq/policy$p/scaling_max_freq" 2>/dev/null)"
     done
     echo "rate_limit_us=$(cat "$cpus/cpufreq/schedutil/rate_limit_us" 2>/dev/null)"
+    [ -d "$modules/battery_headroom" ] && echo "battery-headroom=loaded"
+}
+
+# CPU8 first: the driver refuses CPU9 as the first one up. The cap has to be in place before
+# the A72s may leave their lowest rate, and it covers only clusters that are up when it loads.
+a72_up() {
+    p8=$cpus/cpufreq/policy8
+    [ "$(cat "$cpus/cpu8/online")$(cat "$cpus/cpu9/online")" = 11 ] &&
+        [ -d "$modules/battery_headroom" ] && return 0
+    [ -e "$p8" ] || { echo "cpu-profile: no A72 frequency scaling, left parked" >&2; return 0; }
+    online 8 1
+    online 9 1
+    cap 8 "$(cat "$p8/cpuinfo_min_freq")"
+    if [ "$failed" = 0 ] && modprobe battery-headroom charger=bq25890-charger-0 fallback_ua=1000000; then
+        put schedutil "$p8/scaling_governor"
+        cap 8 0
+    else
+        failed=1
+        a72_down
+    fi
+}
+
+a72_down() {
+    [ "$(cat "$cpus/cpu8/online")" = 1 ] && [ -e "$cpus/cpufreq/policy8" ] &&
+        cap 8 "$(cat "$cpus/cpufreq/policy8/cpuinfo_min_freq")"
+    online 9 0
+    online 8 0
+    if [ -d "$modules/battery_headroom" ]; then modprobe -r battery-headroom || failed=1; fi
 }
 
 failed=0
@@ -55,7 +87,7 @@ case "${1:-}" in
 status) status; exit 0 ;;
 power-save) last=3 ll=897000 l=1209000 ;;
 balanced) ;;
-performance) a72=1 rate=2000 ;;
+performance) a72=$(cat "$charger" 2>/dev/null) rate=2000 ;;
 try)
     [ $# -eq 4 ] || usage
     case "$2$3$4" in *[!0-9]*) usage ;; esac
@@ -75,8 +107,7 @@ cap 0 "$ll"
 cap 4 "$l"
 [ -e "$cpus/cpufreq/schedutil/rate_limit_us" ] && put "$rate" "$cpus/cpufreq/schedutil/rate_limit_us"
 if [ -d "$modules/mt6797_a72" ]; then
-    # The driver refuses CPU9 as the first A72 up.
-    if [ "$a72" = 1 ]; then online 8 1; online 9 1; else online 9 0; online 8 0; fi
+    if [ "$a72" = 1 ]; then a72_up; else a72_down; fi
 fi
 for n in 7 6 5 4 3 2 1; do [ "$n" -gt "$last" ] && online $n 0; done
 echo "$*" >"$run/cpu-profile"
