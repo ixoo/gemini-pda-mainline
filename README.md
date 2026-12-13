@@ -47,11 +47,11 @@ isn't support.
 - **Loaded at boot on the card:** the native display at a measured 54 Hz with the Mali-T880
   through Panfrost, the keyboard and lid, touch, USB SSH, speakers, headphones and the
   microphone through PipeWire, Wi-Fi as WPA2-PSK on the owner's network, Bluetooth, the
-  IMU, light and proximity sensors, the front camera, hardware video decode, the indicator LEDs, the
+  IMU, light and proximity sensors, the front camera (in the browser), hardware video decode, the indicator LEDs, the
   vibration motor, microSD at UHS SDR104, and A53 cpufreq with voltage scaling and the CCI.
 - **Power:** a lid close or 10 idle minutes on battery suspends through the vendor's SPM
-  program, at about 47 mA at best. The current image draws 62 to 67 mA asleep, because
-  loading and parking the two A72 cores costs 15 to 20 mA
+  program, at about 47 mA at best. The current image draws 49.5 mA asleep, with the two
+  parked A72 cores' supply switched off
   ([all-cores record](experiments/2026-11-01-mt6797-all-cores/README.md)). CPU0's deeper idle
   state (SODI) is on again since 2026-12-12: 14 of 14 suspends after it returned once CPU0 was
   powered down for them

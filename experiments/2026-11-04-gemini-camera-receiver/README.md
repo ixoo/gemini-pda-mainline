@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-04-gemini-camera-receiver` |
-| Status | `completed`: the front camera streams through libcamera to the panel (L2, 150 of 150 frames, owner "reviewed and ok"), mirrored by default; auto exposure in bright light (offered, not run), colour accuracy and upstreaming remain open |
+| Status | `completed`: the front camera streams through libcamera to the panel (L2, 150 of 150 frames, owner "reviewed and ok"), mirrored by default, and reaches web pages in qutebrowser (L3, a loopback call at 1280x720 and 30 frames a second); a call with another person, auto exposure in bright light (offered, not run), colour accuracy and upstreaming remain open |
 | Subsystem | SENINF second interface, MIPI RX analog, CSI-2, Hi-556 streaming |
 | Device variant | Planet Computers Gemini PDA, MT6797X, boot2 station |
 | Date(s) | 2026-11-04 |
@@ -435,3 +435,42 @@ Observed:
 Not shown: whether auto exposure leaves its limits in bright light. A bright-light run was offered and closed without running,
 so this stays open. Colour accuracy is unmeasured. libcamera's warnings ask for a rotation control, a location, static
 properties and a tuning file for `hi556`, none of which exist yet. The libcamera changes are local.
+
+## L3: the camera in qutebrowser
+
+2026-12-13, image 159, boot `af90d742`, on the charger. The modules now load at boot, and the capture node is `/dev/video1`.
+The system side is in [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch): `libcamera-mt6797` (libcamera 0.7.2 with
+`libcamera/mt6797.patch` refreshed) and `gemini-base` 88.
+
+Observed, libcamera alone, `cam` writing XRGB8888 converted on the processor with eight cores on:
+
+| Size | Frames a second | Processor time |
+| --- | --- | --- |
+| 640x480 | 30 | 1.7 s in 5.3 s |
+| 1280x720 | 30 | 5.0 s in 5.8 s |
+| 1280x960 | 15, at times 30 | 6.5 s in 7.5 s |
+
+- libcamera 0.7's GPU converter rejects the MediaTek packing, and libcamera then offers raw frames only. The package leaves it out.
+- **PipeWire route: fails.** With `pipewire-libcamera` and the camera portal, PipeWire listed `hi556`. With
+  `WebRtcPipeWireCamera` on, QtWebEngine (qt6-webengine 6.140.0) never called the portal; its enumeration hung until its
+  video capture service was reported crashed. The cause was not looked for, and those packages were removed.
+- **V4L2 route: works.** QtWebEngine finds no webcam format on the raw node. Under libcamera's V4L2 shim (`libcamerify`) it
+  lists one camera.
+
+A local test page opened the camera and sent it to itself over WebRTC, encoded in software (libvpx):
+
+| Cores on | Asked for | Shown a second | Encoded a second |
+| --- | --- | --- | --- |
+| 1 (screen off) | 640x480 | 10 to 20 | 4 to 6 |
+| 10 | 640x480 | 30 | 29 to 30 |
+| 10, with the microphone | 1280x720 | 31 | 30, at 1280x720 after about 16 s of bandwidth ramp |
+
+- Started from the desktop with the packages installed, qutebrowser asked before giving the page the camera, and the page then ran.
+- The browser asked Noctalia to keep the screen on ("Video Wake Lock"), so the cores stay on in a call.
+- With the browser open and the camera unused, the sensor and receiver stayed runtime suspended.
+- Hardware video decoding still works under the shim: 46 and 51 late frames of 360, against 49 without it. One
+  `mt6797-vdec: decode timed out` was logged around these playback runs; which run, and why, is unknown.
+- No camera error and taint 0. The picture was upright. No frame was kept.
+
+Not shown: a call with another person or on a public service, left and right, use on battery (eight cores, balanced
+profile), suspend while streaming, colour accuracy, or a name better than the device-tree path that pages show for the camera.
