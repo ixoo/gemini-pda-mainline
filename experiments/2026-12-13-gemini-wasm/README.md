@@ -15,7 +15,7 @@
 ## Question or hypothesis
 
 Can the QEMU model run in a browser, unmodified image and all, fast enough for the project's
-[website](../../docs/RELEASE_2_PLAN.md#website-and-a-gemini-in-the-browser)? This first test stops at
+[website](../../docs/RELEASE_2_PLAN.md#website-and-a-clickable-gemini)? This first test stops at
 a text prompt one can type at: it has no GPU, storage or Arch root.
 
 As for the model itself, nothing here is hardware evidence.
@@ -153,6 +153,9 @@ panel and takes typed keys.
 was not run.
 
 ## Follow-up
+
+Set aside: on 2026-12-13 the owner chose a clickable tour made of screenshots for the website. If this is
+taken up again:
 
 - Let the model say when the guest has read a key, so that the page can send the next one.
 - Skip the storage wait with a small emulated eMMC, then a saved state.

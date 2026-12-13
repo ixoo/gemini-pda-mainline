@@ -33,7 +33,7 @@ was: without the side key, the Gemini starts it as before.
 | `gemini-pda-linux` | Patches, configs, device trees, manifest, kernel build and packages | `patches/`, `configs/`, `kernel/`, part of `scripts/` |
 | `gemini-pda-arch` | `gemini-base`, the desktop packages, the boot image's RAM root, card builder, installer, first setup, releases | `experiments/2026-11-06-gemini-arch-root/`, `…-mainline-dev-station/initramfs` |
 | `gemini-pda-qemu` | The emulator, GPL-2.0-or-later | `experiments/2026-12-12-gemini-qemu/` |
-| `gemini-pda-site` | The website and the browser demo | New |
+| `gemini-pda-site` | The website and its clickable tour | New |
 
 - **Order:** `arch` first, since the release is built from it; then `qemu`, when its current work
   pauses; `linux` last. The kernel build servers, `check-repository` and 116 paths in our scripts and
@@ -104,29 +104,36 @@ From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit
 - stop the charge at 80 % to spare an ageing battery;
 - test a system in an emulated Gemini before it touches the real one.
 
-## Website and a Gemini in the browser
+## Website and a clickable Gemini
 
-**A text Gemini works; the desktop is out of reach for now.** Since 2026-12-13 our boot image starts unchanged in a web
-page, shows its prompt on the emulated panel and takes typed keys
+**The owner decided on 2026-12-13: no emulator on the site.** The page shows a drawing of the Gemini
+with real screenshots on its panel. Clicking the screen, or the keys drawn below it, moves between
+them. An emulated text Gemini does run in a browser, but it is far too slow for the desktop
 ([record](../experiments/2026-12-13-gemini-wasm/README.md)).
 
-| Question | What we know |
-| --- | --- |
-| Speed | Two to three minutes to the prompt in Chrome on an Apple M3, of which 30 s is a storage wait that can go. Slow typing works; fast typing loses and repeats letters |
-| What makes it possible | A code generator for the browser that is not in QEMU yet, neither in 11.1.4 nor in 11.2.0-rc4, but as patches on its list. With it, starting programs is still about 90 times slower than in QEMU on the Mac, and compiled code 12 to 100 times |
-| Download | 5 MB of emulator and a 13 MB boot image. The card root is gigabytes: a desktop needs a small root, fetched in pieces |
-| Memory | 3 GB for the page, as the guest needs 2 |
-| Graphics | Not tried. One full-screen pass takes 0.25 to 0.9 s in the model's own interpreter, natively. The fast path uses Apple's Metal, and a browser would need it rewritten for WebGPU |
-| Browsers | Chrome. Firefox, Safari and phones were not tried |
-| Firmware | None is needed: the model has no radios and no sleep |
+The page says that it is a tour made of screenshots, not a running system. It shows only what the
+[support matrix](HARDWARE_SUPPORT.md) lists as working, with the limit beside each scene.
 
-1. **The site:** what it is, the notice, features and gaps, how to install, photos and a short recording.
-   It does not wait for the emulator.
-2. **The text Gemini:** reliable typing, a release boot image without the author's key, no storage wait,
-   and a drawing of the Gemini with its keyboard.
-3. **A saved state,** so that a visitor does not wait for a boot. The model cannot save one yet.
-4. **The desktop:** as a recording or a clickable tour made from the real one, not emulated. Emulating it
-   would need a redesigned code generator first, then WebGPU.
+| Scene | Opened by | What it shows |
+| --- | --- | --- |
+| Desktop | Start, or Esc | The bar: clock, workspaces, network, Bluetooth, volume, battery |
+| Launcher | Side key, or Ctrl+Alt+Space | The installed applications |
+| Terminal | Ctrl+Alt+T | The kernel, the ten cores and the Arch system |
+| Two windows and the overview | Ctrl+Alt+O | Tiling on a 960x480 desktop |
+| Control center | Ctrl+Alt+A, or a bar icon | Wi-Fi, Bluetooth, sound, brightness and the power profiles |
+| Video | From the launcher | A freely licensed film, decoded by the chip |
+| Web browser | From the launcher | This project's own page |
+| Shortcuts | Ctrl+Alt+I | The built-in list of keys |
+| Session menu | Ctrl+Alt+Backspace | Sleep, restart, power off |
+
+**Screenshots:** taken on the Gemini with `grim` at 2160x1080, with no network or device name, account
+name, address, notification, file or position in them. The network and Bluetooth lists are left out or
+shown empty. Each one is looked at before it is committed. Third-party wallpapers, icons and films need
+a license that allows it.
+
+**The page:** one HTML file, its images and no framework or tracker. It works with a keyboard, on a
+phone, and without scripts as a plain list of the scenes. Around the tour: what this is, the notice,
+features and gaps, and how to install.
 
 ## Order of work
 
@@ -134,7 +141,7 @@ page, shows its prompt on the emulated panel and takes typed keys
 2. The release kernel and boot image, then a full first start on the author's unit, on a new card.
 3. The installer and its way back, on the author's unit.
 4. Setup instructions followed by someone else, on another unit.
-5. The website, beside 1 to 4. The text Gemini can join later.
+5. The website, beside 1 to 4.
 6. Announcement. Then `qemu` and `linux` move out.
 
 ## Owner decisions
