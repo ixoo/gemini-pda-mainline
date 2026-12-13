@@ -510,3 +510,41 @@ chain (green 0.27 to 0.58, yellow 0.31 to 0.50, blue 0.36 to 0.45), with libcame
 1280x720 still ran at 30 frames a second on eight cores. Only averages were kept, no frame.
 
 Not shown: colour under daylight or room lamps, since one screen gave one light; lens shading; noise; a second unit.
+
+## L5: white balance and exposure
+
+Same boot, 2026-12-13, on the charger. The owner found the L4 colours "much better" but not right, in a dark room with only a
+laptop screen lighting the scene. The camera faced that screen from about a hand's width. White was repeated after every third
+colour and stayed within 0.2 percent. Only averages were kept, no frame.
+
+Raw averages of the frame's centre, 21 chart colours, six skin tones and six saturated colours, at fixed exposure and gain:
+
+- Grey and near-white patches need gains of 1.58 for red and 1.64 for blue. Full white on that screen needs 1.71 and 1.59, so
+  white was a poor reference in L4.
+- A new matrix, fitted in CIELAB with the skin tones counted twice and the three primaries at about a third:
+  `1.4194 -0.4855 0.0661 / -0.3229 1.5130 -0.1901 / -0.0165 -0.5706 1.5871`. The mean a*b* error over those colours, balanced on the
+  greys, is 2.3, against 3.8 for the L4 matrix and 5.3 for the L4 matrix balanced on white. For the skin tones the two
+  matrices are equal (1.6). This is again the fit's residual.
+
+So the matrix was not the main fault. Through the finished 1280x720 picture, the centre of the frame read:
+
+| Screen | L4 settings | 0.7.2-3 |
+| --- | --- | --- |
+| Skin tone `c68863` (198, 136, 99), oval on mid grey | 230, 203, 173 | 221, 172, 134 |
+| Skin tone `f1d1b8` (241, 209, 184), oval on mid grey | 254, 254, 249 | 219, 196, 176 |
+| Skin tone `8d5524` (141, 85, 36), oval on mid grey | 163, 131, 91 | 176, 122, 77 |
+
+- **White balance.** libcamera's software converter makes the picture's average grey, so a face turns the picture blue and loses
+  its own colour. The package now uses the geometric mean of that gain and the measured neutral one. This is a compromise: it
+  halves the error from a coloured scene, and leaves half of a warm lamp's cast.
+- **Exposure.** It aimed at half of full scale before gamma, so a light face clipped to white. The target is now 1.7 on its scale
+  of 1 to 5 instead of 2.5. 1.5 gave the same picture, 2.0 a brighter one.
+
+Both are settings in the sensor's tuning file, in `libcamera-mt6797` 0.7.2-3. The test call still encoded 29 frames a second at
+1280x720 on eight cores.
+
+Still seen: on a flat grey screen the centre reads reddish (189, 182, 175) and the left edge blue (116, 130, 144), so colour and
+brightness change across the frame. The lens and the screen's viewing angle were not separated. Skin tones are still paler
+than their targets.
+
+Not shown: daylight or room lamps, and the picture in a call with another person.
