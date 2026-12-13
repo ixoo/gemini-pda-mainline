@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# /init of the timing image (bench-image.py): prints "BENCH name start end" from the guest clock.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+exec >/dev/ttyS0 2>&1 </dev/null
+up() { read -r a _ </proc/uptime; echo "$a"; }
+t() { n=$1; shift; s=$(up); "$@" >/dev/null 2>&1; e=$(up); echo "BENCH $n $s $e"; }
+spawn() { i=0; while [ $i -lt 50 ]; do /bin/busybox true; i=$((i+1)); done; }
+loop() { i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done; }
+echo "BENCH start $(up) cpus $(cat /sys/devices/system/cpu/online)"
+for _ in 1 2 3; do
+t sleep1 sleep 1
+t spawn50 spawn
+t loop200k loop
+t sha32M sh -c 'dd if=/dev/zero bs=1M count=32 2>/dev/null | sha256sum'
+t copy256M dd if=/dev/zero of=/dev/null bs=1M count=256
+done
+echo "BENCH done"; while :; do sleep 100; done

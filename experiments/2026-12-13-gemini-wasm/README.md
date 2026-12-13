@@ -47,6 +47,8 @@ public SSH key, and is not to be published as it is
 - [`page.c`](page.c): the panel and the keyboard, shared with the page.
 - [`index.html`](index.html) and [`serve.py`](serve.py): the test page, which times itself, and a
   local server with the headers that threads need.
+- [`bench-image.py`](bench-image.py) and [`bench-init`](bench-init): the same kernel with a small
+  timing program in place of the station's `/init`.
 
 ## Procedure
 
@@ -82,6 +84,37 @@ it has no such number.
   others repeated, even with the page sending one key at a time.
 - **Spread:** three Chrome runs took 128, 140 and 170 s to the same line.
 
+### Where the time goes
+
+The owner asked whether optimizing could make this nearly native. The same kernel's own log, read out of
+the emulated memory, and the timing image gave, one run each:
+
+| Work | QEMU on the Mac | Node or Chrome on the Mac | Times slower |
+| --- | --- | --- | --- |
+| Kernel, to its first `/init` | 1.6 s | about 43 s | 27 |
+| 50 short programs | 0.24 s | 21.8 s | 90 |
+| `raid6` int64x1, compiled integer code | 2600 MB/s | 225 MB/s | 12 |
+| `xor` 8regs, the same | 9370 MB/s | 739 MB/s | 13 |
+| `raid6` neonx2, vectors | 4841 MB/s | 138 MB/s | 35 |
+| `xor` neon, vectors | 7115 MB/s | 71 MB/s | 100 |
+| `sleep 1` | 1.02 s | 1.28 s | |
+
+- **In the middle of the boot the guest is mostly idle.** In 8 s of Chrome's profiler at 70 s, the
+  emulated CPUs were idle 86 to 99 % of the time. The gaps fall in the station's storage wait.
+- **Code is cold.** A block is compiled after 1500 runs on one CPU, and each CPU compiles its own copy.
+  Until then it is interpreted, and every call into QEMU passes through JavaScript.
+- **Compiled code is slow too.** Each block is a WebAssembly module of its own, returns to QEMU to find
+  the next, and keeps the guest's registers in WebAssembly globals. There are no vector instructions.
+- **The build server is far slower.** There, on a 72-thread x86 machine with Node 24.19, the kernel was
+  still starting its drivers after 518 s, and `raid6` int64x1 ran at 17 MB/s.
+- **This Mac varied more than threefold.** Later the same day, with 12.8 GB in swap and other programs busy,
+  `raid6` int64x4 fell from 108 to 33 MB/s, so small differences between builds mean nothing here.
+- **It can crash.** Two runs on the Mac, one of them with the change below, stopped with `operation does
+  not support unaligned accesses`. The cause was not traced.
+
+**Tried, not kept:** calling QEMU's functions directly from the interpreter instead of through
+JavaScript. Side by side it reached the same kernel line in 70.7 s against 70.5 s.
+
 What had to change, none of it in the model's sources:
 
 - libffi computes addresses with 32-bit shifts, so it read nonsense above 2 GiB. The guest's
@@ -102,15 +135,22 @@ normal typing. No fixed tap length fits that: the page has to learn from the mod
 read. About thirty seconds of that are the missing storage. A
 saved state would skip the rest, but the model cannot save its state yet.
 
-The desktop needs far more: its GPU jobs took up to a second each in the model's interpreter on the
-Mac itself. Nothing here measured them in a browser.
+The desktop is out of reach with this code generator. It is made of what is slowest here: many
+programs starting, code seen for the first time, and vectors, before any graphics. Getting near native
+would mean redesigning the generator: whole loops and paths in one module, registers in locals,
+copies shared between CPUs, and vectors. Even then WebAssembly stays slower than QEMU on
+the same machine, and nothing here shows by how much. WebGPU would speed up the GPU model only.
+
+A saved state at the prompt would hide the boot. A short command would then take about half a second on
+this Mac, and several times that on a slower computer.
 
 ## Conclusion
 
 `confirmed`: the unmodified boot image 158 starts in a web page, shows its console on the emulated
 panel and takes typed keys.
 
-`inconclusive`: whether the desktop can run in one.
+`rejected`, with this code generator: a nearly native experience, or a usable desktop. The desktop itself
+was not run.
 
 ## Follow-up
 
@@ -118,4 +158,4 @@ panel and takes typed keys.
 - Skip the storage wait with a small emulated eMMC, then a saved state.
 - Firefox and Safari, a phone, and a machine with less memory.
 - A release boot image without the station's key, before anything is published.
-- The code generator's faults with one thread and with `-icount`, for its author.
+- The unaligned access, and the code generator's faults with one thread and with `-icount`, for its author.

@@ -106,14 +106,14 @@ From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit
 
 ## Website and a Gemini in the browser
 
-**A text Gemini works; the desktop is open.** Since 2026-12-13 our boot image starts unchanged in a web
+**A text Gemini works; the desktop is out of reach for now.** Since 2026-12-13 our boot image starts unchanged in a web
 page, shows its prompt on the emulated panel and takes typed keys
 ([record](../experiments/2026-12-13-gemini-wasm/README.md)).
 
 | Question | What we know |
 | --- | --- |
 | Speed | Two to three minutes to the prompt in Chrome on an Apple M3, of which 30 s is a storage wait that can go. Slow typing works; fast typing loses and repeats letters |
-| What makes it possible | A code generator for the browser that is not in QEMU yet, neither in 11.1.4 nor in 11.2.0-rc4, but as patches on its list. QEMU's own interpreter is about 80 times slower than QEMU on the Mac |
+| What makes it possible | A code generator for the browser that is not in QEMU yet, neither in 11.1.4 nor in 11.2.0-rc4, but as patches on its list. With it, starting programs is still about 90 times slower than in QEMU on the Mac, and compiled code 12 to 100 times |
 | Download | 5 MB of emulator and a 13 MB boot image. The card root is gigabytes: a desktop needs a small root, fetched in pieces |
 | Memory | 3 GB for the page, as the guest needs 2 |
 | Graphics | Not tried. One full-screen pass takes 0.25 to 0.9 s in the model's own interpreter, natively. The fast path uses Apple's Metal, and a browser would need it rewritten for WebGPU |
@@ -125,8 +125,8 @@ page, shows its prompt on the emulated panel and takes typed keys
 2. **The text Gemini:** reliable typing, a release boot image without the author's key, no storage wait,
    and a drawing of the Gemini with its keyboard.
 3. **A saved state,** so that a visitor does not wait for a boot. The model cannot save one yet.
-4. **The desktop:** only with a saved state and the WebGPU work. The processor is the limit, so a first
-   measurement comes before either.
+4. **The desktop:** as a recording or a clickable tour made from the real one, not emulated. Emulating it
+   would need a redesigned code generator first, then WebGPU.
 
 ## Order of work
 

@@ -3106,7 +3106,8 @@ and can be set there. Installed on card-32 the same day.
   2026-12-13 (boot `f1948c32`). Power save read off in `performance` with the cable in, on in the other
   two profiles, off again after the radios were unloaded and reloaded, and on 4 s after the cable came
   out. Pings to the router were noisy that day: 121, 215 and 127 ms on average with it off, 241, 216
-  and 188 ms with it on. Not checked: a start with the cable in. Rollback: 86.
+  and 188 ms with it on. A start with the cable in (boot
+  `59757aca`) ended with it off too. Rollback: 86.
 - The profile holds of power-profiles-daemon (`powerprofilesctl launch`) are not offered. The
   package conflicts with that daemon, since both want the name.
 - 80 also carries `cpus-dark` with the A72 order written for the ten-core retest. With the
