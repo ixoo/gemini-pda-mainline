@@ -221,6 +221,18 @@ a license that allows it.
 phone, and without scripts as a plain list of the scenes. Around the tour: what this is, the notice,
 features and gaps, and how to install.
 
+## Sources
+
+**Owner, 2026-12-13: we are not a mirror.** For everything we build, the repository names the origin,
+pins its version and checksum, and holds our patches, configuration and build script, so that anyone can
+rebuild it. We don't host copies of other projects' sources.
+
+This fits a card that each user builds, with the packages coming straight from Arch Linux ARM. A ready-made
+card image would make us the distributor of every GPL program on it, and a link to someone else's
+server may not be enough for those under GPL-2.0. The boot image and our own packages are the exception:
+we do distribute them, so each release names the exact commit, and whether the kernel's source archive
+has to be attached to it is to be checked before publishing.
+
 ## Order of work
 
 1. The `arch` repository, with blockers 1, 2, 5, 6 and 7 fixed, tested in the emulator.
@@ -235,7 +247,7 @@ features and gaps, and how to install.
 | Decision | Proposed |
 | --- | --- |
 | Repository names and split | As above |
-| A ready-made card image, or a builder each user runs | Ready-made. It is the only simple way, but it means redistributing Arch's packages and offering their sources, which the project has avoided so far |
+| A ready-made card image, or a builder each user runs | A builder, which follows from [the rule on sources](#sources). It has to be made simple: one command on any computer |
 | First install | From Gemian |
 | A second unit | Find a tester before the announcement |
 | SSH | Off, as decided earlier |

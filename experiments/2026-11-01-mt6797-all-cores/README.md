@@ -1980,6 +1980,44 @@ driver change, as the rail being the cause is still an inference.
 | Between | Part of it | A second pair |
 | The A72s do not return | Off at the floor is not a state the firmware starts from | Power cycle; read the refused value or the last line |
 
+**T14 result (2026-12-13, boot `59757aca`, image 158, gemini-base 87): the rail is the cost.** 600.4 s
+asleep each, one window per state, battery at 97 %, no kernel warning, taint 0:
+
+| BUCKB while both A72s are down | Fall | Draw |
+| --- | --- | --- |
+| On at 880 mV, as today | 11,139 uAh | 66.79 mA |
+| Off, `0x5e` at `0x00` | 8,224 uAh | 49.31 mA |
+
+- **17.5 mA less,** close to the 48.0 mA measured with the A72s never loaded. CPU0 went to sleep from
+  1014 MHz in the first window and 1547 MHz in the second; the rails were at 1200 mV in both.
+- After ten minutes asleep the rail still read off and the cluster's registers were unchanged.
+- CPU8 and CPU9 then came up from the rail off at 880 mV, at 338 MHz, with the same 32 MiB hash as
+  CPU0, and went down again. This is one return.
+- Two earlier attempts gave nothing: the desktop's idle suspend cut the first one's battery run-down
+  short, and a division by zero in `suspend-draw.py` with `--pairs 0` ended the second after its first
+  window, which is the one used above.
+
+**T15: the same in the driver (predeclared 2026-12-13).**
+[1045](../../patches/v7.3.8/1045-soc-mediatek-mt6797-a72-switch-VPROC2-off-with-both-.patch) clears
+BUCKB's enable bit once the last A72 is dead, after the checks that a new bring-up makes. If one fails
+the rail stays on and the kernel says `BUCKB not switched off`. Compiled in the dev VM with `W=1`, no
+warning; checkpatch clean. The new image differs from 158 by this patch only.
+
+- **Hypothesis:** the rail follows the A72s by itself, across many cycles and a suspend.
+- **1. After the start,** on the charger and parked: `0x5e` reads `0x00`. In performance it reads `0x01`
+  and `0-9` are online.
+- **2. Cycles:** fifty parks and returns with the A53s busy, the rail read in each state, hashes on
+  CPU0, 8 and 9 every tenth.
+- **3. Sleep,** cable out: one 600 s window as in T14.
+- **Stop:** a hang, `-112`, CPU8 refused, a hash that differs, the message above or a new kernel
+  warning. The way back is image 158, or `no-a72` on the `linux` partition.
+
+| Result | Meaning | Next |
+| --- | --- | --- |
+| All pass, 52 mA or less asleep | The fix holds | The image becomes the daily one |
+| The rail stays on | A check fails in the hotplug path | Read the message; no harm, as before |
+| A return fails | Switching the rail often is not safe | Back to 158, the patch comes out |
+
 **Eight against ten CPUs, on the charger** [O, boot `99253b32`]. sha512 unless named; the short
 ones are the mean of two runs in opposite orders.
 

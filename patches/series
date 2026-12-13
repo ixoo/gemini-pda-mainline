@@ -1054,3 +1054,4 @@ upstream-4d7d9486/power-supply/0001-power-supply-bq25890-resolve-IRQ-before-init
 upstream-4d7d9486/rtc/0002-rtc-mt6397-report-alarm-IRQ-wake-errors.patch
 v7.3.8/1043-wifi-mt6797-let-the-interface-come-up-before-the-att.patch
 v7.3.8/1044-soc-mediatek-check-the-stopped-DVFSP-between-I2C6-tr.patch
+v7.3.8/1045-soc-mediatek-mt6797-a72-switch-VPROC2-off-with-both-.patch

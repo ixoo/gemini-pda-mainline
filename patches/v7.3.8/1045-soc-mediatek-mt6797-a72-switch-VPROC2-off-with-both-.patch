@@ -1,0 +1,84 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Sun, 13 Dec 2026 15:00:37 -0500
+Subject: [PATCH] soc: mediatek: mt6797-a72: switch VPROC2 off with both A72s
+ down
+
+The A72s are parked except in the performance profile on a charger, but
+their rail, DA9214 BUCKB, stayed on from the module's load. On the Gemini
+PDA that cost 17.5 mA of battery current in a 10 minute suspend: 66.8 mA
+with it on, 49.3 mA with it off.
+
+Once the last A72 is dead the firmware has asserted the cluster's reset
+and isolation again, which is the state the first bring-up starts from,
+with BUCKB off. Check that state and clear the buck's enable bit. The
+next bring-up already accepts the rail off and turns it on.
+
+If the check fails the rail stays on, as before. It also stays on when
+the suspend path takes the CPUs down, as I2C6 is suspended by then.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/soc/mediatek/mt6797-a72.c | 32 +++++++++++++++++++++++++++----
+ 1 file changed, 28 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/soc/mediatek/mt6797-a72.c b/drivers/soc/mediatek/mt6797-a72.c
+index 52c9dfebe..5addc0942 100644
+--- a/drivers/soc/mediatek/mt6797-a72.c
++++ b/drivers/soc/mediatek/mt6797-a72.c
+@@ -13,9 +13,8 @@
+  * The module cannot be unloaded: the vendor sequence has no proven inverse past
+  * the isolation clear. The A72s can still go down and come back. When the last
+  * one goes down the firmware asserts the cluster reset and the isolation
+- * again, so the sequence runs again before the first one comes back. BUCKB
+- * stays on in between. The voltage selector and the clock stay as firmware
+- * left them.
++ * again, so BUCKB goes off until the sequence runs again before the first one
++ * comes back. The voltage selector and the clock stay as they were left.
+  *
+  * The cluster's SRAM LDO, VSRAM_B, is also a regulator here, since only the
+  * firmware's service sets it. The cluster comes up with it at 1.1 V, or at
+@@ -471,6 +470,31 @@ static int mt6797_a72_prepare(unsigned int cpu)
+ 	return ret;
+ }
+ 
++/*
++ * After an A72 is dead. With both down the cluster is isolated from BUCKB,
++ * which otherwise costs about 17 mA of battery current in a suspend.
++ *
++ * Any doubt leaves the rail on, which the next bring-up also accepts. I2C6 is
++ * already suspended when the suspend path itself takes the CPUs down.
++ */
++static int mt6797_a72_dead(unsigned int cpu)
++{
++	struct mt6797_a72 *a72 = mt6797_a72;
++	int ret;
++
++	if (cpu < 8 || cpu_online(8) || cpu_online(9) || cpuhp_tasks_frozen)
++		return 0;
++
++	ret = mt6797_a72_check_off(a72, true);
++	if (!ret)
++		ret = i2c_smbus_write_byte_data(a72->buck, DA9214_BUCKB_CONT, 0);
++	if (!ret)
++		ret = buck_expect(a72, DA9214_BUCKB_CONT, 0);
++	if (ret)
++		dev_warn(a72->dev, "BUCKB not switched off: %d\n", ret);
++	return 0;
++}
++
+ /* On the first A72 up, as after CPU8 at load. */
+ static int mt6797_a72_online(unsigned int cpu)
+ {
+@@ -578,7 +602,7 @@ static int mt6797_a72_probe(struct platform_device *pdev)
+ 	mt6797_a72 = a72;
+ 	ret = cpuhp_setup_state_nocalls(CPUHP_BP_PREPARE_DYN,
+ 					"soc/mt6797-a72:prepare",
+-					mt6797_a72_prepare, NULL);
++					mt6797_a72_prepare, mt6797_a72_dead);
+ 	if (ret < 0)
+ 		goto keep_online;
+ 	ret = cpuhp_setup_state_nocalls(CPUHP_AP_ONLINE_DYN,
+-- 
+2.43.0
+
