@@ -227,4 +227,7 @@ The owner took the Gemini outside. Same boot, package 2, `gemini-base` 90. The d
   `~/.local/share/qtposition-geoclue2`. The file was deleted and GeoClue stopped. A test with a made-up position has to do both.
 - The custodian started the GPS over SSH; before that it was off.
 
-**Not shown:** starting it from the Noctalia tile, a second fix, a moving device, the battery cost, or GLONASS and BeiDou, which are not used.
+- **The tile's command works:** run from the desktop session, without the tile, `systemctl --no-ask-password` started and stopped the service with no
+  password. The same start over SSH was refused, as intended. Noctalia loads the tile.
+
+**Not shown:** a tap on the Noctalia tile itself, a second fix, a moving device, the battery cost, or GLONASS and BeiDou, which are not used.
