@@ -63,7 +63,7 @@ isn't support.
   while powered off.
 - **Partly there:** GNSS tracks live satellites from a userspace host, with no position on
   mainline yet. USB host works on the right port only.
-- **Not started:** the modem, and upstream submission.
+- **Not started:** the modem, which the project's Wi-Fi-only Gemini can't test, and upstream submission.
 
 **[v1](docs/RELEASE_READINESS.md), tagged on 2026-11-05, is far behind the daily system.** It
 is a RAM root with most parts loaded by hand and no suspend or cpufreq. It booted once,

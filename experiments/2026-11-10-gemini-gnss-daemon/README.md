@@ -8,10 +8,10 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-10-gemini-gnss-daemon` |
-| Status | `parked`: the daemon feeds gpsd and GeoClue with standard NMEA, and Noctalia switches it on and off; it passes offline tests against retained captures, with real gpsd and GeoClue in the dev VM, and is packaged on the card root but not enabled; it has not run on the device, which needs an owner-approved open-sky run, not scheduled |
+| Status | `running`: the daemon boots the DSP and reports every second on the Gemini, indoors and without a position (2026-12-13); the DSP sometimes goes silent, cause unknown; web pages get no location yet because GeoClue's agent lacks a library; a position needs open sky |
 | Subsystem | GNSS userspace, `gnss-mt6797`, gpsd |
 | Device variant | Gemini PDA (MT6797X), Arch card root |
-| Date(s) | 2026-11-10 |
+| Date(s) | 2026-11-10, 2026-12-13 |
 | Investigator(s) | project session; owner request relayed by the device custodian |
 | Tracking issue | none |
 
@@ -174,3 +174,22 @@ Once the card has the package, in the one approved open-sky run:
 A run is a radio action and needs the owner's approval and an open-sky placement, proposed through
 the custodian. It needs a kernel with 0636, `gnss_dsp_6797.bin` with SHA-256 `a99cacea…` and this
 package. Captures and NMEA hold position, so they stay private.
+
+## First runs on the Gemini, indoors (2026-12-13)
+
+The owner asked to "test GPS use from qutebrowser on google maps for example". Image 160, boot `dd5d18c9`, package 1-1, through the service.
+Indoors, so no position was expected, and none came.
+
+- **It works as far as it can indoors:** the DSP boots, and the daemon wrote one report a second to the socket in three runs of 33 s, 0 fixes.
+  Wi-Fi and Bluetooth stayed up, and the kernel is not tainted.
+- **The DSP sometimes goes silent, cause unknown.** A healthy run receives about 500 bytes a second; a stalled one stops, from within a second of the
+  boot to about 9 s in, and nothing follows. Of 36 short starts, 8 stalled: the second ever (the daemon's own "DSP silent for 10 s"), then 5 of 6 in a
+  row, then 2 next to each other in a group of 12. The first start is left out, as its byte count was not read properly.
+- **What it is not:** recording the traffic or not (each stalled at least once), all cores on or only one (both stalled), reloading the module, or the
+  escaped bytes in the second's time message (healthy runs carried them, stalled ones did not). The kernel log shows nothing at those times. One
+  stalled run was recorded, but its file went with the service's runtime directory.
+- **Prepared, not installed:** package 2 restarts the daemon when it exits with an error; until now it stays off. That may not cure a stall.
+- **Web pages get no location yet.** In qutebrowser a page's request was refused at once, and `where-am-i` got no answer. GeoClue's demo agent, which
+  must approve each application, does not start: `libnotify.so.4` is missing. Arch lists it as optional for GeoClue. Package 2 depends on it.
+
+**Not shown:** a position on the Gemini, gpsd or GeoClue passing one on, the Noctalia tile, or Google Maps.
