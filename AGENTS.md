@@ -59,6 +59,9 @@ Work on each thing in its own repository. Don't add patches or experiments here 
   push intended inputs first and use a clean checkout. Never copy source trees
   to Buildbox or fall back to a VM build without an explicit owner request.
   Fetch only validated packages under ignored `artifacts/buildbox/<commit>/`.
+- Releases are built, signed and published by GitHub, from a version tag in gemini-pda-arch
+  ([how](https://github.com/ixoo/gemini-pda-arch#make-a-release)); its kernel too, not Buildbox's. Only the
+  owner approves the signing. Never print, copy or commit the signing keys.
 - Reuse prepared sources and separate build outputs. Check free space before
   large operations; clean managed temporary and superseded regenerable data.
   Never opportunistically delete backups, calibration or unique runtime evidence.

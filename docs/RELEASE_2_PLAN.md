@@ -24,6 +24,9 @@ are in gemini-pda-arch, and here too, as a second place to compare them with:
 - Ed25519: `6E15 F2F8 8A6F 92C3 DA4F  FFD4 044B 6640 31D7 E6C8`
 - ML-DSA-87, SHA-256 of the key in DER form: `c21e23a9 5d2ea8ba de1d6607 e33f5707 bf23f6d9 ab38c120 9902fd5b 1e71f43a`
 
+GitHub builds and signs them from a version tag. A trial there on 2026-12-14 gave the same boot image as v2.0.0, byte
+for byte, and the same files in every package, apart from mpv's build date and a key that libcamera makes anew each time.
+
 There is no ready-made card image. Each card is made on its owner's Gemini, from Arch Linux ARM's own files,
 our packages, and the firmware of that Gemini's own Gemian. No firmware, key or calibration is published.
 The [instructions](https://github.com/ixoo/gemini-pda-arch#install-it) are there too.
@@ -45,6 +48,7 @@ options and a private base.
 | SSH | Off, and no known password |
 | Support | None promised. The notice is in the READMEs, in the installer, which wants a typed yes, and on the first start |
 | Versions | Semantic: v2.0.0, then 2.0.1, 2.1.0 and so on. No "beta" |
+| Builds | On GitHub, the kernel included, since 2026-12-14. The signing keys wait there for the owner's approval of each release |
 | Signatures | Post-quantum too, since 2026-12-14. GnuPG, and so `pacman`, can't check those yet: a pacman hook does |
 | Names | `gemini-pda-*`, since `gemini-*` alone reads as Google's Gemini |
 
