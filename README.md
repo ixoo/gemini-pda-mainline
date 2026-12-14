@@ -78,7 +78,7 @@ current work order.
 | --- | --- |
 | Gemian | A Debian-based system for the Gemini, on the vendor's kernel. It is the recovery path here |
 | LK | The bootloader already on the device, kept as it is |
-| `boot2` | A spare boot partition, the only one this project writes. It starts only when the side key is held |
+| `boot2`, `boot3` | The two spare boot partitions. `boot2` starts when the side key is held, `boot3` with the side key and Esc. The installer writes the one its user chooses; this project's own tests use `boot2` |
 | Station | This project's boot image and its small system in RAM, on `boot2` |
 | Card, card-32 | The Arch Linux ARM root on microSD that the station starts. `gemini-base` is its setup package |
 | Image 158 and so on | Boot images, numbered in the order they were built |

@@ -4,9 +4,8 @@ The first release that other Gemini owners can install: v2.0.0. This page says w
 decided and what is left. The [draft plan](https://github.com/ixoo/gemini-pda-mainline/blob/9b4bfa720/docs/RELEASE_2_PLAN.md)
 it replaces is in the history.
 
-**Goal.** A Gemini owner puts our system on a microSD card and one boot image in `boot2`, starts it with the
-side key, answers a few questions and has a desktop. The system they already use stays as it was: without the
-side key, the Gemini starts it as before.
+**Goal.** A Gemini owner puts our system on a microSD card and one boot image in `boot2` or `boot3`, starts it with that
+partition's keys, answers a few questions and has a desktop. The system they already use stays as it was.
 
 ## What is published
 
@@ -46,6 +45,7 @@ options and a private base.
 | Decision | Owner's choice |
 | --- | --- |
 | First install | From Gemian. Android-only owners need another way to write `boot2`, not made yet |
+| Boot partition | Its user chooses `boot2` or `boot3`. The main one, `boot`, can come later (owner, 2026-12-14) |
 | Card | Made by each user, since [we are not a mirror](#sources) |
 | SSH | Off, and no known password |
 | Support | None promised. The notice is in the READMEs, in the installer, which wants a typed yes, and on the first start |

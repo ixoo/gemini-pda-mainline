@@ -22,7 +22,8 @@ Do this from a computer with this repository, while Gemian runs on the Gemini wi
 ./scripts/backup-device-mmc --target USER@HOST --all --confirm-read --sudo-password-stdin
 ```
 
-- The dry run lists the partitions. Stop unless `boot2`, `linux` and `nvdata` each appear once by name.
+- The dry run lists the partitions. Stop unless `boot`, `boot2`, `boot3`, `linux` and `nvdata` each
+  appear once by name.
 - The backup goes to the ignored `artifacts/device-partitions/`. Check that each image in `MANIFEST.tsv`
   is complete and non-empty, then store it offline and encrypted.
 - It reads only, and it holds your IMEI, MAC addresses, calibration and all your data. Never attach it to
@@ -33,23 +34,26 @@ Then confirm that Gemian still starts.
 ## Install
 
 Follow [Install it](https://github.com/ixoo/gemini-pda-arch#install-it) in gemini-pda-arch. The installer
-erases the microSD card and writes one partition of the Gemini, `boot2`, after saving it.
+erases the microSD card and writes one boot partition of the Gemini, `boot2` or `boot3` as you choose,
+after saving it. Each one has its own keys, which the installer names.
 
 ## What to look at
 
 The [support matrix](HARDWARE_SUPPORT.md) lists what works on the author's unit. The most useful tests are
 on another Gemini, above all a 4G model or another keyboard layout:
 
-1. Does the installer finish, and does it describe your card and device correctly?
+1. Does the installer finish, and does it describe your card, your device and what your three boot
+   partitions hold correctly?
 2. Does the first start finish, and how long did it take?
 3. Display, touch, keyboard, sound, microphone, Wi-Fi, Bluetooth, front camera, GPS under open sky.
 4. Close the lid for ten minutes on battery. Does it wake?
-5. Does Gemian still start without the side key, and work as before?
-6. `sudo ./gemini-install restore` from Gemian. Does it put `boot2` back?
+5. Does Gemian still start with the keys that the installer named, and work as before?
+6. `sudo ./gemini-install restore` from Gemian. Does it put the boot partition back?
 
 ## Getting back to Gemian
 
-- `sudo poweroff`, or the session menu, then a normal start without the side key.
+- `sudo poweroff`, or the session menu, then a start with Gemian's keys, which on most Geminis means without
+  the side key.
 - **A hung kernel has no certain way out.** A panic restarts after 10 s and normally lands in Gemian. An
   Oops or a lockup doesn't restart. Holding Esc for about 11 s reset a running system in one test; on a hung
   kernel it hasn't been tried. Report what you had to do.
@@ -62,7 +66,7 @@ Stop, power off and return to Gemian on any of these:
 - a message that charging is unguarded;
 - repeated filesystem errors, memory corruption or a watchdog loop;
 - any change in how the device recovers, or Gemian not starting normally;
-- a failure while `boot2` is written.
+- a failure while the boot partition is written.
 
 While running, the guard stops charging at 80 %, at 50 °C and at 0 °C, shown only by moved limits and
 emulated temperatures. Charging isn't limited while powered off, and can pass 80 %. Don't leave the device
