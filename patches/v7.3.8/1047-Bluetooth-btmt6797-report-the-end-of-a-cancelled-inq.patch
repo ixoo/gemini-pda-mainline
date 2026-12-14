@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Julien Etienne <julien.etienne@gmail.com>
+Date: Sun, 13 Dec 2026 21:05:38 -0500
+Subject: [PATCH 1047/1047] Bluetooth: btmt6797: report the end of a cancelled
+ inquiry
+
+The controller answers Inquiry Cancel with a Command Status, where the
+specification asks for a Command Complete. The core clears its inquiry
+flag only on the latter, and with the flag set it starts no other
+inquiry: after one cancelled search, every later one reported success
+and found nothing until the controller was reset.
+
+Turn that Command Status into the Command Complete it stands for.
+
+Signed-off-by: Julien Etienne <julien.etienne@gmail.com>
+---
+ drivers/bluetooth/btmt6797.c | 21 +++++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/drivers/bluetooth/btmt6797.c b/drivers/bluetooth/btmt6797.c
+index 6f4946b4e..3943b71da 100644
+--- a/drivers/bluetooth/btmt6797.c
++++ b/drivers/bluetooth/btmt6797.c
+@@ -91,6 +91,26 @@ static void btmt6797_hide_le(struct sk_buff *skb, unsigned char type)
+ 		skb->data[6 + 4] &= ~LMP_LE;
+ }
+ 
++/*
++ * The controller answers Inquiry Cancel with a Command Status, where the specification
++ * asks for a Command Complete. The core clears its inquiry flag only on the latter, and
++ * while the flag is set it starts no other inquiry.
++ */
++static void btmt6797_inquiry_cancel(struct sk_buff *skb, unsigned char type)
++{
++	u8 status;
++
++	/* Event, length, status, credits, opcode. */
++	if (type != HCI_EVENT_PKT || skb->len != 6 || skb->data[0] != HCI_EV_CMD_STATUS ||
++	    get_unaligned_le16(skb->data + 4) != HCI_OP_INQUIRY_CANCEL)
++		return;
++	status = skb->data[2];
++	skb->data[0] = HCI_EV_CMD_COMPLETE;
++	skb->data[2] = skb->data[3];
++	put_unaligned_le16(HCI_OP_INQUIRY_CANCEL, skb->data + 3);
++	skb->data[5] = status;
++}
++
+ static int btmt6797_emit(void *context, unsigned char type, const unsigned char *data,
+ 			 unsigned int length)
+ {
+@@ -103,6 +123,7 @@ static int btmt6797_emit(void *context, unsigned char type, const unsigned char
+ 	hci_skb_pkt_type(skb) = type;
+ 	skb_put_data(skb, data, length);
+ 	btmt6797_hide_le(skb, type);
++	btmt6797_inquiry_cancel(skb, type);
+ 	skb_queue_tail(&bt->rx, skb);
+ 	return 0;
+ }

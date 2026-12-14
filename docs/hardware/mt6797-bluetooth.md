@@ -369,7 +369,10 @@ ear on one run ([T9](../../experiments/2026-11-02-gemini-bluetooth/README.md#t9-
   voice at about 45 interrupts a second
   ([T4](../../experiments/2026-11-02-gemini-bluetooth/README.md#t4-result-the-owner-heard-their-own-voice-2026-11-03)).
   A host CVSD coder had noise on it and [mSBC was heard clean](../../experiments/2026-11-02-gemini-bluetooth/README.md#t12-result-the-kernels-own-msbc-link-heard-clean-2026-11-03);
-  whether mSBC or the retransmission window cured it is not separated.
+  whether mSBC or the retransmission window cured it is not separated. Since patch 1046 the HCI driver
+  moves the packets itself ([T16](../../experiments/2026-11-02-gemini-bluetooth/README.md#t16-the-microphone-in-applications-2026-12-13)).
+- Inquiry Cancel is answered with a Command Status, not a Command Complete, which left the core's
+  inquiry flag set until patch 1047.
 - Does the ROM's CVSD SRAM path require firmware-side enabling beyond the INFRA
   bit and the packet pointers? The vendor driver has no explicit "start" command.
 - What does the ROM patch contribute to BT audio? It contains BT/Wi-Fi

@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-02-gemini-bluetooth` |
-| Status | `completed` for A2DP. T3 to T6: no voice crosses HCI. Through the CVSD SRAM path, loopback carried voice, the owner heard our coder's notes, noisily, and a capture matched a known recording played at the microphone (T6). The noise in the earpiece is unexplained, as is T5's hang, and the bridge isn't built. Earlier: the owner heard A2DP audio from the station on a stock BlueZ stack, on one boot, including next to a joined Wi-Fi carrying only a ping. What fixed T2's stall is not established |
+| Status | `completed` for A2DP. T3 to T6: no voice crosses HCI. Through the CVSD SRAM path, loopback carried voice, the owner heard our coder's notes, noisily, and a capture matched a known recording played at the microphone (T6). The noise in the earpiece is unexplained, as is T5's hang. **T16: the headset's microphone works in applications, through the Bluetooth driver itself.** Earlier: the owner heard A2DP audio from the station on a stock BlueZ stack, on one boot, including next to a joined Wi-Fi carrying only a ping. What fixed T2's stall is not established |
 | Subsystem | MT6797 CONSYS STP link, `drivers/bluetooth`, BlueZ, A2DP |
 | Device variant | Planet Computers Gemini PDA, MT6797X, boot2 station |
 | Date(s) | 2026-11-02 |
@@ -1189,3 +1189,38 @@ And the owner's own phone says whether the headset is the limit.
 | Link stops, hang or Oops | Stop | Keep everything; no retry |
 
 The T14 table's next branch, repeating with switching, waits: switching isn't what the owner hears, and T14's runs have no fault to separate.
+
+## T16: the microphone in applications (2026-12-13)
+
+The owner's "Yes, build it". Image 159 on the daily Arch system, PipeWire 1.6.12, WirePlumber 0.5.19, BlueZ 5.88, on the charger with Wi-Fi joined.
+Only `btmt6797` was replaced, by hand: build from [1046](../../patches/v7.3.8/1046-Bluetooth-btmt6797-carry-voice-links-through-the-CON.patch)
+and [1047](../../patches/v7.3.8/1047-Bluetooth-btmt6797-report-the-end-of-a-cancelled-inq.patch). No ALSA card, no separate program.
+
+**Design.** T12 showed that the SRAM holds exactly what HCI voice packets would: mSBC frames of 60 bytes. So the bridge is in the HCI driver, not
+in front of ALSA. It serves interrupt 286 while a transparent link is up, hands three 60-byte SCO packets to the core for each batch, and writes
+the three the host sent, or silence. PipeWire's own coder, microphone and profile switching then work unchanged. `mtk-btcvsd`, which crashed in T5c, isn't loaded.
+
+**Result.**
+
+| | First link | Second link, as in a call |
+| --- | --- | --- |
+| Length | 663 batches, 14.9 s | 1555 batches, 35.0 s |
+| Received packets marked invalid | 18 of 1989 | 23 of 4665 |
+| Batches of silence sent | 26, including while nothing played | 47, the same |
+| Packets dropped | 0 | 0 |
+
+- The link: eSCO, interval 12, retransmission window 4, 60 bytes each way, transparent.
+- Opening the microphone moved the headset from `a2dp-sink` to `headset-head-unit`, and closing it moved it back, with no setting made.
+- The second link recorded for 32 s while notes and then the first recording played to the headset.
+- The owner: "mic is perfect! the recording sounds great", "music worked well too", and "all good". That music test is the first recorded on this system's PipeWire.
+- No kernel warning, taint 0.
+
+**Two faults on the way.**
+
+- The controller answers Inquiry Cancel with a Command Status instead of a Command Complete. The kernel's inquiry flag stayed set, and every later
+  search reported success and sent no command: the headset wasn't found for 15 minutes. With 1047, four searches in a row started and stopped.
+- The first pairing was made while the adapter wasn't pairable, so no key was kept and the headset refused audio. That was the test script's omission.
+  Pairing from the desktop panel was not tried.
+
+Not shown: another headset, CVSD-only headsets (their links stay silent), a browser call with the headset, battery, range, links longer than 35 s, voice under Wi-Fi load,
+the headset reconnecting by itself, and suspend with a link up.
