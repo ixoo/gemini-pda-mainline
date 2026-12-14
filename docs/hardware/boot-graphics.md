@@ -9,7 +9,7 @@ modified image has been accepted by hardware.
 
 The detailed read-only investigation, rejected dimension interpretations, and
 sanitized metadata are in the
-[`2026-08-31-boot-graphics-recovery`](../../experiments/2026-08-31-boot-graphics-recovery/README.md)
+[`2026-08-31-boot-graphics-recovery`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-31-boot-graphics-recovery/README.md)
 experiment. The later runtime display path is in
 [display and panel path](display-panel.md).
 
@@ -126,6 +126,6 @@ flash an image.
 
 ## Evidence index
 
-- [Boot-graphics recovery experiment](../../experiments/2026-08-31-boot-graphics-recovery/README.md)
-- [Earlier offline boot-authentication surface check](../../experiments/2026-07-15-display-console-write/results/boot-authentication-check-20260715.txt)
+- [Boot-graphics recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-31-boot-graphics-recovery/README.md)
+- [Earlier offline boot-authentication surface check](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-15-display-console-write/results/boot-authentication-check-20260715.txt)
 - The vendor's LK: its logo resource order and Gemini target configuration

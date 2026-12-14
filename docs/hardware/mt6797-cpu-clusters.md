@@ -20,8 +20,8 @@ in the [roadmap](../ROADMAP.md).
 | Vendor baseline | Gemian Linux `3.18.41+`; the vendor's kernel source |
 | Loader baseline | Planet LK, the vendor's LK source; retained preloader/LK/TEE/SCP partition code |
 | Mainline baseline | Linux 7.1.3 plus the repository patch series |
-| Decisive topology evidence | [4+4+2 topology/RAM result](../../experiments/2026-09-02-mainline-mt6797-cpu-map/results/runtime-attempt-2-topology-ram-pass-20260902.txt) |
-| Decisive A72 register evidence | [Complete CPU8/CPU9 target capture](../../experiments/2026-08-28-a72-pmsg-witness/results/runtime-attempt-1-complete-pass-20260829.txt) |
+| Decisive topology evidence | [4+4+2 topology/RAM result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-02-mainline-mt6797-cpu-map/results/runtime-attempt-2-topology-ram-pass-20260902.txt) |
+| Decisive A72 register evidence | [Complete CPU8/CPU9 target capture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-28-a72-pmsg-witness/results/runtime-attempt-1-complete-pass-20260829.txt) |
 
 Confidence follows the [hardware knowledge base](README.md) convention. A
 vendor-source statement is not a measurement, and one unit is not every
@@ -57,10 +57,10 @@ Durable identity facts:
 | Eight A53 and two A72 cores, all `enable-method = "psci"` | `observed` | Ten CPU nodes in the vendor and live DT |
 | A53 cluster-local MPIDRs `0x000`-`0x003` and `0x100`-`0x103`; A72 `0x200`, `0x201` | `confirmed` | DT `reg`, live scheduler topology, and the A72 pmsg capture |
 | A53 part `0xd03`, revision 4; A72 part `0xd08` | `observed` | `/proc/cpuinfo` and A72 secondary-startup registers |
-| A72 MIDR `0x410fd081`, REVIDR 0 | `observed` | [A72 register capture](../../experiments/2026-08-28-a72-pmsg-witness/results/runtime-attempt-1-complete-pass-20260829.txt) |
+| A72 MIDR `0x410fd081`, REVIDR 0 | `observed` | [A72 register capture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-28-a72-pmsg-witness/results/runtime-attempt-1-complete-pass-20260829.txt) |
 | Both A72s report the same AArch64 and AArch32 identification vectors | `observed` | Same capture |
 | CNTFRQ `0x00c65d40` (13 MHz), CTR `0x8444c004`, DCZID `0x4`, CLIDR `0x0a200023` | `observed` | Same capture |
-| One SoC package: `core_siblings_list=0-9`, leaf `cluster_cpus_list` `0-3`, `4-7`, `8-9` | `observed` | [Topology result](../../experiments/2026-09-02-mainline-mt6797-cpu-map/results/runtime-attempt-2-topology-ram-pass-20260902.txt) |
+| One SoC package: `core_siblings_list=0-9`, leaf `cluster_cpus_list` `0-3`, `4-7`, `8-9` | `observed` | [Topology result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-02-mainline-mt6797-cpu-map/results/runtime-attempt-2-topology-ram-pass-20260902.txt) |
 | CPU0 is the boot CPU | `inferred` | Standard single-core preloader/LK boot, then PSCI brings CPU1-9 online |
 
 The vendor SoC `mt6797.dtsi` contains the correct three-cluster `cpu-map` and
@@ -69,7 +69,7 @@ the descriptive `clock-frequency` values 1.391 GHz (LL), 1.95 GHz (L), and
 contract. The current mainline board DT gained its own `cpu-map` only with
 canonical patch `0482`. See
 the vendor's SoC device tree
-and the [topology experiment](../../experiments/2026-09-02-mainline-mt6797-cpu-map/README.md).
+and the [topology experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-02-mainline-mt6797-cpu-map/README.md).
 
 ## 2. Which stage configures which part
 
@@ -115,7 +115,7 @@ This explains why `possible` and `present` are exactly `0-9` on the unit: the
 efuse reports 4/4/2 enabled cores. It also explains why the ten
 `clock-frequency` properties are a loader prerequisite for a mainline DT, not
 decoration. See the
-[LK iterator repair](../../experiments/2026-08-17-mainline-lk-cpu-clock-iterator-repair/README.md).
+[LK iterator repair](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-17-mainline-lk-cpu-clock-iterator-repair/README.md).
 
 The raw efuse words for this unit were not separately dumped. The active
 operating-point tables let their relevant fields be inferred; see section 4.
@@ -139,8 +139,8 @@ The A72 `CPU_ON` arguments are MPIDR `0x200`/`0x201`, the standard
 `secondary_entry` physical address, and context zero. A mainline provider must
 not program the firmware-owned initial PLL, cluster MTCMOS, per-core reset, or
 CCI snoop registers itself. The exact ABI and call-site audit are in the
-[A72 firmware/power contract](../../experiments/2026-07-22-a72-firmware-power-contract/README.md)
-and [secure CPU-off attribution](../../experiments/2026-08-05-a72-secure-cpu-off-attribution/README.md).
+[A72 firmware/power contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-22-a72-firmware-power-contract/README.md)
+and [secure CPU-off attribution](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-05-a72-secure-cpu-off-attribution/README.md).
 
 ### 2.4 SCP has no application-CPU role
 
@@ -326,7 +326,7 @@ This is why the B OPP table's voltage column is a policy input, not a value
 the AP kernel writes on this unit. The remaining unknown is the external
 actor that enables/disables iDVFS and the exact arbitration when both layers
 touch the B PLL/rail. See the
-[ownership reconstruction](../../experiments/2026-10-31-mt6797-vendor-cpu-policy-re/results/pcm-idvfs-ownership.md).
+[ownership reconstruction](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-vendor-cpu-policy-re/results/pcm-idvfs-ownership.md).
 
 No mainline provider implements either path. The current mainline clock
 backend is read-only, and there is no writable CPU regulator or OPP table.
@@ -424,14 +424,14 @@ confidence unless a mainline result is linked.
   generic DCM-on path writes divider 3 for all three. On the mainline station
   the firmware leaves `0x00070707`, all three enabled at divider 3, which
   satisfies the vendor rule for any clock of 210 MHz or more
-  ([A53 cpufreq A1](../../experiments/2026-11-07-mt6797-a53-cpufreq/README.md#a1)).
+  ([A53 cpufreq A1](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-a53-cpufreq/README.md#a1)).
 
 On the mainline station the firmware leaves LL at 897 MHz (PCW `0x114000`,
 post-divider /2, cluster divider /1), L at 1274 MHz (`0x0c4000`, /1, /1), CCI at
 629.5 MHz and VPROC1 at 1.00 V; see the
-[one-read protected snapshot](../../experiments/2026-08-23-mainline-protected-clock-first-dmesg-call/results/runtime-attempt-1-pass-20260823.txt)
-and the [read-only DA921x provider](../../experiments/2026-08-17-mainline-da921x-readonly-provider-baseline/results/runtime-attempt-1-success-20260817.txt).
-The [A53 cpufreq experiment](../../experiments/2026-11-07-mt6797-a53-cpufreq/README.md)
+[one-read protected snapshot](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-23-mainline-protected-clock-first-dmesg-call/results/runtime-attempt-1-pass-20260823.txt)
+and the [read-only DA921x provider](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-17-mainline-da921x-readonly-provider-baseline/results/runtime-attempt-1-success-20260817.txt).
+The [A53 cpufreq experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-a53-cpufreq/README.md)
 drives this sequence from mainline; its attempt A3 measured every LL and L point
 it reached within 5 % of the requested rate.
 
@@ -483,7 +483,7 @@ The following are the EEM-calibrated pairs reported by the one retained
 Gemian policy capture, in OPP order. Frequencies are kHz and voltages are mV.
 They are unit-specific observations, not board constants. The raw capture is
 private; the non-identifying policy summary is in the
-[Gemian CPU/scheduler experiment](../../experiments/2026-07-21-gemian-cpu-scheduler-policy/README.md).
+[Gemian CPU/scheduler experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-21-gemian-cpu-scheduler-policy/README.md).
 
 | Index | LL (CPU0-3) | L (CPU4-7) | B (CPU8-9) | CCI |
 | --- | --- | --- | --- | --- |
@@ -562,7 +562,7 @@ raw/mapped PSCI identities, secondary-online publication, DCM enable, and
 stable secure sentinels. The down path took about 5.2 ms and observed the
 online mask clear, BUCKB 1->0, DCM disable, restored SPM state, and an HPS-down
 end. This is one vendor cycle, not a mainline provider or a safe inverse. See
-the [first natural cycle](../../experiments/2026-08-02-gemian-a72-first-cycle-latch/README.md).
+the [first natural cycle](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-02-gemian-a72-first-cycle-latch/README.md).
 
 ### 5.3 Idle states
 
@@ -578,7 +578,7 @@ kicked an SPM PCM program. The secure firmware treats both parameters as
 power-down: it prepares the core (and the cluster, for the second), then waits
 in an EL3 `wfi` loop until the SPM cuts power. Neither state is safe without
 that program; see the
-[power-management assessment](../../experiments/2026-11-06-gemini-power-management/README.md#the-firmware-side).
+[power-management assessment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-power-management/README.md#the-firmware-side).
 
 The vendor kernel additionally exposes `dpidle`, `soidle3`, `soidle`, `mcidle`
 and `slidle` through its own idle driver. These depend on SPM/PCM firmware.
@@ -587,11 +587,11 @@ of them, SODI, as CPU0's cpuidle `state1`. It runs only with CPU0 the sole
 online CPU, loads the vendor's `pcm_sodi.bin` and powers CPU0 down through
 PSCI `CPU_SUSPEND` `0x1010000` (0854): 90% residency on a blank screen, 12-14
 mA saved with DRAM self-refresh (D7a, D7f in the
-[SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). The card root enabled it at boot from gemini-base 71
+[SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md)). The card root enabled it at boot from gemini-base 71
 and takes CPUs 1-7 offline once the screen is off. It was masked from 2026-12-09
 to 2026-12-12, because deep suspend after SODI residency hung, and is on again now that
 suspends power CPU0 down
-([deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md#8-figures-the-vendor-material-implies)).
+([deep suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md#8-figures-the-vendor-material-implies)).
 `deep` (`mem`) suspend through the vendor's `pcm_suspend.bin` is the station's
 suspend from gemini-base 75. `dpidle`, `soidle3` and per-core states are not
 implemented. The firmware's suspend path, the A53
@@ -674,7 +674,7 @@ cluster online. It also means a mainline implementation can adopt a standard
 governor for frequency before implementing any HPS-like hotplug policy.
 
 The offline reconstruction in the
-[vendor CPU policy experiment](../../experiments/2026-10-31-mt6797-vendor-cpu-policy-re/results/ppm-hica-model.md)
+[vendor CPU policy experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-vendor-cpu-policy-re/results/ppm-hica-model.md)
 now fixes the state limits and transition rules:
 
 | State | LL | L | B |
@@ -744,22 +744,22 @@ CPU online mask (CPU0-1); normal boot leaves the mask to HPS.
 None of the audited userspace files or the public device-tree init rules
 mentions `idvfs`/`dvt_test`; the iDVFS enable/disable trigger is not in that
 set. See
-[userspace candidates](../../experiments/2026-10-31-mt6797-vendor-cpu-policy-re/results/userspace-candidates.md)
+[userspace candidates](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-vendor-cpu-policy-re/results/userspace-candidates.md)
 and [thermal management](mt6797-thermal-management.md#7-userspace-policy-android).
 
 ## 6. Current mainline state
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| CPU0-7 A53 serviceability | Online and accounting on the current baseline; not full CPU support (no cpufreq, idle, thermal, or coherency stress) | [A53 sweep](../../experiments/2026-07-18-cortex-a53-sweep-diagnostic/README.md) |
-| Three-cluster `cpu-map` | Implemented by canonical patch `0482`; live 4+4+2 topology and dual-A72 RAM integrity pass | [Topology result](../../experiments/2026-09-02-mainline-mt6797-cpu-map/README.md) |
-| CPU8/9 admission | Experimental, fail-closed by default; both cores online, exact affinity, accounting, CPU9 down/restore, and bounded RAM integrity demonstrated | [Lifecycle gate](../../experiments/2026-09-02-mainline-a72-hotplug-lifecycle-gate/README.md) |
-| CPU8/9 on the station | Opt-in `mt6797-a53-station-a72` profile: both online from a module on two boots, correct hashes over 25 min beside Wi-Fi and audio traffic, firmware's fixed 750 MHz. The init can load them at boot (`a72-at-boot`), capped by `battery-headroom`; the flag is off after three power losses within about a minute of three battery boots of image 138 (2026-11-23, an uncapped gap at boot, inferred), pending a retest with the fix | [All ten cores](../../experiments/2026-11-01-mt6797-all-cores/README.md) |
-| A72 frequency/thermal observation | Read-only observer proved LL 897 MHz, L 1274 MHz, B 750 MHz, CCI 629.5 MHz and ~53.5 C across one bounded run; the thermal comparison was later rejected on a separate boot | [Frequency pass](../../experiments/2026-09-04-mt6797-a72-frequency-observation/results/zero-divider-runtime-pass-20260904.txt), [thermal rejection](../../experiments/2026-09-04-mt6797-a72-frequency-observation/results/cold-rise-runtime-thermal-rejected.txt) |
+| CPU0-7 A53 serviceability | Online and accounting on the current baseline; not full CPU support (no cpufreq, idle, thermal, or coherency stress) | [A53 sweep](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-18-cortex-a53-sweep-diagnostic/README.md) |
+| Three-cluster `cpu-map` | Implemented by canonical patch `0482`; live 4+4+2 topology and dual-A72 RAM integrity pass | [Topology result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-02-mainline-mt6797-cpu-map/README.md) |
+| CPU8/9 admission | Experimental, fail-closed by default; both cores online, exact affinity, accounting, CPU9 down/restore, and bounded RAM integrity demonstrated | [Lifecycle gate](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-02-mainline-a72-hotplug-lifecycle-gate/README.md) |
+| CPU8/9 on the station | Opt-in `mt6797-a53-station-a72` profile: both online from a module on two boots, correct hashes over 25 min beside Wi-Fi and audio traffic, firmware's fixed 750 MHz. The init can load them at boot (`a72-at-boot`), capped by `battery-headroom`; the flag is off after three power losses within about a minute of three battery boots of image 138 (2026-11-23, an uncapped gap at boot, inferred), pending a retest with the fix | [All ten cores](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-all-cores/README.md) |
+| A72 frequency/thermal observation | Read-only observer proved LL 897 MHz, L 1274 MHz, B 750 MHz, CCI 629.5 MHz and ~53.5 C across one bounded run; the thermal comparison was later rejected on a separate boot | [Frequency pass](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-04-mt6797-a72-frequency-observation/results/zero-divider-runtime-pass-20260904.txt), [thermal rejection](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-04-mt6797-a72-frequency-observation/results/cold-rise-runtime-thermal-rejected.txt) |
 | CPU clock backend | Read-only MCUMIXED owner and protected-clock/BigiDVFS backends bind; no writable OPP or cpufreq | [Live resource map](mt6797-live-resource-map.md#cpu-dvfs-thermal-idle-and-suspend) |
 | DA921x | Two read-only providers bind; one same-value write/readback proved; no active rail or rollback | [DA921x boundary](da921x-i2c6-a72.md) |
-| cpufreq | Station modules, not upstream: an LL/L clock provider and cpufreq-dt with schedutil over the vendor points up to the firmware's 1.00 V (passed on one boot, A3), and A72 frequency, voltage and cooling with `battery-headroom` caps (T4-T11). The station init loads them at boot when `cpufreq-at-boot` is set | [A53 cpufreq](../../experiments/2026-11-07-mt6797-a53-cpufreq/README.md), [all ten cores](../../experiments/2026-11-01-mt6797-all-cores/README.md) |
-| Idle and suspend | SODI as CPU0's cpuidle state (0854; at boot from gemini-base 71, masked from 2026-12-09 to 2026-12-12); `deep` suspend through the SPM as the station's suspend from gemini-base 75 | [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md), [deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md) |
+| cpufreq | Station modules, not upstream: an LL/L clock provider and cpufreq-dt with schedutil over the vendor points up to the firmware's 1.00 V (passed on one boot, A3), and A72 frequency, voltage and cooling with `battery-headroom` caps (T4-T11). The station init loads them at boot when `cpufreq-at-boot` is set | [A53 cpufreq](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-a53-cpufreq/README.md), [all ten cores](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-all-cores/README.md) |
+| Idle and suspend | SODI as CPU0's cpuidle state (0854; at boot from gemini-base 71, masked from 2026-12-09 to 2026-12-12); `deep` suspend through the SPM as the station's suspend from gemini-base 75 | [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md), [deep suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md), [MT6797 SPM sleep](mt6797-spm-sleep.md) |
 | Upstream-ready cpufreq/OPP, idle, CPU cooling | Not implemented. Thermal trips exist on the station | [Support matrix](../HARDWARE_SUPPORT.md) |
 
 Mainline deliberately does not copy the vendor HMP/HPS/PPM policy. The durable
@@ -810,12 +810,12 @@ enable a standard governor. B-cluster frequency remains a separate secure
 backend and should not block A53 scaling. This is a design boundary, not an
 implemented feature.
 
-The first step is in the [A53 cpufreq experiment](../../experiments/2026-11-07-mt6797-a53-cpufreq/README.md):
+The first step is in the [A53 cpufreq experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-a53-cpufreq/README.md):
 an LL/L clock provider that follows the vendor sequence of section 3.7, and
 cpufreq-dt with schedutil over the vendor points that need no more than the
 firmware's 1.00 V, with no regulator or CCI change. It passed on one boot
 from modules loaded by hand
-([A3](../../experiments/2026-11-07-mt6797-a53-cpufreq/README.md#attempt-a3-2026-11-07)).
+([A3](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-a53-cpufreq/README.md#attempt-a3-2026-11-07)).
 
 ## 7. Gap register
 
@@ -877,18 +877,18 @@ from modules loaded by hand
 - The vendor's Android device configuration: its init scripts and thermal
   configuration.
 - The vendor's Android userspace: its performance-service tables.
-- [Gemian CPU and scheduler policy](../../experiments/2026-07-21-gemian-cpu-scheduler-policy/README.md)
+- [Gemian CPU and scheduler policy](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-21-gemian-cpu-scheduler-policy/README.md)
   and its private capture summary.
-- [Vendor CPU policy and PCM/iDVFS offline reconstruction](../../experiments/2026-10-31-mt6797-vendor-cpu-policy-re/README.md).
-- [A72 firmware and power contract](../../experiments/2026-07-22-a72-firmware-power-contract/README.md).
-- [Secure CPU-off attribution](../../experiments/2026-08-05-a72-secure-cpu-off-attribution/README.md).
-- [First natural CPU8 cycle](../../experiments/2026-08-02-gemian-a72-first-cycle-latch/README.md).
-- [CPU8/9 target-register capture](../../experiments/2026-08-28-a72-pmsg-witness/results/runtime-attempt-1-complete-pass-20260829.txt).
-- [Three-cluster topology and dual-A72 RAM integrity](../../experiments/2026-09-02-mainline-mt6797-cpu-map/README.md).
-- [A72 hotplug lifecycle gate](../../experiments/2026-09-02-mainline-a72-hotplug-lifecycle-gate/README.md).
-- [A72 frequency observation](../../experiments/2026-09-04-mt6797-a72-frequency-observation/README.md).
-- [LK CPU clock iterator repair](../../experiments/2026-08-17-mainline-lk-cpu-clock-iterator-repair/README.md).
-- [A53 sweep](../../experiments/2026-07-18-cortex-a53-sweep-diagnostic/README.md).
+- [Vendor CPU policy and PCM/iDVFS offline reconstruction](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-vendor-cpu-policy-re/README.md).
+- [A72 firmware and power contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-22-a72-firmware-power-contract/README.md).
+- [Secure CPU-off attribution](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-05-a72-secure-cpu-off-attribution/README.md).
+- [First natural CPU8 cycle](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-02-gemian-a72-first-cycle-latch/README.md).
+- [CPU8/9 target-register capture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-28-a72-pmsg-witness/results/runtime-attempt-1-complete-pass-20260829.txt).
+- [Three-cluster topology and dual-A72 RAM integrity](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-02-mainline-mt6797-cpu-map/README.md).
+- [A72 hotplug lifecycle gate](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-02-mainline-a72-hotplug-lifecycle-gate/README.md).
+- [A72 frequency observation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-04-mt6797-a72-frequency-observation/README.md).
+- [LK CPU clock iterator repair](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-17-mainline-lk-cpu-clock-iterator-repair/README.md).
+- [A53 sweep](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-18-cortex-a53-sweep-diagnostic/README.md).
 - [MT6797 live resource map](mt6797-live-resource-map.md).
 - [MT6797 thermal management](mt6797-thermal-management.md).
 - [DA921x, I2C6, and Cortex-A72](da921x-i2c6-a72.md).

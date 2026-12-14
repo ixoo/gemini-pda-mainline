@@ -6,7 +6,7 @@ converted and acted on, and which firmware owns each step. It is a static
 source, firmware and document study. It does not claim mainline thermal
 protection, throttling, cooling or suspend support; runtime status stays in the
 [hardware support matrix](../HARDWARE_SUPPORT.md), and the evidence chronology
-is in the [thermal management experiment](../../experiments/2026-10-31-mt6797-thermal-management/README.md).
+is in the [thermal management experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-thermal-management/README.md).
 
 Confidence terms follow the [hardware knowledge base](README.md) convention.
 
@@ -251,7 +251,7 @@ The decrypted format is a flat list of two-line records — a `/proc` path
 followed by the value written verbatim into it — terminated by `EOF`. No
 temperature constant is compiled into any thermal daemon or HAL; the shipped
 trip points come from that data. The codec is reproduced in the
-[experiment script](../../experiments/2026-10-31-mt6797-thermal-management/scripts/mtk-tp-policy.py).
+[experiment script](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-thermal-management/scripts/mtk-tp-policy.py).
 
 `thermal_manager` runs as root at boot, loads `thermal.conf`, and writes the
 records into `/proc/driver/thermal/tz*` (zone trips and cooler bindings) and
@@ -296,14 +296,14 @@ overrides were applied.
 | MT6797 AUXADC-thermal variant, V4 conversion, calibration decode | Implemented, off by default, and built in on the station (`0057`, `0512`, `0517`) |
 | LK `atag,devinfo` calibration provider | Implemented, read-only (`0057a`) |
 | Temperature observation | Demonstrated on hardware; accuracy and cross-boot repeatability unresolved |
-| Hardware trip at 117 °C (TEMPPROTTC / TOPRGU) | [Armed during boot on the station](../../experiments/2026-10-31-gemini-thermal-protection/README.md#station-12-protection-in-the-kernel-owner-decision-2026-10-31); has never fired |
+| Hardware trip at 117 °C (TEMPPROTTC / TOPRGU) | [Armed during boot on the station](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-thermal-protection/README.md#station-12-protection-in-the-kernel-owner-decision-2026-10-31); has never fired |
 | Trips | `soc-thermal` at 95 °C (hot) and 110 °C (critical, power-off); armed, none has fired |
-| Cooling devices, cpufreq/OPP integration | No CPU cooling, since there's no cpufreq. Panfrost's governor capped the GPU one step at a [false 60 °C through emulation](../../experiments/2026-11-02-mali-t880-first-job/README.md#run-21-same-boot-the-cooling-cap-through-thermal-emulation) |
+| Cooling devices, cpufreq/OPP integration | No CPU cooling, since there's no cpufreq. Panfrost's governor capped the GPU one step at a [false 60 °C through emulation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-mali-t880-first-job/README.md#run-21-same-boot-the-cooling-cap-through-thermal-emulation) |
 | PMIC die-temperature monitoring | No mainline driver; MT6351 is only an MFD/regulator child |
 | Modem / Wi-Fi thermal interaction | Outside mainline scope; no CCCI or WMT consumer |
 | Board NTC and battery temperature | Battery NTC through `generic-adc-thermal` on the BATON channel, with a critical trip at 60 °C; the charge guard stops at 50 and 0 °C. No board NTC |
 | BQ25896 TS input (hardware JEITA) | TS read 49.8% of REGN in all 54 reads across four boots, charging or not (likely a fixed divider, not the NTC; inference), so the charger's own temperature cutoffs most likely never act |
-| TOPRGU thermal route under mainline | [Read on station 10](../../experiments/2026-10-31-gemini-thermal-protection/README.md#station-10-boot-e7139954-temperature-live-reset-armed), after the arm |
+| TOPRGU thermal route under mainline | [Read on station 10](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-thermal-protection/README.md#station-10-boot-e7139954-temperature-live-reset-armed), after the arm |
 
 ## 9. Open questions
 
@@ -332,6 +332,6 @@ overrides were applied.
   PMIC datasheet v12, MT6631 external datasheet (vendor documents).
 - Mainline patches `0046`, `0057`, `0057a`, `0203`-`0245`, `0512`,
   `0513`, `0517` in `patches/v7.1.3/`.
-- [Thermal management experiment](../../experiments/2026-10-31-mt6797-thermal-management/README.md).
+- [Thermal management experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-thermal-management/README.md).
 - Running station-protection study: [what thermal protection the station
-  needs](../../experiments/2026-10-31-gemini-thermal-protection/README.md).
+  needs](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-thermal-protection/README.md).

@@ -34,8 +34,8 @@ Linux hardware enablement must not depend on it.
 | Generic Linux drivers | Upstream subsystem | Extend generic drivers; do not create Gemini-only copies. |
 | MT6797 support and SoC DT | Upstream Linux/DT maintainers | Keep reusable SoC work separate from board data. |
 | Gemini board DT | Upstream Linux | Use declarative board description and reviewed bindings. |
-| Temporary integration series | This repository | Keep it pinned, ordered, reviewable, and disposable after merge. |
-| Build and initramfs tooling | This repository or distribution | Make builds reproducible and hardware actions safe by default. |
+| Temporary integration series | gemini-pda-linux | Keep it pinned, ordered, reviewable, and disposable after merge. |
+| Build and initramfs tooling | gemini-pda-linux, gemini-pda-arch or distribution | Make builds reproducible and hardware actions safe by default. |
 | Root filesystem | Distribution | Require no project-specific userspace ABI. |
 | Boot selection and recovery | Device owner | Preserve an independent known-good path. |
 | Modem, Wi-Fi, and other firmware | Explicit firmware boundary | Retain only where unavoidable and expose standard host interfaces. |
@@ -115,7 +115,7 @@ not hardware support. Observation, inference, and implementation state remain
 separate.
 
 Detailed candidate construction and runtime chronology belong in
-[`experiments/`](../experiments/README.md). Architecture records stable
+[`experiments/`](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md). Architecture records stable
 ownership and layering; the
 [support matrix](HARDWARE_SUPPORT.md) records concise current runtime claims.
 Exact audit counts, rejected-profile lists, build identities, and other
@@ -137,32 +137,12 @@ it.
 
 ## Patch and profile lifecycle
 
-Temporary patches live below the pinned upstream-base directory. The canonical
-`patches/series` is the ordering authority; a manifest-pinned experiment profile
-may select a canonical-order subsequence:
-
-```text
-patches/
-  series                         canonical ordered superset
-  series-<named-experiment>      optional profile subsequence
-  <upstream-base>/
-    0001-*.patch
-```
-
-Every selected patch must also appear in the canonical series in the same
-relative order. One patch should represent one logical upstream change.
-Experiment-only policy belongs in a named configuration fragment and profile,
-not in `configs/gemini.fragment`.
-
-The manifest's default configuration profile remains `full`; diagnostic
-builds explicitly select a named experiment profile. The rule and validator
-workflow belong in [the kernel workflow](KERNEL_WORKFLOW.md); point-in-time
-counts and findings belong in experiment records.
-
-`./scripts/validate-manifest-series` checks that rule for every profile, and
-`check-repository` runs it. The rule came from a
-[profile-series audit](../experiments/2026-07-28-profile-series-invariant-audit/README.md)
-of July 2026.
+The temporary patches, their order and the kernel profiles are in [gemini-pda-linux](https://github.com/ixoo/gemini-pda-linux). One patch
+should represent one logical upstream change. Experiment-only policy belongs in a named configuration
+fragment and profile, not in `configs/gemini.fragment`.
+[Its workflow](https://github.com/ixoo/gemini-pda-linux/blob/main/docs/KERNEL_WORKFLOW.md) has the rules, and `check-repository` there checks
+them. The rule on canonical order came from a
+[profile-series audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-28-profile-series-invariant-audit/README.md) of July 2026.
 
 Once a change is merged upstream, remove the local patch and record the first
 containing commit or release in the relevant issue and support entry.
@@ -172,7 +152,7 @@ containing commit or release in the relevant issue and support entry.
 The development path keeps the retained BootROM, preloader, ATF and LK. LK starts a
 validated Android-v0 container on the non-primary `boot2`, which holds Linux 7.3.8 with the
 ordered local patches and the station's RAM root. That hands over to the
-[Arch root](../experiments/2026-11-06-gemini-arch-root/README.md) on microSD.
+[Arch root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md) on microSD.
 
 What each subsystem does and does not do on that path is in the
 [support matrix](HARDWARE_SUPPORT.md), and the A72 regulator and I2C6 contract in the
@@ -190,7 +170,7 @@ delta, evidence, dependencies and an upstream removal condition.
 Hardware-free research and validation may run concurrently. Buildbox serializes
 its managed source/build mutations. A single device custodian admits one exact
 experiment at a time; task completion or a newer package never grants boot
-admission. Shared transport and deployment mechanisms belong in `scripts/`;
+admission. Shared transport and device helpers belong in `scripts/`;
 experiment-specific policy and immutable receipts remain in experiments.
 
 The [roadmap](ROADMAP.md) owns priorities and acceptance gates. The

@@ -5,7 +5,7 @@ and ATF, chooses a boot partition from the keys, decides the boot mode, sets
 eMMC write protection, rewrites the device tree and jumps to the kernel. This
 page is what the project relies on about it. The chronology, method and exact
 evidence are in the
-[LK behaviour record](../../experiments/2026-11-05-gemini-lk-behaviour/README.md).
+[LK behaviour record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-lk-behaviour/README.md).
 
 Each fact carries its basis:
 
@@ -58,7 +58,7 @@ At steps 3 and 10 LK applies the same rule
 
 The rule applies in normal, charging, alarm, META and factory modes. Recovery
 mode always loads `recovery`. No software path writes a one-shot choice of
-`boot2` or `boot3` (binary, earlier [audit](../../experiments/2026-07-12-boot-contract-recovery/results/lk-boot2-software-selection-audit-20260718.txt)).
+`boot2` or `boot3` (binary, earlier [audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-boot-contract-recovery/results/lk-boot2-software-selection-audit-20260718.txt)).
 
 **Hold the side key from power-on until the logo has been up for a moment.**
 The DTB is taken at step 3, before the display starts, and the kernel at step
@@ -69,7 +69,7 @@ procedure holds the key through the logo, which avoids this.
 
 The rule also holds after a TOPRGU watchdog reset: with the side key held by a
 clip, the reset came back on `boot2`, and the SPM's latch registers survived
-into it (observed, D5x in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). Without the key held, watchdog resets
+into it (observed, D5x in the [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md)). Without the key held, watchdog resets
 came back on `boot` (Gemian) (observed, D5t and D5v in the same record).
 
 ## Boot modes
@@ -109,7 +109,7 @@ Notes:
   only `atag,boot` or `androidboot.mode` does.
 - **Plain `poweroff` with the cable in** restarts by itself: the PMIC re-powers
   with a charger present (observed,
-  [station 8](../../experiments/2026-10-30-mainline-dev-station/README.md)).
+  [station 8](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md)).
   The mode of that restart was not read.
 - Off-mode charging can be disabled by the `off-mode-charge` LK environment
   variable; it is enabled when unset (source). Not read on the unit.
@@ -160,7 +160,7 @@ safe from a bad kernel. **A charging start leaves `nvram`, `lk`, `lk2`, the
 boot area and `boot` writable for the whole boot.** These stay outside the
 project's write approvals. The July `boot` write failures with
 `WP_VIOLATION` came from this protection
-([first-install notes](../../experiments/2026-11-05-gemini-lk-behaviour/README.md#analysis)).
+([first-install notes](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-lk-behaviour/README.md#analysis)).
 
 ## What LK hands the kernel
 
@@ -174,7 +174,7 @@ Basis: source, matching the stock image and every station image.
 - **64-bit:** chosen when the header command line contains `bootopt=64`. The
   kernel payload is gzip-compressed and decompressed to the header
   `kernel_addr`. The decompressed size limit is 50 MiB (`0x03200000`). Linux
-  needs `kernel_addr - text_offset` 2 MiB-aligned ([boot contract](../../experiments/2026-07-12-boot-contract-recovery/README.md)).
+  needs `kernel_addr - text_offset` 2 MiB-aligned ([boot contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-boot-contract-recovery/README.md)).
 - **DTB:** appended to the gzip payload, inside `kernel_sz`. LK scans the
   last 512 KiB of the kernel payload backwards for the last FDT magic, so the
   DTB must be at most 512 KiB and sit at the end
@@ -192,7 +192,7 @@ Basis: source, matching the stock image and every station image.
 ### Device tree
 
 LK edits the DTB in place before the jump (source; earlier
-[FDT fixup audit](../../experiments/2026-07-13-lk-fdt-fixup-recovery/README.md)):
+[FDT fixup audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-lk-fdt-fixup-recovery/README.md)):
 
 - `/memory` `reg` is replaced from LK's memory blocks, and runtime
   reservations are appended to `/reserved-memory`. Static entries that overlap
@@ -212,7 +212,7 @@ LK edits the DTB in place before the jump (source; earlier
   (the vendor's LK).
   `serialno` is an identifier; scrub it from published logs.
 - The model and CPU nodes are rewritten; the command line carries
-  `maxcpus=5` ([all cores](../../experiments/2026-11-01-mt6797-all-cores/README.md)).
+  `maxcpus=5` ([all cores](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-all-cores/README.md)).
 
 The kernel's own `CONFIG_CMDLINE_FORCE` ignores `bootargs`, but the property
 stays readable under `/sys/firmware/devicetree/base/chosen/`.
@@ -223,7 +223,7 @@ On Gemian's normal start, LK's line contained
 `console=ttyMT0,921600n1`, `maxcpus=5`, `androidboot.verifiedbootstate=green`,
 `androidboot.veritymode=enforcing`, `printk.disable_uart=1`, boot timing,
 `boot_reason`, `androidboot.serialno` and `androidboot.bootreason` (observed,
-[handoff refresh](../../experiments/2026-07-13-memory-carveout-recovery/results/live-handoff-refresh-20260714.txt)).
+[handoff refresh](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-memory-carveout-recovery/results/live-handoff-refresh-20260714.txt)).
 `boot_reason` is the preloader's reason: 0 power key, 1 USB, 2 RTC, 3 watchdog,
 4 watchdog reboot or charging-mode Esc, 6 two-second reboot (source).
 
@@ -239,7 +239,7 @@ Basis: source, unless marked.
   (the vendor's LK).
   LK has VMCH code but never starts the microSD host, so card power and card
   detect are the kernel's job
-  ([microSD record](../../experiments/2026-11-05-gemini-microsd/README.md)).
+  ([microSD record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-microsd/README.md)).
 - **Modem:** MD1 is powered down. **SCP:** firmware loaded and described in
   the DT. **Clocks:** unused PLLs off, DCM on.
 - **Vibrator:** pulsed at step 1 and left off.

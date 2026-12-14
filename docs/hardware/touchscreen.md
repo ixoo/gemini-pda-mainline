@@ -3,10 +3,10 @@
 Scope: the capacitive touch controller, its wiring, the vendor input stack, the
 firmware contract and the mainline gap on the named Gemini PDA. This is a
 static source, firmware-header and document study, with live results in the
-[touchscreen module experiment](../../experiments/2026-11-02-gemini-touchscreen-module/README.md).
+[touchscreen module experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-touchscreen-module/README.md).
 
 Evidence chronology is in the
-[2026-10-31 touchscreen experiment](../../experiments/2026-10-31-gemini-touchscreen/README.md);
+[2026-10-31 touchscreen experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-touchscreen/README.md);
 the live identity and binding are in the
 [Gemian hardware baseline](gemini-gemian-baseline.md).
 
@@ -82,9 +82,9 @@ Either way, the firmware question stays open: the upstream driver does not
 flash firmware, and the retained blob is not redistributable.
 
 The project takes the second path: a separate driver with no firmware path,
-[patch 0075](../../patches/v7.1.3/0075-input-touchscreen-novatek-add-NT36772-backend.patch)
+[patch 0075](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/v7.1.3/0075-input-touchscreen-novatek-add-NT36772-backend.patch)
 and its corrections in the
-[touchscreen module experiment](../../experiments/2026-11-02-gemini-touchscreen-module/README.md).
+[touchscreen module experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-touchscreen-module/README.md).
 
 The vendor's chip driver defines a GPIO output macro and never calls it, and
 manages no regulator. `vtouch-supply` in the vendor DTB is `vldo28`, on the
@@ -116,5 +116,5 @@ one gave 104. The client's bus number has moved between kernels, so find it by a
   `Documentation/devicetree/bindings/input/touchscreen/novatek,nvt-ts.yaml`.
 - Retained `novatek_ts_fw.bin` (size, header words and version bytes only).
 - [Gemian hardware baseline](gemini-gemian-baseline.md),
-  [input recovery experiment](../../experiments/2026-07-12-input-backlight-recovery/README.md),
-  [touchscreen experiment](../../experiments/2026-10-31-gemini-touchscreen/README.md).
+  [input recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/README.md),
+  [touchscreen experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-touchscreen/README.md).

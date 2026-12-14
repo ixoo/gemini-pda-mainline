@@ -5,14 +5,14 @@ firmware's suspend path, the A53 retention it already applies, the SPM's PCM
 programs and how the vendor kernel loads and runs them, and the entry
 conditions of deep idle, SODI and SODI3. The decisions built on it, and the
 proposed Route A stages, are in the
-[cpuidle record](../../experiments/2026-11-07-mt6797-cpuidle/README.md#the-vendor-sequence-reverse-engineered-2026-11-08).
+[cpuidle record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-cpuidle/README.md#the-vendor-sequence-reverse-engineered-2026-11-08).
 
 None of this is upstream support. On the mainline station the project's
 `mt6797-spm-sleep` module runs two of the vendor's programs: `pcm_suspend.bin`
 for `mem` suspend, the station's daily suspend since image 141 with
 gemini-base 75, and `pcm_sodi.bin` for SODI test periods and CPU0's SODI idle
-state ([cpuidle record](../../experiments/2026-11-07-mt6797-cpuidle/README.md), [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md),
-[deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). What was measured is in §7 and §8; the rest of
+state ([cpuidle record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-cpuidle/README.md), [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md),
+[deep suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md)). What was measured is in §7 and §8; the rest of
 the page is the vendor's design.
 
 | Field | Value |
@@ -68,7 +68,7 @@ suspend handler writes **no** SPM register. Suspend-finish undoes steps 3 and
 **Correction to earlier text.** The firmware does write SPM `PWR_CON`
 registers, in its `CPU_ON` power-up sequence (`MP0_CPUn_PWR_CON` and the
 cluster words) and in the `CPU_OFF` teardown. The
-[power-management record](../../experiments/2026-11-06-gemini-power-management/README.md#the-firmware-side)'s
+[power-management record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-power-management/README.md#the-firmware-side)'s
 "nothing in the secure firmware writes an MTCMOS or SPM power control" holds
 for suspend only.
 
@@ -85,7 +85,7 @@ for suspend only.
 - `CPU_OFF` and the suspend handler clear both.
 
 **Observed on the mainline station** (cpuidle
-[S0](../../experiments/2026-11-07-mt6797-cpuidle/README.md#s0-result-2026-11-08),
+[S0](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-cpuidle/README.md#s0-result-2026-11-08),
 2026-11-08, CPU0-7 online, desktop idle):
 
 | Read on | `CPU_RET_STATUS` `0x100061e4` | `CPU_IDLE_STA` `0x10006174` |
@@ -269,7 +269,7 @@ bit 0:
   periods at 221 MHz in D6a, 139 in the two-state setup in D6h), and the SODI
   idle state takes it (patch 0854). The vendor never meets the hazard, since
   its CPU0 is flushed, out of coherency and in the firmware's WFI before the
-  pause (inferred). See the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md).
+  pause (inferred). See the [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md).
 
 ### 4.2 What Linux must leave the SPM in
 
@@ -327,17 +327,17 @@ gateable, with the masks in §6 deciding which outside requests it honours.
 
 | Condition | Mainline station | Evidence |
 | --- | --- | --- |
-| One CPU online, CPU0 | **Met for suspend:** `mem` suspend takes CPU1-9 offline itself. **Met while dark:** `backlight-policy` leaves only CPU0 | Kernel behaviour; [P2f](../../experiments/2026-11-06-gemini-power-management/README.md) |
+| One CPU online, CPU0 | **Met for suspend:** `mem` suspend takes CPU1-9 offline itself. **Met while dark:** `backlight-policy` leaves only CPU0 | Kernel behaviour; [P2f](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-power-management/README.md) |
 | Program files | Present in the unit's `system.img`; a loader can read them as `firmware-get` does | §3 |
-| ISP, VDEC, VENC, MFG off | ISP and MFG off; VDEC, VENC and MJC are not under genpd and their state was not read | [R2](../../experiments/2026-11-06-gemini-power-management/README.md#r2-result-2026-11-06) |
+| ISP, VDEC, VENC, MFG off | ISP and MFG off; VDEC, VENC and MJC are not under genpd and their state was not read | [R2](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-power-management/README.md#r2-result-2026-11-06) |
 | Display domain off (deep idle) | Not shown: blanking was not observed to power `DIS` down | Unknown |
-| Infra gates | **Met with the screen blank:** D5w read every gate in the vendor's three infra masks gated, in and out of SODI periods. R2's earlier reading of open gates came from the mainline gate table naming the first two status words the other way round | D5w in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md); R2 |
+| Infra gates | **Met with the screen blank:** D5w read every gate in the vendor's three infra masks gated, in and out of SODI periods. R2's earlier reading of open gates came from the mainline gate table naming the first two status words the other way round | D5w in the [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md); R2 |
 | I2C0-3 gates idle | Mainline `i2c-mt65xx` gates its clocks between transfers; the 8.5 Hz I2C polling seen in R1b keeps one busy at times | Inferred |
 | UNIVPLL, MSDCPLL off (SODI3) | **Not met:** the eMMC runs from MSDCPLL | R2 |
 | Display PWM on the low-power oscillator (SODI3) | Not configured | Inferred |
 | Next timer over 2 ms | Often; CPU0 still took about 68 timer interrupts a second in R1b | R1b |
 | APXGPT as the wake timer | No APXGPT node in the upstream `mt6797.dtsi` | — |
-| SYS_CIRQ | Upstream `irq-mtk-cirq` has the same v1 register layout, but has no MT6797 match entry or node. `mt6797-spm-sleep` clones and acknowledges SYS_CIRQ itself (0832), which ended the stale-status early aborts (about half of all periods before, 1 of 176 after) | Upstream source; D5t in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md) |
+| SYS_CIRQ | Upstream `irq-mtk-cirq` has the same v1 register layout, but has no MT6797 match entry or node. `mt6797-spm-sleep` clones and acknowledges SYS_CIRQ itself (0832), which ended the stale-status early aborts (about half of all periods before, 1 of 176 after) | Upstream source; D5t in the [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md) |
 
 So suspend needs none of the idle conditions. SODI ran on the station
 without P3's clock owners; the module refuses an entry while a checked
@@ -393,7 +393,7 @@ suspend uses `0x0f47c5e7`; deep idle adds APXGPT and audio and drops the
 debug request.
 
 **Observed on the mainline station** (SODI test periods with CPU0 powered
-down, [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)):
+down, [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md)):
 
 - **CONN2AP with Wi-Fi down** is asserted all the time, so every period ends
   at once (D6e). CONN2AP must leave the wake set while Wi-Fi is down; the
@@ -424,8 +424,8 @@ The vendor code contains no current figures for these states. What it implies:
   power-down would add little over today's idle.
 
 **Measured on mainline** (fuel-gauge charge counter, about 1 mA resolution
-per window; S1 in the [cpuidle record](../../experiments/2026-11-07-mt6797-cpuidle/README.md), the
-[deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md) and the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)):
+per window; S1 in the [cpuidle record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-cpuidle/README.md), the
+[deep suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md) and the [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md)):
 
 | State | Setup | Draw |
 | --- | --- | --- |
@@ -439,7 +439,7 @@ Which loaded driver costs the gap between the S1 figure and image 143's is
 not measured. The vendor's "under 10 mA" is not approached.
 
 **Limitation: a deep suspend after SODI residency can hang when CPU0 is kept
-powered** (observed on images 143, 144 and 152, [deep suspend record](../../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). Idle suspends that followed time in the SODI idle state
+powered** (observed on images 143, 144 and 152, [deep suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md)). Idle suspends that followed time in the SODI idle state
 returned 0 of 3 times, then 1 of 2 in a watchdog-armed capture; every
 suspend without SODI residency returned. That capture kept the console record: it ends at `Disabling
 non-boot CPUs ...`, after every device suspended, so the hang lies between

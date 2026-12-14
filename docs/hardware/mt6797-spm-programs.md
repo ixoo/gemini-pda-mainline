@@ -10,7 +10,7 @@ None of this is upstream support. On the mainline station the project's
 `mt6797-spm-sleep` module runs `pcm_suspend.bin` (`mem` suspend) and
 `pcm_sodi.bin` (SODI test periods and CPU0's idle state); see
 [MT6797 SPM sleep](mt6797-spm-sleep.md), the
-[cpuidle record](../../experiments/2026-11-07-mt6797-cpuidle/README.md) and the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md).
+[cpuidle record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-cpuidle/README.md) and the [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md).
 
 | Field | Value |
 | --- | --- |
@@ -336,7 +336,7 @@ not known. **Observed hazard:** in this mode the pause of one master, bit 25
 of `MAS_PAUSE_MASK_B` (named by no source), hangs the period with a
 probability that falls as CPU0's clock rises: at 221 MHz it hung at the first
 kick, without that bit 15 of 15 periods returned, and pinned at 1547 MHz
-227 periods passed with the stock masks (D5ap-D5aw in the [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). With CPU0
+227 periods passed with the stock masks (D5ap-D5aw in the [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md)). With CPU0
 powered down through PSCI the stock masks pass at 221 MHz (D6a). The vendor never ran this mode outside FPGA bring-up. Its shipped
 flow powers the CPU down through PSCI, which has the secure firmware turn the
 core's retention off and wait in WFI before the program touches the ARM
@@ -358,8 +358,8 @@ soak of 647 power-down periods DRAM went into self-refresh in 645, 864 times
 in all, with the memory path intact (D7e); in the idle state, in 86% of
 3065 entries with 1 GiB of data unchanged (D7f). Retention near the 2 s
 period cap is not shown: Wi-Fi woke CPU0 about every 112 ms
-([SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md)). See also
-[the blanked display's DRAM request](../../experiments/2026-11-02-gemini-native-display/README.md#the-blanked-displays-dram-request).
+([SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md)). See also
+[the blanked display's DRAM request](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-native-display/README.md#the-blanked-displays-dram-request).
 
 **For hang analysis:** the SPM latches state across a reset in
 `PCM_WDT_LATCH_0`-`4` (`0x10006190`-`0x198`, `0x1c4`, `0x1c8`) and

@@ -8,20 +8,20 @@
 > entries are out of date.
 
 - Phase 1 (one clean driver) passed on station 24
-  ([record](../experiments/2026-10-31-mt6797-wifi-clean-driver/README.md));
+  ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-wifi-clean-driver/README.md));
   its 2.5 h hold was not repeated.
 - Phase 2's code passed on station 28
-  ([record](../experiments/2026-11-01-mt6797-wifi-self-start/README.md)): the
+  ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-wifi-self-start/README.md)): the
   driver starts by itself and follows the US country. Its `nmcli` exit test
   needs phase 3.
-- Phase 3 is partly done ([record](../experiments/2026-11-01-mt6797-wifi-any-channel/README.md)):
+- Phase 3 is partly done ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-wifi-any-channel/README.md)):
   scan and 5 GHz joins work; 2.4 GHz does not yet carry usable transmit, and security modes are
   not started. Phase 4 has its recovery restart and an untested scan while connected. The
   owner parked this testing on 2026-11-01.
 - The owner reopened Wi-Fi on 2026-11-01 for a
-  [baseline on a booted image](../experiments/2026-11-01-mt6797-wifi-booted-baseline/README.md):
+  [baseline on a booted image](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-wifi-booted-baseline/README.md):
   planned, not yet run.
-- [Roaming](../experiments/2026-11-01-mt6797-wifi-roaming/README.md) on request works on one boot:
+- [Roaming](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-wifi-roaming/README.md) on request works on one boot:
   21 clean at the driver between channels 40 and 161. Under a download one TCP connection stalled in 12
   roams, not explained. The owner closed this as a success for now after three walks. Weak links now carry
   data, down to MCS0 (0471), with gaps up to about 27 s and little actual roaming on the third walk. One access
@@ -117,7 +117,7 @@ like on any Linux laptop:
 ## Where it stands
 
 Measured on the owner's access point only, on the development-station
-kernel ([status](HARDWARE_SUPPORT.md), [gaps record](../experiments/2026-10-13-mt6797-wifi-native-delivery-probe/DAILY_USE_GAPS.md)):
+kernel ([status](HARDWARE_SUPPORT.md), [gaps record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-13-mt6797-wifi-native-delivery-probe/DAILY_USE_GAPS.md)):
 - **Connection:** WPA2-PSK/CCMP, DHCP and automatic reconnects. 26 joins
   ran on one firmware start, and one connection held 2.8 h.
 - **Throughput:** about 22 Mbit/s transmit and 40-50 Mbit/s receive on channel 40, with

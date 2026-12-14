@@ -76,7 +76,7 @@ The fixture tests do not establish behavior on the named hardware.
 ### Writing boot2 from the mainline station
 
 The normal path is the running station's
-[`flash-boot2`](https://github.com/ixoo/gemini-pda-arch/blob/main/image/initramfs/flash-boot2),
+[`flash-boot2`](https://github.com/ixoo/gemini-pda-arch/blob/main/packages/gemini-boot/flash-boot2),
 by owner decision on 2026-10-30, restated on 2026-11-02: "you can write it
 directly from mainline, no gemian needed". The station's root is RAM, so boot2 is
 not its active root once loaded. No Gemian boot is needed.

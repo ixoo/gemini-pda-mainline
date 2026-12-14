@@ -5,8 +5,6 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
-import hashlib
-import json
 import os
 import tempfile
 from pathlib import Path
@@ -44,34 +42,6 @@ def main() -> None:
     checks.text_hygiene("safe.txt", "boot_id=1234\nsha256=" + "a" * 64)
     with tempfile.TemporaryDirectory(prefix="repository-mutations-", dir=os.environ.get("TMPDIR")) as temporary:
         root = Path(temporary)
-        audit_path = root / checks.DEBT
-        audit_path.parent.mkdir(parents=True)
-        # Synthetic certification exists only in this disposable mutation fixture.
-        original = b"From: Fixture Author <fixture@example.invalid>\nSigned-off-by: Fixture Author <fixture@example.invalid>\n---\nfixture patch\n"
-        entry = {"path": "patches/old.patch", "sha256": hashlib.sha256(original).hexdigest(),
-                 "synthetic_signoffs": [{"trailer": original.decode().splitlines()[1]}]}
-        audit_path.write_text(json.dumps({"entries": [entry]}))
-        checks.DEBT_SHA256 = hashlib.sha256(audit_path.read_bytes()).hexdigest()
-        historical = root / entry["path"]
-        historical.parent.mkdir(parents=True)
-        historical.write_bytes(original)
-        assert checks.metadata_debt(root, {entry["path"]}) == (1, 1)
-        historical.write_bytes(original + b"\nchanged\n")
-        rejected(lambda: checks.metadata_debt(root, {entry["path"]}), "changed debt bytes")
-        mutations += 1
-        historical.write_bytes(original)
-        new = root / "patches/new.patch"
-        new.write_bytes(original)
-        rejected(lambda: checks.metadata_debt(root, {"patches/new.patch"}), "copied debt at new path")
-        mutations += 1
-        audit_path.write_bytes(audit_path.read_bytes() + b"\n")
-        rejected(lambda: checks.metadata_debt(root, set()), "changed audit record")
-        mutations += 1
-        (root / "patches/series").write_text("# comment\nold.patch\n")
-        assert checks.orphan_patches(root, {entry["path"]}) == 0
-        rejected(lambda: checks.orphan_patches(root, {entry["path"], "patches/new.patch"}), "orphan patch")
-        mutations += 1
-        assert checks.placeholder_from(root, {entry["path"], "patches/new.patch"}, set()) == (2, 2)
         (root / "target.md").write_text("# Target\n")
         checks.markdown_links(root, "README.md", "[target](target.md#target)")
         rejected(lambda: checks.markdown_links(root, "README.md", "[missing](absent.md)"), "broken link")

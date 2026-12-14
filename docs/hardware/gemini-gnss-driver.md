@@ -3,13 +3,13 @@
 This note turns the vendor `libmnl`/`mnld` GNSS stack into a contract a
 mainline kernel driver can implement. It is a design record, not a claim of
 working GNSS support: the first fix on mainline came from
-a userspace host ([daemon record](../../experiments/2026-11-10-gemini-gnss-daemon/README.md)).
+a userspace host ([daemon record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-10-gemini-gnss-daemon/README.md)).
 
 The protocol itself is described in the [GNSS hardware
 document](gemini-gnss.md); the decompilation, function addresses and
 confidence marks are in the
-[GNSS reverse-engineering record](../../experiments/2026-11-01-gemini-gnss-re/README.md)
-and the [link record](../../experiments/2026-11-01-gemini-gnss-link/README.md).
+[GNSS reverse-engineering record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-re/README.md)
+and the [link record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md).
 This note adds the part those records do not own: the driver state machine and
 the firmware-image boundary. The sections on the host path below supersede this offload plan for this
 device: see [Mainline transport for the host path](#mainline-transport-for-the-host-path).
@@ -43,7 +43,7 @@ contains `libmnl.so`, `mnld` and `gps.conf`, but not the engine image. So this
 specification cannot be demonstrated on this Gemini, and the work is parked. If
 the engine is indeed absent, stock must use the host-side engine in `libmnl`,
 which is userspace and not a kernel driver. A
-[stock trace](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md) saw that path's DSP boot and no
+[stock trace](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md) saw that path's DSP boot and no
 GFNS frame. With assistance off and `mnld`'s start timer raised, 20 minutes of steady once-a-second DSP packets followed, including
 per-channel records, and one satellite's live navigation subframes. Outdoors for 5 minutes it tracked up to 10 satellites, with no fix in that time. Stationary under open sky for 30 minutes it got a first fix at 158 s, GPS only and mostly intermittent.
 
@@ -211,7 +211,7 @@ duplicate those.
 
 ## DSP packets on the host path
 
-Read from `libmnl` and checked against the [stock trace](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md): all 10717 captured
+Read from `libmnl` and checked against the [stock trace](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md): all 10717 captured
 DSP frames pass the checksum. This is the `AA F0` path, not the GFNS offload path.
 
 Frame: `AA F0`, a little-endian u16 whose low 12 bits are payload length plus 4 and high 4 bits a sequence number, a little-endian u16 ID, the
@@ -233,7 +233,7 @@ acknowledgements `0xFE31` and `0xFE32` are not scrambled.
 | `0xFE3B` | 14 bytes | One GLONASS string: byte 0 channel plus 8, bytes 2 and 3 string number, bytes 4 to 13 the 80 bits after the string number, with each byte pair swapped, then in standard GLONASS order |
 | `0xFE4A`, `0xFE4B` | 10, 47 bytes | Same shape as `0xFE2A` and `0xFE2B`, probably BeiDou navigation data; not decoded |
 
-Fields of `0xFE29`, from [step 5](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md#step-5-30-minutes-stationary-under-open-sky-radio-action-owner-approved). A 32-bit value at offset `o` is `r[o+1]<<24 | r[o]<<16 | r[o+3]<<8 | r[o+2]`.
+Fields of `0xFE29`, from [step 5](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md#step-5-30-minutes-stationary-under-open-sky-radio-action-owner-approved). A 32-bit value at offset `o` is `r[o+1]<<24 | r[o]<<16 | r[o+3]<<8 | r[o+2]`.
 
 | Offset | Content | Check |
 | --- | --- | --- |
@@ -245,7 +245,7 @@ Fields of `0xFE29`, from [step 5](../../experiments/2026-11-01-gemini-gnss-stock
 | 31 | Doppler in Hz including the common clock drift: the signed 32-bit value over 65536 | 9 GPS satellites within about 25 Hz of a common offset over the run |
 | 35 | Accumulated carrier phase, whole cycles; steps follow range rate | GPS slope 5.243 per m/s; quality not assessed |
 
-With `T` the common receive time, the GPS pseudorange is `c * (T - (1.5 * r21 + (r25 + r29 / 65536) / 1023000))`. In [offline tests](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md#offline-analysis-2026-11-01), these fields alone gave a position in 1620 of 1641 seconds, using orbit data decoded from the same stream, and RTKLIB agreed. This ran on a stored capture from stock Gemian, not on a device, and nothing has run on mainline.
+With `T` the common receive time, the GPS pseudorange is `c * (T - (1.5 * r21 + (r25 + r29 / 65536) / 1023000))`. In [offline tests](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md#offline-analysis-2026-11-01), these fields alone gave a position in 1620 of 1641 seconds, using orbit data decoded from the same stream, and RTKLIB agreed. This ran on a stored capture from stock Gemian, not on a device, and nothing has run on mainline.
 
 Byte 1 of each `0xFE2B` word holds the 6 parity bits, computed from the previous word's last 2 parity bits in the standard GPS way. Check them: 39% of frames failed in the capture.
 
@@ -253,7 +253,7 @@ Those GLONASS bits matched broadcast position and velocity exactly on 3 satellit
 
 ## Booting and running the DSP on the host path
 
-From the [step 5 capture](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md) and `libmnl`. Step 1's trace adds the stop. All 72737 frames in step 5 pass the checksum. This is what stock does, on stock Gemian. [Step 6](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md#step-6-a-minimal-host-with-mnld-stopped-radio-and-firmware-action-owner-approved) reproduced the boot and the per-second frames from other code, with `mnld` stopped, on the stock kernel only.
+From the [step 5 capture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md) and `libmnl`. Step 1's trace adds the stop. All 72737 frames in step 5 pass the checksum. This is what stock does, on stock Gemian. [Step 6](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md#step-6-a-minimal-host-with-mnld-stopped-radio-and-firmware-action-owner-approved) reproduced the boot and the per-second frames from other code, with `mnld` stopped, on the stock kernel only.
 
 1. **Open.** Open `/dev/stpgps`, then ioctls 11 (co-clock flag), 10 (RTC flag), 7 and 8 (chip versions) in that order. The terminal ioctls `mnld` then tries fail with `EFAULT` and do not stop it.
 2. **Boot header.** Send `0xFE08` with a 106-byte header, which `libmnl` fills with the image's size and addresses and with chip-dependent settings. The DSP answers `0xFE31`.
@@ -284,7 +284,7 @@ A free host would need: this transport, an image (vendor firmware, whose redistr
 
 ## Mainline transport for the host path
 
-Read from the patches, the kernel source and [step 6](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md#step-6-a-minimal-host-with-mnld-stopped-radio-and-firmware-action-owner-approved). Patches 0451 to 0454 now make the changes this table names, and the Mainline column below describes the state before them. [T4](../../experiments/2026-11-01-gemini-gnss-link/README.md#t4-result-the-dsp-boots-and-reports-on-mainline-2026-11-01) ran them in one boot: the DSP booted and reported measurements, indoors with no satellite locked. The host path needs bytes on STP task 2, GPS function-on and the LNA pin, not GFNS and not an image in the kernel. Userspace keeps the protocol and supplies the DSP image from a file.
+Read from the patches, the kernel source and [step 6](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md#step-6-a-minimal-host-with-mnld-stopped-radio-and-firmware-action-owner-approved). Patches 0451 to 0454 now make the changes this table names, and the Mainline column below describes the state before them. [T4](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md#t4-result-the-dsp-boots-and-reports-on-mainline-2026-11-01) ran them in one boot: the DSP booted and reported measurements, indoors with no satellite locked. The host path needs bytes on STP task 2, GPS function-on and the LNA pin, not GFNS and not an image in the kernel. Userspace keeps the protocol and supplies the DSP image from a file.
 
 | Need | Stock, step 6 | Mainline now | Gap |
 | --- | --- | --- | --- |
@@ -304,9 +304,9 @@ Read from the patches, the kernel source and [step 6](../../experiments/2026-11-
 - **Failure:** the link stops on a firmware assert, and it costs Wi-Fi until the CONSYS is reloaded, as T2 and T3 showed. A device test needs the USB path.
 - **Interface:** `/dev/gnss0` is for the experiment. Applications should later talk to a userspace daemon, and whether this shape suits upstream is a question for the GNSS maintainer.
 
-**The change:** `gnss-mt6797` no longer has a GFNS client. Open attaches and switches the function on with the LNA pin high, receive passes raw bytes, write sends on task 2, and close reverses that. The device reports its own type, `MT6797`, because the protocol is neither NMEA nor the existing `MTK` type. Since [0636](../../patches/proposals/0636-gnss-mt6797-boot-the-DSP-from-its-firmware-file.patch), open also boots the DSP from the firmware file `mediatek/mt6797/gnss_dsp_6797.bin`, header then image, as steps 2 to 4 below describe, and fails if the boot does not complete, so anything that opens the device starts the DSP. That has not run on the device. [gnss-mt6797d](../../experiments/2026-11-10-gemini-gnss-daemon/README.md) is the userspace host on top: it feeds the DSP, solves GPS positions and publishes NMEA for gpsd; it is tested offline only. Run the same [minimal host](../../experiments/2026-11-01-gemini-gnss-stock-trace/gnss-minihost.py) against `/dev/gnss0`, without the ioctls. Nothing in the kernel carries firmware or protocol.
+**The change:** `gnss-mt6797` no longer has a GFNS client. Open attaches and switches the function on with the LNA pin high, receive passes raw bytes, write sends on task 2, and close reverses that. The device reports its own type, `MT6797`, because the protocol is neither NMEA nor the existing `MTK` type. Since [0636](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/proposals/0636-gnss-mt6797-boot-the-DSP-from-its-firmware-file.patch), open also boots the DSP from the firmware file `mediatek/mt6797/gnss_dsp_6797.bin`, header then image, as steps 2 to 4 below describe, and fails if the boot does not complete, so anything that opens the device starts the DSP. That has not run on the device. [gnss-mt6797d](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-10-gemini-gnss-daemon/README.md) is the userspace host on top: it feeds the DSP, solves GPS positions and publishes NMEA for gpsd; it is tested offline only. Run the same [minimal host](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/gnss-minihost.py) against `/dev/gnss0`, without the ioctls. Nothing in the kernel carries firmware or protocol.
 
-**Test order, each stage needing its own protocol and approval:** the boot has passed, and [T5](../../experiments/2026-11-01-gemini-gnss-link/README.md#t5-result-live-satellites-at-a-window-no-position-2026-11-02) tracked two live satellites at a window, too few for a position. Next is 10 minutes under open sky with the same decoding as step 6. T4 had no epoch for seven of its 60 seconds; T5 had none missing in 600 s, and the cause is not known.
+**Test order, each stage needing its own protocol and approval:** the boot has passed, and [T5](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md#t5-result-live-satellites-at-a-window-no-position-2026-11-02) tracked two live satellites at a window, too few for a position. Next is 10 minutes under open sky with the same decoding as step 6. T4 had no epoch for seven of its 60 seconds; T5 had none missing in 600 s, and the cause is not known.
 
 ## Safety and privacy
 
@@ -335,15 +335,15 @@ Read from the patches, the kernel source and [step 6](../../experiments/2026-11-
 | NMEA channel mapping | `byte1 >> 5`; per-channel behavior unproven |
 | GPIO 69 / LNA population | board pin exists; physical LNA not established |
 | Coexistence de-sense packet | not implemented; may matter with Wi-Fi/BT active |
-| Stock Gemini path | the stock Android system has `libmnl.so`, `mnld` and `gps.conf` but no `MNL.bin`; the host-side path is the likely stock path. [Traced under stock Gemian](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md): the DSP boot and its packets, up to 10 satellites on a 5 minute walk with no fix, a first fix at 158 s under open sky, and positions from a minimal host with `mnld` stopped |
+| Stock Gemini path | the stock Android system has `libmnl.so`, `mnld` and `gps.conf` but no `MNL.bin`; the host-side path is the likely stock path. [Traced under stock Gemian](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md): the DSP boot and its packets, up to 10 satellites on a 5 minute walk with no fix, a first fix at 158 s under open sky, and positions from a minimal host with `mnld` stopped |
 
 ## Evidence
 
 - [GNSS hardware document](gemini-gnss.md): protocol, ownership, firmware and
   userspace.
-- [GNSS reverse-engineering record](../../experiments/2026-11-01-gemini-gnss-re/README.md):
+- [GNSS reverse-engineering record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-re/README.md):
   the `libmnl`/`mnld` decompilation, frame and type evidence.
-- [GNSS link record](../../experiments/2026-11-01-gemini-gnss-link/README.md):
+- [GNSS link record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md):
   T1 link pass, the T3 firmware assert, the `MNL.bin` inference, and the host path's
   T4 and T5 results that followed the parked offload plan.
 - The vendor's kernel: its GPS EMI, GPS character device and STP core code.

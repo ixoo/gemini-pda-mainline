@@ -46,8 +46,3 @@ jobs:
             base_ref="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || git rev-parse HEAD^)"
           fi
           /usr/bin/python3 scripts/check-repository --base "${base_ref}"
-
-# No kernel compilation, SSH, package publication, secrets, device access or
-# partition operations run here. Kernel work separately requires a clean,
-# pushed revision and ./scripts/build-kernel --backend buildbox, then its
-# focused checkpatch, DT/schema, package and experiment validation gates.

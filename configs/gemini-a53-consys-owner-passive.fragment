@@ -1,3 +1,0 @@
-# Bind the shared CONSYS reservation and remap resource without effects.
-CONFIG_MTK_MT6797_CONSYS=y
-CONFIG_LOCALVERSION="-gemini-a53-consys-owner-passive"

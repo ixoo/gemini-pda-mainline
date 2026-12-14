@@ -3,16 +3,12 @@
 Upstream-first Linux enablement for the Planet Computers Gemini PDA.
 
 > [!CAUTION]
-> **v1 ships as it is, and you use it entirely at your own risk.** It can corrupt your data,
-> cost you your recovery path or damage your device. It has had limited testing, on one unit.
+> **This is unfinished software, and you use it entirely at your own risk.** It can corrupt your data,
+> cost you your recovery path or damage your device. It has been tested on one unit.
 > There is no warranty ([MIT licence](LICENSE)) and no promise of support.
 
-> [!WARNING]
-> This is an early hardware-enablement project, not a custom ROM or a
-> daily-driver image. An incorrect image, partition write, clock, regulator, or
-> memory-map change can corrupt data or damage hardware. Preserve a known-good
-> recovery path, back up device-specific data, and never experiment on the
-> preloader, NVRAM, or partition table.
+**To install it,** follow [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch#install-it): Arch Linux on
+a microSD card, started with the side key, with your Gemian left as it is.
 
 ## Mission
 
@@ -36,9 +32,9 @@ MediaTek BootROM
 ## Current status (2026-12-13)
 
 The named Gemini boots a Linux 7.3.8 image from the non-primary `boot2` (since
-2026-12-10, [rebase record](experiments/2026-12-10-linux-7.3.8-rebase/README.md)), through the
+2026-12-10, [rebase record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-10-linux-7.3.8-rebase/README.md)), through the
 retained LK, with the owner holding the side key to select it. Since late November
-that image hands over to a persistent [Arch Linux ARM root](experiments/2026-11-06-gemini-arch-root/README.md)
+that image hands over to a persistent [Arch Linux ARM root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md)
 on a microSD card, with systemd, iwd, the Umbriel compositor and the Noctalia shell, and
 it had its first full `pacman` upgrade on 2026-12-09. Everything below is
 one unit on a local patch series. Nothing has been submitted upstream, and a build
@@ -52,10 +48,10 @@ isn't support.
 - **Power:** a lid close or 10 idle minutes on battery suspends through the vendor's SPM
   program, at about 47 mA at best. The current image draws 49.5 mA asleep, with the two
   parked A72 cores' supply switched off
-  ([all-cores record](experiments/2026-11-01-mt6797-all-cores/README.md)). CPU0's deeper idle
+  ([all-cores record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-all-cores/README.md)). CPU0's deeper idle
   state (SODI) is on again since 2026-12-12: 14 of 14 suspends after it returned once CPU0 was
   powered down for them
-  ([deep-suspend record](experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)).
+  ([deep-suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md)).
 - **All ten cores** run only in the performance profile on the charger. Otherwise the eight
   A53s do the work and the A72s stay parked, after power losses on battery boots.
 - **Protection in the kernel:** a charge guard, which stops at capacity 80 %, 50 °C
@@ -66,15 +62,14 @@ isn't support.
 - **Not started:** upstream submission, and everything GSM: no calls, SMS or mobile data are
   implemented. The only real hardware tested is one Wi-Fi-only Gemini; the 4G model is untested.
 
-**[v1](docs/RELEASE_READINESS.md), tagged on 2026-11-05, is far behind the daily system.** It
-is a RAM root with most parts loaded by hand and no suspend or cpufreq. It booted once,
-and every group but the radios [loaded](experiments/2026-10-30-mainline-dev-station/README.md#v1-candidate-boot-2026-11-05)
-with taint 0. There's no first-install tool, as the [testing guide](docs/TESTING_GUIDE.md) says,
-and no newer release. A second one, on the Arch root, is [planned](docs/RELEASE_2_PLAN.md).
+**Releases:** the first one that others can install is in
+[gemini-pda-arch's releases](https://github.com/ixoo/gemini-pda-arch/releases), with what was tested and
+what wasn't. [v1](docs/RELEASE_READINESS.md), of 2026-11-05, was a system in memory with no installer, and
+is far behind.
 
 The [hardware support matrix](docs/HARDWARE_SUPPORT.md) owns current capability
 claims and their limits. Exact candidates and negative results live in
-[experiments](experiments/README.md), and the [roadmap](docs/ROADMAP.md) owns the
+[experiments](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md), and the [roadmap](docs/ROADMAP.md) owns the
 current work order.
 
 ### Words used here
@@ -93,18 +88,18 @@ current work order.
 
 ## What this repository is
 
-This repository is the coordination and reproducibility layer for:
+The project's front door: what works, the hardware facts, the safety rules and the roadmap. The work
+itself is in four others:
 
-- hardware archaeology backed by evidence;
-- a safe, repeatable mainline boot loop;
-- temporary, reviewable patches against a pinned upstream kernel;
-- named experiment profiles, test logs, and hardware-support tracking;
-- upstream submission state across Linux, Device Tree bindings, bootloaders,
-  and userspace.
+| Repository | Holds |
+| --- | --- |
+| [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch) | The Arch Linux system: installer, packages, boot image, releases |
+| [gemini-pda-linux](https://github.com/ixoo/gemini-pda-linux) | The kernel: patches, settings, and the build |
+| [gemini-pda-experiments](https://github.com/ixoo/gemini-pda-experiments) | Every experiment, with its code, evidence and failures |
+| [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu) | An emulated Gemini to try the system in |
 
-It intentionally does not vendor a Linux source tree or act as a long-lived
-kernel fork. Generic support belongs in the relevant upstream subsystem;
-Gemini-specific description belongs in an upstream board Device Tree.
+None of them holds a copy of Linux or acts as a long-lived kernel fork. Generic support belongs in the
+relevant upstream subsystem, and Gemini-specific description in an upstream board Device Tree.
 
 ## Project principles
 
@@ -119,7 +114,7 @@ Gemini-specific description belongs in an upstream board Device Tree.
 5. **Standard interfaces.** Prefer Linux subsystem contracts over
    device-specific userspace ABIs.
 6. **Experiments stay experiments.** Detailed candidate chronology, raw
-   observations, and rejected branches belong under `experiments/`; durable
+   observations, and rejected branches belong in gemini-pda-experiments; durable
    docs contain only current conclusions and links to their evidence.
 
 ## Start here
@@ -128,30 +123,23 @@ Gemini-specific description belongs in an upstream board Device Tree.
 | --- | --- |
 | Understand risk and device-write rules | [Safety policy](docs/SAFETY.md) |
 | See the current work order | [Roadmap](docs/ROADMAP.md) |
-| See what the second release would be | [Second release plan](docs/RELEASE_2_PLAN.md), a draft |
 | Check present subsystem support | [Hardware support matrix](docs/HARDWARE_SUPPORT.md) |
-| See what v1 is and leaves out | [Release readiness](docs/RELEASE_READINESS.md) and [testing guide](docs/TESTING_GUIDE.md) |
 | Understand ownership and patch layering | [Architecture](docs/ARCHITECTURE.md) |
-| Reproduce a kernel build | [Kernel workflow](docs/KERNEL_WORKFLOW.md) |
+| Build the kernel | [gemini-pda-linux](https://github.com/ixoo/gemini-pda-linux) |
+| Turn a kernel into a tested boot image | [From a kernel to the device](docs/KERNEL_WORKFLOW.md) |
 | Inspect durable hardware facts | [Hardware knowledge base](docs/hardware/README.md) |
-| Inspect experiment history and evidence | [Experiment index](experiments/README.md) |
+| Inspect experiment history and evidence | [Experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md) |
 | Contribute a change | [Contributing guide](CONTRIBUTING.md) |
 
 ## Repository layout
 
-The Arch Linux ARM system, its boot image and its microSD card are built in
-[gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch), split out on 2026-12-13.
-An emulated Gemini to try them in is in [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu). The kernel, the
-hardware facts and the experiments are here. Records older than 2026-12-13 quote commit ids that have
-since changed; [this table](docs/old-commit-ids.txt) gives the new ones.
+The kernel, the experiments, the Arch system and the emulator were here until December 2026 and moved out
+with their history. Records older than 2026-12-13 quote commit ids that have since changed;
+[this table](docs/old-commit-ids.txt) gives the new ones, and the files are still at those commits here.
 
 ```text
-configs/       reusable and named-experiment kernel configuration fragments
-docs/          architecture, safety, workflow, support, and hardware facts
-experiments/   one directory per investigation, including scripts and results
-kernel/        pinned upstream manifest
-patches/       ordered reviewable patch series
-scripts/       safe build, validation, backup, and device helpers
+docs/          architecture, safety, support, roadmap and hardware facts
+scripts/       backup and device helpers, and this repository's checks
 vm/            development VM definition
 ```
 

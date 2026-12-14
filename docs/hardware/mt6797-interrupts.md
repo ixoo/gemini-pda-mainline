@@ -13,8 +13,8 @@ cross-checks, not a live trace.
 | Controller | ARM GICv3 at `0x19000000`; redistributor `0x19200000` |
 | EINT controller | MediaTek EIC at `0x1000b000`, GIC SPI 170 |
 | Final Gemian DTB | `9e26929563f7682d1f7545d6007f0092c7e085a4edbd6e7be0ac8eaa5159b2f9` |
-| Raw SoC map | [spi-map.tsv](../../experiments/2026-10-31-mt6797-interrupt-map/results/spi-map.tsv) |
-| Experiment | [MT6797/Gemian interrupt map](../../experiments/2026-10-31-mt6797-interrupt-map/README.md) |
+| Raw SoC map | [spi-map.tsv](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-interrupt-map/results/spi-map.tsv) |
+| Experiment | [MT6797/Gemian interrupt map](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-interrupt-map/README.md) |
 
 Confidence follows the [hardware knowledge base](README.md) convention. A
 reference-board DT entry is not proof that the Gemini probes that device.
@@ -56,7 +56,7 @@ failure.
 
 ## 3. SPI map
 
-The generated [spi-map.tsv](../../experiments/2026-10-31-mt6797-interrupt-map/results/spi-map.tsv)
+The generated [spi-map.tsv](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-interrupt-map/results/spi-map.tsv)
 contains every enabled `GIC_SPI` declaration in the exact retained Gemian final
 DTB. The tables below summarize the decision-relevant entries. `live` means
 retained Gemian dmesg, `/proc/interrupts` or a published runtime record shows
@@ -312,18 +312,18 @@ current DT exposes only the nodes that mainline owns; the vendor IRQ map above
 is therefore a portability reference, not a mainline configuration contract.
 
 On the station, the keyboard's row interrupts use
-[EINT10](../../experiments/2026-10-31-keyboard-eint10/README.md), the touch module
-[EINT8](../../experiments/2026-11-02-gemini-touchscreen-module/README.md) and the light and
+[EINT10](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-keyboard-eint10/README.md), the touch module
+[EINT8](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-touchscreen-module/README.md) and the light and
 proximity sensor [EINT11](gemini-sensors.md), each through local patches and DT. Do not assume that a vendor EINT is available just because it
 exists in the vendor DT.
 
 ## 9. Evidence index
 
-- [Interrupt map experiment](../../experiments/2026-10-31-mt6797-interrupt-map/README.md)
-- [Raw SPI map](../../experiments/2026-10-31-mt6797-interrupt-map/results/spi-map.tsv)
-- [Live IRQ evidence](../../experiments/2026-10-31-mt6797-interrupt-map/results/live-irq-evidence.md)
+- [Interrupt map experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-interrupt-map/README.md)
+- [Raw SPI map](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-interrupt-map/results/spi-map.tsv)
+- [Live IRQ evidence](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-interrupt-map/results/live-irq-evidence.md)
 - Active vendor vmlinux `cc66df06…` and Gemian final DTB `9e269295…`
 - [MT6797 live resource map](mt6797-live-resource-map.md)
 - [Keyboard](keyboard.md), [touchscreen](touchscreen.md), [charging](gemini-charging.md), [thermal management](mt6797-thermal-management.md)
 - [Firmware boundary](firmware.md)
-- [Gemian CPU/scheduler policy](../../experiments/2026-07-21-gemian-cpu-scheduler-policy/README.md)
+- [Gemian CPU/scheduler policy](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-21-gemian-cpu-scheduler-policy/README.md)

@@ -5,8 +5,8 @@ kernel interface, the Gemian `gemian-leds` daemon, and the mainline driver. This
 a source, data-sheet and retained-log study, plus the driver's first device test.
 
 Evidence chronology is in the
-[2026-10-31 AW9120 experiment](../../experiments/2026-10-31-gemian-aw9120-led/README.md)
-and the [2026-11-04 driver record](../../experiments/2026-11-04-gemini-aw9120-leds/README.md);
+[2026-10-31 AW9120 experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemian-aw9120-led/README.md)
+and the [2026-11-04 driver record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-aw9120-leds/README.md);
 live identity is in the
 [Gemian hardware baseline](gemini-gemian-baseline.md#aw9120-indicator-leds).
 
@@ -153,7 +153,7 @@ reset clears the program and returns the outputs to their default state.
 
 ## 6. Physical position
 
-From the [device test](../../experiments/2026-11-04-gemini-aw9120-leds/README.md#observations),
+From the [device test](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-aw9120-leds/README.md#observations),
 device closed with the logo strip at the top:
 
 | LED | AW9120 outputs | Position |
@@ -179,7 +179,7 @@ is unresolved.
 ## 7. Mainline position
 
 Linux 7.1.3 has no AW9120 driver. The project's `leds-aw9120` module
-([0572](../../patches/proposals/0572-leds-rgb-add-a-driver-for-the-AWINIC-AW9120.patch))
+([0572](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/proposals/0572-leds-rgb-add-a-driver-for-the-AWINIC-AW9120.patch))
 probes and drives LEDs on the station at 3.5 mA:
 
 - `awinic,aw9120` at I2C3 `0x2c`, active-high `enable-gpios` on GPIO245, chip ID check;
@@ -195,7 +195,7 @@ extra RGB, and `red:indicator-7` and `blue:indicator-7` are outputs 19 and 20. B
 owner's choice, `red:indicator-7` shows caps lock. Patch 0577 set it to `kbd-capslock`,
 which follows only the console, so it never lit under sway. Patch 0773 moves it to
 the keypad's `keyboard-matrix-capslock`, which follows either
-([record](../../experiments/2026-11-13-gemini-capslock-led/README.md)). The
+([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-gemini-capslock-led/README.md)). The
 other LEDs have no default trigger. The default worked on the device, and `timer`
 works from userspace. The station's `init` loads the module, shown on the device. The
 station's `backlight-policy` darkens the caps lock LED while the screen is dark, then
@@ -229,5 +229,5 @@ The MT6351 pair needs its own work: upstream's `leds-mt6323` doesn't cover the M
 - [AW9120 V1.4 data sheet](https://static.chipdip.ru/lib/858/DOC014858495.pdf).
 - [Gemian hardware baseline](gemini-gemian-baseline.md#aw9120-indicator-leds),
   [vendor kernel ABI](vendor-kernel-abi.md),
-  [Android lights HAL audit](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/android-thermal-lights-hal-audit-20260714.txt),
-  [live I2C client list](../../experiments/2026-07-14-upstream-mt6797-coverage-audit/results/i2c-mt6797-controller-reuse-20260714.txt).
+  [Android lights HAL audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/android-thermal-lights-hal-audit-20260714.txt),
+  [live I2C client list](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-upstream-mt6797-coverage-audit/results/i2c-mt6797-controller-reuse-20260714.txt).

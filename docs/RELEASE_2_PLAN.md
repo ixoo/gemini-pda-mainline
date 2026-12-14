@@ -21,7 +21,7 @@ was: without the side key, the Gemini starts it as before.
 | 6 | The station image holds the author's SSH key | It must not ship | The release RAM root already refuses keys; carry that over |
 | 7 | The card's root does not grow to fill the card | 4 GB would fill up quickly | Grow it at first start |
 | 8 | Everything has run on one unit | Other variants, keyboards and firmware versions are unknown | One other unit before the announcement, or an announcement that says so |
-| 9 | Image 158 slept at 62 to 67 mA against 47 mA before ([record](../experiments/2026-11-01-mt6797-all-cores/README.md)) | Battery life | Fixed in image 159: 49.5 mA asleep, with the A72s' supply off while they are down (patch 1045) |
+| 9 | Image 158 slept at 62 to 67 mA against 47 mA before ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-all-cores/README.md)) | Battery life | Fixed in image 159: 49.5 mA asleep, with the A72s' supply off while they are down (patch 1045) |
 
 ## Repositories (two split, the others to come)
 
@@ -87,22 +87,19 @@ later.
 ### The split of `gemini-pda-qemu`
 
 Done on 2026-12-13. The emulator's 32 files moved to [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu) with their history; the
-[experiment record](../experiments/2026-12-12-gemini-qemu/README.md) stays here, and 703f75ce2 is the last commit here
+[experiment record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-12-gemini-qemu/README.md) stays here, and 703f75ce2 is the last commit here
 that has them. Checked there before the files left: it builds, and `try-root.py` passes with image 160 and an Arch root,
 up to the desktop. The browser build in `experiments/2026-12-13-gemini-wasm/` now fetches the machine from there at a
 fixed commit; it was not rebuilt.
 
-### What the split of `gemini-pda-linux` needs
+### The splits of `gemini-pda-linux` and `gemini-pda-experiments`
 
-Not started. `patches/`, `configs/`, `kernel/` and 29 of the 30 files in `scripts/` would move, about 2,590 files.
-
-- **The kernel tools read experiment files.** `scripts/buildbox` names experiment paths on 106 lines, nearly all for
-  finished A72 and thermal experiments. They have to be retired first, or the new repository cannot build alone.
-- **`check-repository` does two jobs:** it checks the patches and the manifest, and it checks every document and record.
-  It has to be divided, with its fixtures and the GitHub workflow.
-- **Links:** 275 documents link to `patches/`, 198 to `scripts/` and 21 to `configs/`.
-- **The build server** takes its inputs from this repository's address and names each package by its commit.
-  A station image built from the new repository has to match one built here before the files leave.
+Done on 2026-12-14. [gemini-pda-linux](https://github.com/ixoo/gemini-pda-linux) has the patches, the
+configs, the manifest and the build, with their history; its build script dropped the one-off commands of
+finished experiments. Checked before the files left: the release kernel built from there is the same as the
+one built here, byte for byte, in every file except the record of which commit it came from.
+[gemini-pda-experiments](https://github.com/ixoo/gemini-pda-experiments) has all 622 records. Links between
+the repositories were rewritten, and `1f0b0e6e2` is the last commit here that has all the files.
 
 ## Getting started, as a user would see it
 
@@ -173,7 +170,7 @@ From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit
 **The owner decided on 2026-12-13: no emulator on the site.** The page shows a drawing of the Gemini
 with real screenshots on its panel. Clicking the screen, or the keys drawn below it, moves between
 them. An emulated text Gemini does run in a browser, but it is far too slow for the desktop
-([record](../experiments/2026-12-13-gemini-wasm/README.md)).
+([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-13-gemini-wasm/README.md)).
 
 The page says that it is a tour made of screenshots, not a running system. It shows only what the
 [support matrix](HARDWARE_SUPPORT.md) lists as working, with the limit beside each scene.

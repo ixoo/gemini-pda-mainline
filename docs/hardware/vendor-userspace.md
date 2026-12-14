@@ -28,7 +28,7 @@ This is strong evidence that the installed system image targets the Gemini 4G
 variant. It is not a physical SKU or modem-band inspection.
 
 The supporting experiment and exact HAL hashes are in the
-[Gemian hardware-userspace inventory](../../experiments/2026-07-11-gemian-hardware-userspace-inventory/README.md).
+[Gemian hardware-userspace inventory](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemian-hardware-userspace-inventory/README.md).
 
 ## Compatibility architecture
 
@@ -83,7 +83,7 @@ tree supplies the SP5509 register/mode tables and a separate private
 CAM/SENINF/ISP ABI. Mainline work must translate those source-derived
 contracts and replace the private camera/ISP ABI with standard V4L2/media-
 controller interfaces. See the
-[camera recovery experiment](../../experiments/2026-07-13-camera-recovery/README.md).
+[camera recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/README.md).
 
 ## Graphics and display
 
@@ -122,14 +122,14 @@ execution. It imports only Android logging/runtime finalizers and its
 open or write kernel interfaces. The Android power HAL is therefore a thin
 callback shim, not the vendor cpufreq/thermal implementation; the latter must
 be recovered from kernel drivers, firmware handoff, and runtime evidence. See
-the [power-HAL ELF audit](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/power-hal-elf-audit-20260714.txt).
+the [power-HAL ELF audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/power-hal-elf-audit-20260714.txt).
 
 The paired thermal HAL only reads the vendor `/proc/mtktz/mtktscpu`,
 `mtktsbattery`, and `mtktsAP` files (plus CPU status), while the lights HAL
 writes ordinary `/sys/class/leds/{red,green,blue,...}` brightness/trigger/delay
 attributes. These are compatibility consumers, not new kernel drivers. The
 exact paths and mainline translation boundary are recorded in the
-[thermal/lights ELF audit](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/android-thermal-lights-hal-audit-20260714.txt).
+[thermal/lights ELF audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/android-thermal-lights-hal-audit-20260714.txt).
 
 ## Connectivity and telephony
 
@@ -149,9 +149,9 @@ Related libraries include `libccci_util`, `mtk-rilproxy`, `librilproxy`,
 ABIs.
 
 The connectivity-specific ELF paths, hashes, and static string findings are
-preserved in the [connectivity/WMT recovery experiment](../../experiments/2026-07-12-connectivity-wmt-recovery/README.md),
-its [userspace summary](../../experiments/2026-07-12-connectivity-wmt-recovery/results/userspace-summary.txt),
-and the [static binary audit](../../experiments/2026-07-12-connectivity-wmt-recovery/results/userspace-binary-audit.txt).
+preserved in the [connectivity/WMT recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/README.md),
+its [userspace summary](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/results/userspace-summary.txt),
+and the [static binary audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/results/userspace-binary-audit.txt).
 That audit confirms that `wmt_launcher` selects UART/BTIF/SDIO and uses
 `/dev/stpwmt` ioctls, `mtk_agpsd` is an ARM32 SUPL/TLS daemon with local
 `agpsd2`/`agpsd3` sockets, and `libwifitest.so` exposes write-capable

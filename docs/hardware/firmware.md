@@ -26,13 +26,13 @@ Do not commit, publish, or transfer this archive until every file's license and
 the destination's access controls have been reviewed.
 
 The sanitized per-file manifest is in the
-[firmware inventory experiment](../../experiments/2026-07-11-gemian-firmware-inventory/README.md).
+[firmware inventory experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemian-firmware-inventory/README.md).
 
 ## Functional groups
 
 | Function | Files | Runtime evidence | Boundary |
 | --- | --- | --- | --- |
-| Touchscreen | `novatek_ts_fw.bin` | NVT driver requested it and reported a matching checksum; seven private extractions are byte-identical at 118,784 bytes (SHA-256 `4cab8b83dfabe89864521539fb4da9ee0fbea1737b03d5f0d3e159cd076f4f1c`) | Required by the vendor NVT path; redistribution/license unknown; keep out of Git and keep mainline firmware update disabled by default. See the [copy audit](../../experiments/2026-07-12-input-backlight-recovery/results/nvt-firmware-copy-audit-20260714.txt) |
+| Touchscreen | `novatek_ts_fw.bin` | NVT driver requested it and reported a matching checksum; seven private extractions are byte-identical at 118,784 bytes (SHA-256 `4cab8b83dfabe89864521539fb4da9ee0fbea1737b03d5f0d3e159cd076f4f1c`) | Required by the vendor NVT path; redistribution/license unknown; keep out of Git and keep mainline firmware update disabled by default. See the [copy audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/nvt-firmware-copy-audit-20260714.txt) |
 | MT6797 SPM | Nine `pcm_*.bin` files | Vendor kernel reported all nine SPM program versions; the mainline station runs two of them ([below](#files-the-spm-sleep-module-loads)) | Power-management microcode; license unknown |
 | Connectivity | `WMT_SOC.cfg`, two `ROMv3_patch_*.bin` files | `wmt_launcher` is running; WMT status reports MT279 ROM E1, branch W1715MP, patch `20180307`, matching the ROMv3 header text | MT6797 CONSYS/WMT connectivity, BT, and GNSS/FLP patch/config; per-file load log and license remain unresolved |
 | Wi-Fi | `WIFI_RAM_CODE_6797` | Present; `mt-wifi` has observed platform ancestry. HIF-SDIO log messages do not establish an SDIO bus or exact image load | Retained MTKE structure validated; runtime load attribution and redistribution rights remain unresolved. See the [Wi-Fi contract](mt6797-wifi.md) |
@@ -41,8 +41,8 @@ The sanitized per-file manifest is in the
 | Modem logging | Catcher and engineering filter files | Present alongside modem image | Diagnostic filters, not executable modem firmware |
 
 The dated 2026-07-14 Linux 7.1.3 loader comparison is recorded in the [firmware-loader
-boundary audit](../../experiments/2026-07-14-transport-firmware-boundary-audit/results/firmware-loader-boundary-current-77-20260714.txt)
-and is reproducible with its [read-only audit script](../../experiments/2026-07-14-transport-firmware-boundary-audit/scripts/audit-firmware-loader-boundary.sh).
+boundary audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-transport-firmware-boundary-audit/results/firmware-loader-boundary-current-77-20260714.txt)
+and is reproducible with its [read-only audit script](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-transport-firmware-boundary-audit/scripts/audit-firmware-loader-boundary.sh).
 The package examined by that audit had no `firmware-name` DT properties and no active
 CONSYS, WMT, BTIF, CCCI, camera, or SCP consumer. Linux's `novatek-nvt-ts`
 driver has neither a firmware request nor a firmware-name property, so the
@@ -71,7 +71,7 @@ not ship them.
 | `WIFI.storage` | Not copied: a symlink to `/nvdata/APCFG/APRDEB/WIFI` | 514 | Differs per device | Record envelope only |
 
 The first three come from the 2019 Gemian vendor set (see the
-[firmware inventory](../../experiments/2026-07-11-gemian-firmware-inventory/README.md)). That set is
+[firmware inventory](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemian-firmware-inventory/README.md)). That set is
 expected to be the same across Gemian installs, which is an inference: one unit has been read.
 Bluetooth's start and the GNSS host use the same CONSYS start, so they need the same files and nothing more.
 `WIFI.storage` is not firmware: it is the device's own Wi-Fi NVRAM record,
@@ -94,7 +94,7 @@ The development station (since 2026-11-07) mounts it the same way only to copy t
 RAM, then unmounts it; the card root carries its own copy (below).
 
 The record therefore always belongs to the same device. Its provenance is
-in the [storage contract](../../experiments/2026-09-05-mt6797-wifi-contract/PROVENANCE.md).
+in the [storage contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-05-mt6797-wifi-contract/PROVENANCE.md).
 `WMT_SOC.cfg`, `WIFI_CUSTOM` and the raw `nvram` partition are not read.
 
 A missing file stops the start chain with the loader's error in the kernel
@@ -102,8 +102,8 @@ log; nothing falls back to another path.
 
 ### Getting them from the owner's own device
 
-The release image's [`firmware-get`](https://github.com/ixoo/gemini-pda-arch/blob/main/image/release/firmware-get)
-copies the three files into RAM from the owner's Gemian, and `radio-start` calls it on each boot, since
+In v1, the image's [`firmware-get`](https://github.com/ixoo/gemini-pda-arch/blob/5974eb5/image/release/firmware-get)
+copied the three files into RAM from the owner's Gemian, and `radio-start` called it on each boot, since
 nothing persists. Since 2026-11-07 it also copies the FM and GNSS files of the
 [card root's set](#the-set-the-card-root-carries) to the same directory, but only the three Wi-Fi files
 are required: a missing or mismatched FM or GNSS file is left out, the word becomes
@@ -130,8 +130,8 @@ The GPT partition named `system` on this unit holds an Android boot image, not t
 ### The set the card root carries
 
 A persistent root keeps its firmware on disk. The
-[Arch card root](../../experiments/2026-11-06-gemini-arch-root/README.md)'s
-[`gemian-firmware`](https://github.com/ixoo/gemini-pda-arch/blob/main/card/gemian-firmware) copies six files
+[Arch card root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md)'s
+[`gemian-firmware`](https://github.com/ixoo/gemini-pda-arch/blob/main/install/gemian-firmware) copies six files
 into its `/usr/lib/firmware/mediatek/mt6797/`, from Gemian's `system.img` (or a directory holding its
 `vendor/`), the same read-only way `firmware-get` does, checking each SHA-256. The three files above
 come with:
@@ -144,12 +144,12 @@ come with:
 
 The GNSS DSP image has no file of its own on Gemian: `libmnl.so` (SHA-256 `a2e3fe69…330f`) carries
 it, and it is what crosses the wire at each DSP boot
-([stock trace](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md)). The name and layout
+([stock trace](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md)). The name and layout
 are this project's: the 106-byte boot header `libmnl` sends first, then the 61,440-byte image.
 `libmnl` builds that header in code, so `gemian-firmware` rebuilds it the same way, from an 8-byte
 descriptor stored just before the image, two tables in `libmnl.so` and values derived from the
 26 MHz crystal. Rebuilt offline, it equals the header captured on stock byte for byte.
-`gnss-mt6797` ([0636](../../patches/proposals/0636-gnss-mt6797-boot-the-DSP-from-its-firmware-file.patch))
+`gnss-mt6797` ([0636](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/proposals/0636-gnss-mt6797-boot-the-DSP-from-its-firmware-file.patch))
 loads it when `/dev/gnss0` opens and refuses a file whose size or fragment count disagrees with its
 header. That boot has not run on the device.
 Like the rest, the hashes are of one unit's files, and none of the files is redistributed.
@@ -165,7 +165,7 @@ The project's `mt6797-spm-sleep` module requests two of the vendor's SPM
 programs through the kernel firmware loader, from `mediatek/mt6797/`, each
 checked against its SHA-256. A wrong or missing `pcm_suspend.bin` is refused;
 without a matching `pcm_sodi.bin` the module loads with SODI off
-([cpuidle record](../../experiments/2026-11-07-mt6797-cpuidle/README.md), [SODI record](../../experiments/2026-11-13-mt6797-sodi-idle/README.md); program format in
+([cpuidle record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-07-mt6797-cpuidle/README.md), [SODI record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-13-mt6797-sodi-idle/README.md); program format in
 [MT6797 SPM sleep](mt6797-spm-sleep.md#3-the-spm-program-files)):
 
 | File | From (Gemian) | Bytes | SHA-256 | Use |
@@ -187,7 +187,7 @@ Planet Computers still publishes the Gemini's systems on its
 (`LinuxFirmware8/debian.zip`, 1,678,177,459 bytes, MD5 `e11b6f711ddadbd0f8cb50aeb5826145` as
 Planet lists it) holds a Gemian disk image, and in it a `/data/system.img` of the same 642,129,920
 bytes as this unit's. Read on 2026-12-13: all 28 files of the
-[firmware inventory](../../experiments/2026-07-11-gemian-firmware-inventory/results/manifest.sha256)
+[firmware inventory](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemian-firmware-inventory/results/manifest.sha256)
 are identical to this unit's, and so is `libmnl.so`, which holds the GNSS image.
 
 [`planet-firmware`](https://github.com/ixoo/gemini-pda-arch/blob/main/card/planet-firmware) fetches the files
@@ -201,12 +201,12 @@ then Android `ueventd` supplied files from `/system/vendor/firmware`. The NVT
 touchscreen followed the same fallback path from `/system/etc/firmware`.
 
 The MT6797 WMT/BTIF/Wi-Fi/GNSS transport and its source-level comparison are
-documented in the [connectivity/WMT recovery experiment](../../experiments/2026-07-12-connectivity-wmt-recovery/README.md).
+documented in the [connectivity/WMT recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/README.md).
 
 ## Firmware-file inventory exclusions
 
 These exclusions describe the firmware-file inventory only. The later
-[private partition backup](../../experiments/2026-07-14-mmc-partition-backup/README.md)
+[private partition backup](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-mmc-partition-backup/README.md)
 has a separate scope and includes protected configuration partitions. Applicable
 retained captures may be analyzed privately under the standing inspection policy;
 their integrity and calibration applicability must be established separately.
@@ -236,10 +236,10 @@ stopped receiver through the CSPM window only. It does not map CSRAM, request
 or retain a PCM image, perform the vendor start/kick sequence, or expose a
 callable `SEMA_I2C_DRV` lease. The provider therefore remains read-only until
 the firmware residency/start contract or a trusted external owner is proved.
-See the [mainline PCM load-path audit](../../experiments/2026-08-06-da921x-page-owner-audit/results/mainline-pcm-load-path-audit-20260806.txt).
+See the [mainline PCM load-path audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-06-da921x-page-owner-audit/results/mainline-pcm-load-path-audit-20260806.txt).
 
 The dated package-to-firmware reconciliation is recorded in the
-[transport and firmware boundary audit](../../experiments/2026-07-14-transport-firmware-boundary-audit/README.md).
+[transport and firmware boundary audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-transport-firmware-boundary-audit/README.md).
 For the package it examined, the audit found that the packaged SCP/RPMSG,
 WWAN, GNSS, HCI, media, and cfg80211
 objects are framework or optional-firmware pieces only: no active CONSYS,

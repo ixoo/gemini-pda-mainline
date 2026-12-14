@@ -4,7 +4,7 @@ The MT6797 has three video blocks: a multi-format decoder (VDEC), an H.264/HEVC
 encoder (VENC) and a ClearMotion frame-rate converter (MJC). This page records
 their established resources, the vendor control model and the mainline gap.
 Evidence, chronology, file identities and the staged plan are in the
-[video codec record](../../experiments/2026-11-09-mt6797-video-codec/README.md).
+[video codec record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-09-mt6797-video-codec/README.md).
 
 Status on mainline: a prototype V4L2 stateless decoder (`mt6797-vdec`,
 local) decodes HEVC Main 8-bit, progressive H.264 (Baseline, Main, High)
@@ -15,9 +15,9 @@ hardware works:
 - the VDEC power domain, clocks and interrupt behave as described;
 - a register replay of the vendor sequence decoded an HEVC picture
   bit-exactly, with physical buffers
-  ([Stage 1 and 3a](../../experiments/2026-11-09-mt6797-video-codec/README.md#stage-3a-replay-one-hevc-picture-on-mainline-v9-passed-2026-11-11)). On Gemian, the vendor stack's hardware
+  ([Stage 1 and 3a](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-09-mt6797-video-codec/README.md#stage-3a-replay-one-hevc-picture-on-mainline-v9-passed-2026-11-11)). On Gemian, the vendor stack's hardware
 HEVC decode has been observed working on the named unit
-([V5](../../experiments/2026-11-09-mt6797-video-codec/README.md#v5-vendor-hevc-decode-on-gemian-2026-11-11)).
+([V5](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-09-mt6797-video-codec/README.md#v5-vendor-hevc-decode-on-gemian-2026-11-11)).
 
 ## Resources
 
@@ -53,19 +53,19 @@ and register table (part 2, sections 4.7 and 4.8; part 1, TOPRGU).
 - Decoder output is MediaTek MM21 (`V4L2_PIX_FMT_MM21`): 16x32 luma tiles,
   16x16 interleaved-CbCr tiles, chroma in a separate buffer. This is
   bit-exact with a software decode of the same frame
-  ([V6](../../experiments/2026-11-09-mt6797-video-codec/README.md#v6-hevc-register-traces-and-a-decoded-frame-2026-11-11)).
+  ([V6](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-09-mt6797-video-codec/README.md#v6-hevc-register-traces-and-a-decoded-frame-2026-11-11)).
 - Reference chroma: with `MC+0xB5C = 1` the motion compensation takes each
   reference's chroma address from its own table (P list `MC+0xB60`, B lists
   and HEVC L0/L1 `MC+0xBE0` and `MC+0xC60`), next to the luma tables
   (`MC+0x3DC`, `+0x45C`, `+0x4DC`). Without it, H.264 derives reference
   chroma from luma plus one offset, which fails when the planes are
   allocated apart
-  ([V11, V12](../../experiments/2026-11-09-mt6797-video-codec/README.md#v12-result)).
+  ([V11, V12](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-09-mt6797-video-codec/README.md#v12-result)).
 - VP9 references use their own registers: `MC+0xD28` to `D30` luma and
   `MC+0xD34` to `D3C` chroma. Their bounds, `MC+0xD4C` to `D54`, take the
   height in the low half and the width in the high half; swapped, the
   hardware clamps reference reads at x = height
-  ([V13 to V15](../../experiments/2026-11-09-mt6797-video-codec/README.md#v15-result)).
+  ([V13 to V15](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-09-mt6797-video-codec/README.md#v15-result)).
 
 Open: which of `venc_0` and `venc_1` clocks larb3 (vendor references
 disagree); whether VENC and MJC SRAM power up without their muxes running.

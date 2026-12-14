@@ -8,20 +8,20 @@ experiment result is not released support.
 
 This file states the order of work and nothing else. The
 [support matrix](HARDWARE_SUPPORT.md) owns runtime claims, the
-[experiments index](../experiments/README.md) owns chronology and exact
+[experiments index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md) owns chronology and exact
 candidates, and [`docs/hardware/`](hardware/README.md) owns durable facts. Keep
 this file under 200 lines; move anything else to an experiment record.
 
 The order below dates from 2026-11-04 and its state from 2026-12-13. The owner can reorder
 it, and any step named as an owner decision waits for one. The
-[2026-10-05 consolidation](../experiments/2026-10-05-repository-consolidation/README.md)
-keeps the [earlier roadmap](../experiments/2026-10-05-repository-consolidation/ROADMAP_2026-10-04.md).
+[2026-10-05 consolidation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-05-repository-consolidation/README.md)
+keeps the [earlier roadmap](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-05-repository-consolidation/ROADMAP_2026-10-04.md).
 
 ## Where we stand (2026-12-13)
 
 - **Working method.** The station's kernel runs from `boot2`, written from the running
   system with full readback, then a power-off and the owner's selection. Since late
-  November it hands over to a persistent [Arch Linux ARM root](../experiments/2026-11-06-gemini-arch-root/README.md)
+  November it hands over to a persistent [Arch Linux ARM root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md)
   on microSD (card-32), which is the daily system. New drivers still iterate as modules.
 - **What works** is in the [README's status](../README.md#current-status), and each
   part's limits in [the matrix](HARDWARE_SUPPORT.md).
@@ -30,7 +30,7 @@ keeps the [earlier roadmap](../experiments/2026-10-05-repository-consolidation/R
   WFI (SODI) is on again since 2026-12-12:
   suspends after SODI hung 5 times of 10 with CPU0 kept powered, and returned 14 of 14 times
   with it powered down, now the default
-  ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s run
+  ([deep-suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md)). The A72s run
   only in the performance profile on the charger, since power losses on battery boots of image 138.
 - **Release.** [v1](RELEASE_READINESS.md), declared on 2026-11-04, is a RAM root from before
   suspend and cpufreq. No one else can install or build it yet, and its profile has fallen
@@ -45,7 +45,7 @@ budgets and stop conditions under the [safety rules](SAFETY.md).
 
 ### 1. After v1
 
-v1 (2026-11-04) is a RAM root; the daily system is now the [Arch Linux ARM root](../experiments/2026-11-06-gemini-arch-root/README.md)
+v1 (2026-11-04) is a RAM root; the daily system is now the [Arch Linux ARM root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md)
 on microSD. A second release would build on that root: a release profile caught up with the
 station's, a published kernel package, and a first install. Its [known gaps](RELEASE_READINESS.md#known-gaps-in-v1)
 come as tester need shows. Owner decisions there: what the next release takes from the
@@ -58,27 +58,27 @@ What is left, in order:
 
 - **The hang after SODI.** Not seen since suspends power CPU0 down (14 of 14 returned). Watch
   daily use with SODI unmasked, and mask it again on the first hang
-  ([deep-suspend record](../experiments/2026-11-30-mt6797-deep-suspend-daily/README.md)).
+  ([deep-suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md)).
 - **The suspended draw.** About 47 mA asleep against 41-45 mA on the stripped D3
   configuration. Holding the A53 rail at its floor saves only 1 mA; the rest of the gap is not traced to a driver yet.
 - **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144. With the driver and
   start-up fixes it rejoined 7 of 7 times on image 155; watch daily use.
 - **The A72s**: in use in the performance profile on the charger; asleep the station draws 49.5 mA with their supply
   off (image 159), against 62 to 67 mA before. Next: a whole night's draw
-  ([all-cores record](../experiments/2026-11-01-mt6797-all-cores/README.md)).
-- [Power accounting](../experiments/2026-11-01-gemini-power-accounting/README.md) remains a
+  ([all-cores record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-all-cores/README.md)).
+- [Power accounting](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-power-accounting/README.md) remains a
   design proposal only.
 
 ### 3. Small device checks already written down
 
 None needs new design. They go with the next convenient boot.
-- [LEDs](../experiments/2026-11-04-gemini-aw9120-leds/README.md#follow-up): step 9 and two
+- [LEDs](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-aw9120-leds/README.md#follow-up): step 9 and two
   open questions.
-- [Bluetooth T15](../experiments/2026-11-02-gemini-bluetooth/README.md#t15-prepared-where-the-signal-goes-on-a-walk):
+- [Bluetooth T15](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t15-prepared-where-the-signal-goes-on-a-walk):
   where the signal goes on a walk, with the owner's phone as the control.
-- [Keys](../experiments/2026-11-03-gemini-pmic-keys/README.md#analysis): whether Esc reaches the
+- [Keys](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-03-gemini-pmic-keys/README.md#analysis): whether Esc reaches the
   console as a key.
-- [Display](../experiments/2026-11-02-gemini-native-display/README.md#after-the-review-fixes):
+- [Display](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-native-display/README.md#after-the-review-fixes):
   the lid on the current image, a bind behind a closed lid, and the battery run.
 
 ### 4. Each subsystem's next step
@@ -87,18 +87,18 @@ In no fixed order. Each record owns the detail.
 
 | Subsystem | Next, from its record |
 | --- | --- |
-| [A72](../experiments/2026-11-01-mt6797-all-cores/README.md#follow-up-full-support-before-loading-by-default) | On in the performance profile on the charger, parked under hot loads of three tasks or more; never on battery |
-| [GPU](../experiments/2026-11-02-mali-t880-first-job/README.md#follow-up) | A cap under real heat; VGPU and the LDOs off at idle; clocks above 520 MHz are a separate decision |
-| [Display](hardware/display-panel.md) | Linux's own panel init; the [review items](../experiments/2026-11-02-gemini-native-display/README.md#what-stands-before-upstream) |
-| [Camera](../experiments/2026-11-04-gemini-camera-receiver/README.md#what-this-does-not-show) | A call on battery; the GPU timeouts seen in a call; colour in other lights; suspend while streaming; an SMI driver; M4U in place of the bypass; ruling out stray writes |
+| [A72](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-all-cores/README.md#follow-up-full-support-before-loading-by-default) | On in the performance profile on the charger, parked under hot loads of three tasks or more; never on battery |
+| [GPU](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-mali-t880-first-job/README.md#follow-up) | A cap under real heat; VGPU and the LDOs off at idle; clocks above 520 MHz are a separate decision |
+| [Display](hardware/display-panel.md) | Linux's own panel init; the [review items](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-native-display/README.md#what-stands-before-upstream) |
+| [Camera](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera-receiver/README.md#what-this-does-not-show) | A call on battery; the GPU timeouts seen in a call; colour in other lights; suspend while streaming; an SMI driver; M4U in place of the bypass; ruling out stray writes |
 | [Audio](hardware/mt6351-accdet.md) | Headset classification and buttons; the earpiece; other rates |
-| [Touch](../experiments/2026-11-02-gemini-touchscreen-module/README.md#follow-up) | Positions on screen, a panel power cycle, suspend |
-| [Sensors](../experiments/2026-10-06-gemini-i2c1-sensors/README.md#limitations) | The IMU's interrupt, buffered capture, suspend |
+| [Touch](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-touchscreen-module/README.md#follow-up) | Positions on screen, a panel power cycle, suspend |
+| [Sensors](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-06-gemini-i2c1-sensors/README.md#limitations) | The IMU's interrupt, buffered capture, suspend |
 | [Bluetooth](hardware/mt6797-bluetooth.md#open-questions) | Range first; voice works with one headset, so longer calls and other headsets next |
-| [GNSS](../experiments/2026-11-10-gemini-gnss-daemon/README.md) | A position is reached; why the receiver sometimes goes silent is open |
-| [Charging](../experiments/2026-11-02-gemini-kernel-charge-guard/README.md) | A real charge reaching the limit; charge flow after a resume |
-| [microSD](../experiments/2026-11-05-gemini-microsd/README.md#follow-up) | Works on the station at UHS SDR104 with exFAT, hotplug and at boot; eMMC at HS400 (one boot; writes and repeat boots open); suspend |
-| USB host and role switching | Right-port host works with modules loaded by hand (full and high speed, PIO). Left-port host failed its first test: the boost gave no VBUS and switching back to device needed a replug. DMA, loading at boot and detach handling open. [Hardware page](hardware/usb-c.md), [record](../experiments/2026-11-05-gemini-usb-c/README.md) |
+| [GNSS](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-10-gemini-gnss-daemon/README.md) | A position is reached; why the receiver sometimes goes silent is open |
+| [Charging](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-kernel-charge-guard/README.md) | A real charge reaching the limit; charge flow after a resume |
+| [microSD](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-microsd/README.md#follow-up) | Works on the station at UHS SDR104 with exFAT, hotplug and at boot; eMMC at HS400 (one boot; writes and repeat boots open); suspend |
+| USB host and role switching | Right-port host works with modules loaded by hand (full and high speed, PIO). Left-port host failed its first test: the boost gave no VBUS and switching back to device needed a replug. DMA, loading at boot and detach handling open. [Hardware page](hardware/usb-c.md), [record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-usb-c/README.md) |
 | Modem | Feasibility only. A safe transport and regulatory boundary come first |
 
 ### 5. Upstream
@@ -108,14 +108,14 @@ Owner action throughout: real authorship, a truthful DCO and the choice of targe
 - [The series as it stands](RELEASE_READINESS.md#code-quality) can't be reviewed. The proposed
   cut is a release profile first, then deleting what's off, then about 60-80 patches by area,
   SoC foundation first and A72 last.
-- Small topics already prepared: the [MT6797 infracfg reset](../experiments/2026-09-05-mt6797-infracfg-upstream-preparation/README.md),
-  the [BQ25890 IRQ preflight](../experiments/2026-09-12-bq25890-irq-preflight/README.md), the
-  [MT6397 RTC wake errors](../experiments/2026-09-08-mt6397-rtc-irq-fix/README.md) and the
-  [TOPRGU restart](../experiments/2026-09-06-mt6797-toprgu-minimal-restart/UPSTREAM_READINESS.md).
+- Small topics already prepared: the [MT6797 infracfg reset](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-05-mt6797-infracfg-upstream-preparation/README.md),
+  the [BQ25890 IRQ preflight](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-12-bq25890-irq-preflight/README.md), the
+  [MT6397 RTC wake errors](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-08-mt6397-rtc-irq-fix/README.md) and the
+  [TOPRGU restart](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-06-mt6797-toprgu-minimal-restart/UPSTREAM_READINESS.md).
   Check the kernel's current rules on assisted contributions first.
 - Refresh against mainline `b3b75d4f18c4`, 2026-12-11: infracfg, RTC and BQ25890 apply
   cleanly and none has been merged. TOPRGU still has no current-base patch. The rules on
-  assisted contributions are in the [RTC record](../experiments/2026-09-08-mt6397-rtc-irq-fix/README.md#the-kernels-rules-on-assisted-contributions),
+  assisted contributions are in the [RTC record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-08-mt6397-rtc-irq-fix/README.md#the-kernels-rules-on-assisted-contributions),
   and each record's refresh section lists the owner's steps.
 - [Review findings](RELEASE_READINESS.md#upstream-blockers-from-the-patch-review) to resolve
   in each topic.
@@ -138,7 +138,7 @@ and `ip link down`. 802.11 power save is on by default.
 - Every new patch has a human author who can certify it, or it is marked
   experiment-only. `check-repository` rejects new synthetic sign-offs.
 - Every experiment directory has a README, and new records state a
-  controlled status. The [index](../experiments/README.md) is generated and
+  controlled status. The [index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md) is generated and
   checked by `check-repository`.
 - Before a boot, state its hypothesis, unique observation and decision
   branches. Do not repeat identical artifacts.
@@ -152,7 +152,7 @@ DA9214 beyond the read-only contract. Receive-path firmware RAM sampling
 
 <a id="a53-development-system-release-gate"></a>
 - **A53 development-system release.** Ten attributable cold boots per the
-  [cold-boot protocol](../experiments/2026-09-09-standard-kernel-package/A53_COLD_BOOT_PROTOCOL.md):
+  [cold-boot protocol](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-09-standard-kernel-package/A53_COLD_BOOT_PROTOCOL.md):
   CPU0–7, console and log capture, keyboard, authenticated USB, CPU8/9 offline.
   Not a daily-driver, storage-reliability or thermal claim. Not yet run.
 <a id="upstream-delivery-gate"></a>
@@ -183,7 +183,7 @@ in favour of this file; their links stay stable.
 ## Historical anchors
 
 Older records link to sections of the pre-consolidation roadmap. Their content
-is in the [historical roadmap](../experiments/2026-10-05-repository-consolidation/ROADMAP_2026-10-04.md)
+is in the [historical roadmap](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-05-repository-consolidation/ROADMAP_2026-10-04.md)
 under the same headings.
 <a id="parallel-work-that-does-not-block-the-a72-sequence"></a>
 <a id="parallel-delivery"></a>

@@ -5,7 +5,7 @@ expands the concise [hardware support matrix](../HARDWARE_SUPPORT.md) without
 conflating component identity with Linux runtime support.
 
 Detailed investigations, candidate chronology, scripts, raw samples, and
-negative branches belong in the [experiment index](../../experiments/README.md).
+negative branches belong in the [experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md).
 A hardware document should summarize only the current conclusion and link to
 the experiments that support or challenge it.
 
@@ -58,9 +58,9 @@ priorities remain in the support matrix and roadmap.
 
 | Assessment | Remaining reference value |
 | --- | --- |
-| [MT6797 functional specification](../../experiments/2026-09-28-mt6797-functional-spec-review/README.md) | HIF example errors, global DMA visibility and thermal acquisition limits; subsequent HIF review is linked. |
-| [MT6351 datasheet](../../experiments/2026-09-28-mt6351-datasheet-review/README.md) | Unresolved VS1/VS2/VPA conversion conflict, incomplete VCN fields and storage trim evidence. |
-| [17-source collection](../../experiments/2026-09-29-documentation-collection-review/README.md) | Read side effects, power-control limits, SSD2092 classification and source defects; [source inventory](../../experiments/2026-09-29-documentation-collection-review/sources.json). |
+| [MT6797 functional specification](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-28-mt6797-functional-spec-review/README.md) | HIF example errors, global DMA visibility and thermal acquisition limits; subsequent HIF review is linked. |
+| [MT6351 datasheet](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-28-mt6351-datasheet-review/README.md) | Unresolved VS1/VS2/VPA conversion conflict, incomplete VCN fields and storage trim evidence. |
+| [17-source collection](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-29-documentation-collection-review/README.md) | Read side effects, power-control limits, SSD2092 classification and source defects; [source inventory](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-29-documentation-collection-review/sources.json). |
 
 ## What belongs here
 

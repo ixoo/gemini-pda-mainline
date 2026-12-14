@@ -16,15 +16,15 @@ mainline Panfrost configuration needed to bring it up safely.
 | Current status | Shaders, DVFS to 520 MHz and idle power-off, from modules on the station; cooling cap not shown under real heat; see the first job |
 
 The detailed vendor-side evidence is in the
-[GPU RE record](../../experiments/2026-10-04-gemini-gpu-re/README.md) and the
-[GPU/Panfrost recovery record](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/README.md).
+[GPU RE record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-gpu-re/README.md) and the
+[GPU/Panfrost recovery record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/README.md).
 This document keeps the durable configuration facts and the proposed bring-up
-recipe. The [November 1 review](../../experiments/2026-11-01-mali-t880-research-review/README.md)
+recipe. The [November 1 review](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mali-t880-research-review/README.md)
 corrects the clock, voltage and sequencing claims below. The existing profile
 and composed DTB remain offline preparation; they are not ready for a GPU boot.
 
 The station runs `mtk-pm-domains`, not legacy SCPSYS, so sections 5, 6.2 and 6.4
-describe a path it does not use. [The first job](../../experiments/2026-11-02-mali-t880-first-job/README.md)
+describe a path it does not use. [The first job](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-mali-t880-first-job/README.md)
 has the design for the station and a live baseline that differs from the LK state
 recorded here: on that boot the LDOs were at reset and MFG_ASYNC was off. It also read
 the RT5735 at 975000 uV and disabled before any load, on bus `1-001c` on that image, and
@@ -35,7 +35,7 @@ despite its name.
 
 | Fact | Confidence | Evidence |
 | --- | --- | --- |
-| GPU is Mali-T88x MP4 r1p0, product `0x0880`, four shader cores | `observed` | Vendor runtime identity, [recovery summary](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/results/runtime-summary.txt) |
+| GPU is Mali-T88x MP4 r1p0, product `0x0880`, four shader cores | `observed` | Vendor runtime identity, [recovery summary](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/results/runtime-summary.txt) |
 | Vendor DT uses legacy `arm,malit860`/`arm,mali-t86x`/`arm,malit8xx`/`arm,mali-midgard` | `observed` | Vendor `mt6797.dtsi` |
 | Panfrost 7.1.3 includes `t880`/`0x880` and the T76x/T8xx quirks | `confirmed` | `panfrost_gpu.c` model table |
 | The upstream Midgard binding does not accept MT6797 | `confirmed` | `arm,mali-midgard.yaml` compatible list |
@@ -140,7 +140,7 @@ The vendor also uses:
 - `Vsram`/`VGPU` sequencing with voltage-first up and clock-first down.
 
 On this unit a job running across a change of MFGPLL post-divider (8 at 238 MHz, 4 at 365 and 442.5 MHz, 2 at 520 MHz) was lost about 1% of the time, and changes that
-kept the divider never lost one. The station drains the GPU before a rate change ([first job](../../experiments/2026-11-02-mali-t880-first-job/README.md)).
+kept the divider never lost one. The station drains the GPU before a rate change ([first job](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-mali-t880-first-job/README.md)).
 
 Mainline does not have the MT6797 EEM/SVS driver. The proposed first probe
 targets a fixed 520 MHz / 1.0 V point without an OPP table or devfreq policy. For dynamic DVFS later, review
@@ -153,11 +153,11 @@ contain the complete zone/trip/cooler tables, and the `clctm` cooler record
 carries CPU/GPU frequency-voltage pairs. The decoded policy and the exact GPU
 power-budget path are recorded in
 [MT6797 thermal management](mt6797-thermal-management.md) and
-[stock thermal policy](../../experiments/2026-10-31-mt6797-thermal-management/results/userspace-policy.md).
+[stock thermal policy](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6797-thermal-management/results/userspace-policy.md).
 For the GPU this means:
 
 - the GPU has no separate thermal zone in the shipped policy, but bank 1 tracks GPU load on this unit, warming first
-  and most ([first job](../../experiments/2026-11-02-mali-t880-first-job/README.md));
+  and most ([first job](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-mali-t880-first-job/README.md));
 - cooling reaches it as a **power budget** through
   `mt_gpufreq_thermal_protect()`, arbitrated with PBM and low-battery limits;
 - mainline needs a devfreq cooling device, not a new GPU temperature sensor.
@@ -357,7 +357,7 @@ It selects the GPU platform providers but has not been built in its experiment
 record. The GPU node stays disabled, but SCPSYS can still power the MFG domains
 at provider probe. Do not boot this profile as an inert GPU-disabled baseline.
 The enabled DTB is produced separately by
-[`compose-gpu-dtb.py`](../../experiments/2026-10-31-mali-t880-offline-bringup/scripts/compose-gpu-dtb.py)
+[`compose-gpu-dtb.py`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mali-t880-offline-bringup/scripts/compose-gpu-dtb.py)
 after a reviewed build.
 
 ### 6.2 Device tree: first fixed point
@@ -366,7 +366,7 @@ The existing offline composition enables `mfgsys`, `i2c7`, RT5735 and GPU,
 requests 520 MHz / 1.0 V, omits the OPP table and `iommus`, and references
 TOPRGU MFG reset. The fragment below describes that proposal, not a
 runtime-ready recipe; the sequencing and validator blockers in the
-[review](../../experiments/2026-11-01-mali-t880-research-review/README.md) must be resolved first.
+[review](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mali-t880-research-review/README.md) must be resolved first.
 
 ```dts
 &mfgsys {
@@ -451,7 +451,7 @@ the seven earlier example scalar values were unrepresentable; that example is
 withdrawn. Explicit supported selectors or reviewed target/min/max triplets
 are required. The 900 MHz vendor request also exceeds the cited 1.15 V
 software ceiling, so it must not be admitted merely because it is in the table.
-See the [voltage review](../../experiments/2026-11-01-mali-t880-research-review/README.md#4-voltage-requests-and-representable-outputs-differ).
+See the [voltage review](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mali-t880-research-review/README.md#4-voltage-requests-and-representable-outputs-differ).
 
 No rate-propagation flag change is needed. Divider-change parking, regulator
 settling and thermal cooling remain separate requirements before dynamic DVFS.
@@ -569,7 +569,7 @@ Not required:
 
 | Gap | Impact |
 | --- | --- |
-| Later results | The [first job](../../experiments/2026-11-02-mali-t880-first-job/README.md) ran shaders from modules with DVFS from 238 to 520 MHz and idle power-off, programming the LDO trims with readback, the `mfg_52m_sel` parent and one TOPRGU MFG pulse. So the rows below on those points describe the state before it. Its [follow-up](../../experiments/2026-11-02-mali-t880-first-job/README.md#follow-up) lists what's open |
+| Later results | The [first job](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-mali-t880-first-job/README.md) ran shaders from modules with DVFS from 238 to 520 MHz and idle power-off, programming the LDO trims with readback, the `mfg_52m_sel` parent and one TOPRGU MFG pulse. So the rows below on those points describe the state before it. Its [follow-up](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-mali-t880-first-job/README.md#follow-up) lists what's open |
 | GPU SRAM LDO init not implemented | Vendor programs `fd8/fe4/fc0/fc4/fc8`; LK only pre-sets a subset |
 | MFG bus-protect mask prepared but not runtime-verified | Potential AXI hang on power cycle |
 | `mfg_52m_sel` parent set by composition, `infra_mfg_vcg` gate unverified | Possible async/SRAM handshake issue |
@@ -585,12 +585,12 @@ Not required:
 
 ## 11. Evidence index
 
-- [November 1 research review](../../experiments/2026-11-01-mali-t880-research-review/README.md)
-- [GPU offline bring-up preparation](../../experiments/2026-10-31-mali-t880-offline-bringup/README.md)
-- [GPU RE record](../../experiments/2026-10-04-gemini-gpu-re/README.md)
-- [GPU/Panfrost recovery](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/README.md)
-- [RT5735 recovery](../../experiments/2026-07-12-rt5735-vgpu-recovery/README.md)
-- [Clock/power/reset recovery](../../experiments/2026-07-12-mt6797-clock-power-reset-recovery/README.md)
+- [November 1 research review](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mali-t880-research-review/README.md)
+- [GPU offline bring-up preparation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mali-t880-offline-bringup/README.md)
+- [GPU RE record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-gpu-re/README.md)
+- [GPU/Panfrost recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/README.md)
+- [RT5735 recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-rt5735-vgpu-recovery/README.md)
+- [Clock/power/reset recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-clock-power-reset-recovery/README.md)
 - [Live resource map](mt6797-live-resource-map.md)
 - [Interrupt map](mt6797-interrupts.md)
 - [MT6797 Functional Specification V1.0](https://www.96boards.org/documentation/consumer/mediatekx20/additional-docs/docs/MT6797_Functional_Specification_V1_0.pdf)

@@ -5,7 +5,7 @@ device tree. It records resources that can seed Linux 7.1.x SoC nodes and
 driver data while separating reusable hardware facts from vendor bindings.
 
 Package identities, checksums, installation records, and boot-by-boot
-chronology belong in the [experiment index](../../experiments/README.md).
+chronology belong in the [experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md).
 This document retains only the resource facts and current implementation
 boundaries established by those records.
 
@@ -50,10 +50,10 @@ in [MT6797 and Gemini interrupts](mt6797-interrupts.md).
 | PMIC wrapper | `0x1000d000` + `0x1000` | 178 HIGH | 26 MHz PMICSPI mux/AP gate; vendor linear reset ID 64 maps to local compact input 1 and RST2 SET/CLEAR `0x140/0x144` | Master/slave regmap exists; the corrected local reset, wrapper, MT6351 VEMC/VIO18, and eMMC path passes a named runtime serviceability regression |
 | EINT | `0x1000b000` + `0x1000` | 170 HIGH | 192 channels, 172 GPIO mappings, 16 hardware-debounce channels | The local series restores pinctrl EINT data/resource and virtual PMIC/built-in inputs |
 | UART0–3 | `0x11002000`–`0x11005000` + `0x1000` each; vendor UART0–3 also describe AP-DMA windows | UART SPIs 91–94; vendor DMA IRQs 108–115 | `INFRA_UART0`–`INFRA_UART3`; vendor UART0 has `INFRA_AP_DMA`; live `ttyMT0` console and four `mtk-uart` ports | Linux 7.1.3 `8250_mtk` reuses the 16550/PIO path and standard `mediatek,mt6797-uart` binding; keep the vendor VFIFO/DMA windows disabled until channel/IRQ ownership is recovered |
-| SPI0–5 | `0x1100a000`, `0x11012000`, `0x11018000`–`0x1101b000` + `0x1000` each | SPIs 122, 131–135 LOW | `CLK_TOP_MUX_SPI`/`syspll3_d2` parent and `INFRA_SPI`/`SPI1`–`SPI5` gates; vendor pad macros 0/1 | Patches 0072–0073 now map the recovered register/timing layout to Linux `spi-mt65xx` `mt6765_compat` (enhanced 16-bit timing, pad selection, mandatory TX, extended DMA) and add six disabled DT nodes with standard three-clock descriptions. SPI1 wiring is recovered as GPIO234–237 (`SPI1_*_B`), but the vendor DT's empty default plus explicit GPIO/SPI function switching is not yet reducible to a proven static mainline pinctrl state. Runtime transfer remains unproven. See the [SPI reuse audit](../../experiments/2026-07-14-upstream-mt6797-coverage-audit/results/spi-mt6797-controller-reuse-20260714.txt), [SPI1 pinctrl contract](../../experiments/2026-07-14-upstream-mt6797-coverage-audit/results/spi1-pinctrl-contract-20260714.txt), and [patch validation](../../experiments/2026-07-14-upstream-mt6797-coverage-audit/results/spi-mainline-patch-validation-c2feb-20260714.txt) |
+| SPI0–5 | `0x1100a000`, `0x11012000`, `0x11018000`–`0x1101b000` + `0x1000` each | SPIs 122, 131–135 LOW | `CLK_TOP_MUX_SPI`/`syspll3_d2` parent and `INFRA_SPI`/`SPI1`–`SPI5` gates; vendor pad macros 0/1 | Patches 0072–0073 now map the recovered register/timing layout to Linux `spi-mt65xx` `mt6765_compat` (enhanced 16-bit timing, pad selection, mandatory TX, extended DMA) and add six disabled DT nodes with standard three-clock descriptions. SPI1 wiring is recovered as GPIO234–237 (`SPI1_*_B`), but the vendor DT's empty default plus explicit GPIO/SPI function switching is not yet reducible to a proven static mainline pinctrl state. Runtime transfer remains unproven. See the [SPI reuse audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-upstream-mt6797-coverage-audit/results/spi-mt6797-controller-reuse-20260714.txt), [SPI1 pinctrl contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-upstream-mt6797-coverage-audit/results/spi1-pinctrl-contract-20260714.txt), and [patch validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-14-upstream-mt6797-coverage-audit/results/spi-mainline-patch-validation-c2feb-20260714.txt) |
 | Hall/lid input | GPIO66; no MMIO block | EINT5, level-low initial | Pinctrl pull-up; debounce `0xfa00` (64 ms); vendor switch class `hall`, shared `ACCDET` EV_SW | Standard `gpio-keys` `EV_SW/SW_LID` candidate; verify polarity, debounce units, and wake policy before enabling |
 | Toggle input | GPIO93; no MMIO block | EINT16, level-low initial | Pinctrl pull-up; debounce `0x7d000` (512 ms); vendor source labels the board node `anti-tamper`, emits F9/F10 pulses, and exposes switch class `switch` | Do not copy Android switch class; identify physical function, then choose a standard EV_SW or key policy |
-| TOPRGU watchdog | `0x10007000` + `0x1000` | 137 EDGE_FALLING | Vendor WDK keepalive; application TOPRGU bark line global IRQ169 | Linux 7.1.3 generic `mtk_wdt` is protocol-compatible. The no-IRQ path has registered `/dev/watchdog0` and reset the named unit at its 31-second timeout; the MT6797 TOPRGU restart callback also completed an ordinary reboot when ordered ahead of PSCI. SPI137 bark/pretimeout and repeatability remain untested, and the returned watchdog-class reason does not distinguish software reset from expiry. See the [watchdog record](../../experiments/2026-07-12-mt6797-watchdog-recovery/README.md) and [restart record](../../experiments/2026-07-20-mt6797-kernel-restart-diagnostic/README.md) |
+| TOPRGU watchdog | `0x10007000` + `0x1000` | 137 EDGE_FALLING | Vendor WDK keepalive; application TOPRGU bark line global IRQ169 | Linux 7.1.3 generic `mtk_wdt` is protocol-compatible. The no-IRQ path has registered `/dev/watchdog0` and reset the named unit at its 31-second timeout; the MT6797 TOPRGU restart callback also completed an ordinary reboot when ordered ahead of PSCI. SPI137 bark/pretimeout and repeatability remain untested, and the returned watchdog-class reason does not distinguish software reset from expiry. See the [watchdog record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-watchdog-recovery/README.md) and [restart record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-20-mt6797-kernel-restart-diagnostic/README.md) |
 | M4U | `0x10205000` + `0x1000` | 156 LOW | seven SMI larbs; 15 vendor clock/domain handles | Add MT6797 IOMMU platform data, binding, port header, SMI relationships, and DTS |
 | CMDQ/GCE | `0x10212000` + `0x1000` | 152 LOW normal; 153 LOW vendor secure path | `infra_gce` ID 10, 136.5 MHz, gated when idle; live normal IRQ activity | Local binding/header and standalone mailbox provider use the 16-thread MT8173 register/address fallback; expose only normal SPI152 |
 | USB 1 | `0x11200000` + `0x1000`; SIF `0x11210000` + `0x1000` | 73 LOW | infra ICUSB and SSUSB reference clocks | Standard MUSB-like core, but distinct MT6797 USB11 SIF/PHY, `0xa0`/`0xa4`/`0xa8` level-1 IRQ block, six-endpoint host contract, and two-clock glue; reuse MUSB core only after the USB11 boundary is modeled |
@@ -106,13 +106,13 @@ through a normal `mt6797-mfgsys` gate provider, and keeps the vendor-required
 `mfg_52m` preclock prepared during MFG sequencing. The G3D consumer remains
 disabled, so this is an implementation/resource boundary rather than runtime
 GPU power evidence. See the
-[clock/power/reset recovery experiment](../../experiments/2026-07-12-mt6797-clock-power-reset-recovery/README.md)
-and [GPU/Panfrost recovery experiment](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/README.md).
+[clock/power/reset recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-clock-power-reset-recovery/README.md)
+and [GPU/Panfrost recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/README.md).
 
 The SPM debugfs endpoint names vendor PCM images for suspend, SODI, deep-idle,
 and vcorefs. Only names and sizes are retained in the private capture; no
 firmware contents or redistribution rights are assumed. See the
-[clock/power/reset recovery experiment](../../experiments/2026-07-12-mt6797-clock-power-reset-recovery/README.md)
+[clock/power/reset recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-clock-power-reset-recovery/README.md)
 for the method and sanitized values.
 
 The vendor AFE aperture is 64 KiB, while Linux 7.1.3's binding example uses
@@ -152,14 +152,14 @@ without either Cortex-A72 making a secondary transition. This establishes an
 eight-A53 serviceability baseline, not Cortex-A72 support, coherency stress,
 DVFS, idle, suspend, thermal behavior, or scheduler policy.
 
-See the [CPU/PSCI/timer recovery experiment](../../experiments/2026-07-13-cpu-psci-timer-recovery/README.md)
-and its [source validation](../../experiments/2026-07-13-cpu-psci-timer-recovery/results/mainline-cpu-psci-timer-validation.txt).
+See the [CPU/PSCI/timer recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-cpu-psci-timer-recovery/README.md)
+and its [source validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-cpu-psci-timer-recovery/results/mainline-cpu-psci-timer-validation.txt).
 The per-cluster firmware, clock, regulator, OPP, and hotplug map is in
 [MT6797 CPU clusters](mt6797-cpu-clusters.md).
 The current Cortex-A72 safety boundary is in the
 [DA921x, I2C6, and Cortex-A72 record](da921x-i2c6-a72.md); individual
 candidate construction and negative results remain in the
-[experiment index](../../experiments/README.md).
+[experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md).
 
 ## CPU DVFS, thermal, idle, and suspend
 
@@ -177,14 +177,14 @@ vendor interface under `/proc/cpufreq`; its instantaneous states were LL
 1014 MHz, L 325 MHz, B 845 MHz, and CCI 611 MHz. Existing dmesg shows live
 LL/L/B/CCI transitions, and an earlier bounded probe observed CPU 4 online,
 so the online mask is dynamic rather than a topology description. See the
-[runtime CPU-policy result](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/runtime-cpu-policy-20260714.txt).
+[runtime CPU-policy result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/runtime-cpu-policy-20260714.txt).
 
 A later read-only policy capture confirmed three vendor clusters at CPUs 0–3,
 4–7, and 8–9 and natural HPS/PPM hotplug from CPUs 4–5 through 0–1 to CPU0
 alone. Gemian uses downstream HMP/HMP+, HPS, PPM, private DVFS, and EEM rather
 than EAS. That policy and its source-derived capacity values must not be copied
 into mainline; only the three-cluster topology is a durable design input. See
-the [Gemian scheduler-policy experiment](../../experiments/2026-07-21-gemian-cpu-scheduler-policy/README.md).
+the [Gemian scheduler-policy experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-21-gemian-cpu-scheduler-policy/README.md).
 
 The Planet MT6797 source implements a complete DVFS path in `mt_cpufreq.c`,
 `mt_cpufreq_hybrid.c`, EEM/PTP, and the MT6797 PLL provider. It has three CPU
@@ -207,7 +207,7 @@ control operations instead go through secure BigiDVFS SMCCC services. This
 makes a direct writable CCF mapping unsafe; a dedicated MT6797 CPU-clock
 backend is justified even though the generic MediaTek PLL math and cpufreq/OPP
 framework remain reusable. The source-derived field map and staged ownership
-plan are in the [CPU clock backend source design](../../experiments/2026-07-12-mt6797-clock-power-reset-recovery/results/mt6797-cpu-clock-backend.md) and [source audit](../../experiments/2026-07-12-mt6797-clock-power-reset-recovery/results/mt6797-cpu-clock-backend-current-72-20260714.txt).
+plan are in the [CPU clock backend source design](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-clock-power-reset-recovery/results/mt6797-cpu-clock-backend.md) and [source audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-clock-power-reset-recovery/results/mt6797-cpu-clock-backend-current-72-20260714.txt).
 
 Direct named-unit runtime evidence now establishes a software ownership
 conflict in the first composed clock-backend candidate. With the clock node
@@ -221,7 +221,7 @@ retained checkpoints agree. This proves a current driver/resource-model
 conflict, not a hardware prohibition on coordinated access. A future
 composition must expose one CSPM owner or an explicit shared accessor before a
 protected clock transaction. See the
-[clock-entry runtime result](../../experiments/2026-08-23-mainline-clock-backend-first-dmesg-entry/results/runtime-attempt-1-read-free-pass-resource-conflict-20260823.txt).
+[clock-entry runtime result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-23-mainline-clock-backend-first-dmesg-entry/results/runtime-attempt-1-read-free-pass-resource-conflict-20260823.txt).
 
 The single-owner successor resolves that software conflict on the named unit.
 In the exact Linux 7.1.3 coexistence runtime, `/proc/iomem` attributed
@@ -234,7 +234,7 @@ Confidence is high for read-free coexistence because the exact live ownership
 map, full serviceability oracle, entry markers, changed-ID reboot, and two
 retained records agree. A protected transaction remains untested and requires
 its own bounded experiment. See the
-[coexistence runtime result](../../experiments/2026-08-23-mainline-clock-backend-cspm-coexistence/results/runtime-attempt-1-coexistence-pass-20260823.txt).
+[coexistence runtime result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-23-mainline-clock-backend-cspm-coexistence/results/runtime-attempt-1-coexistence-pass-20260823.txt).
 
 The bounded one-read successor now qualifies exactly one protected clock
 snapshot on the same named unit. With the handoff as the sole CSPM owner and
@@ -252,7 +252,7 @@ to changed-ID Gemian. Confidence is high for this one snapshot because the
 live value/owner/serviceability oracle and the independent retained paths
 agree. This is not evidence for retries, BigiDVFS, writes, resume/error
 recovery, or CPU8/CPU9 admission. See the
-[one-read runtime result](../../experiments/2026-08-23-mainline-protected-clock-first-dmesg-call/results/runtime-attempt-1-pass-20260823.txt).
+[one-read runtime result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-23-mainline-protected-clock-first-dmesg-call/results/runtime-attempt-1-pass-20260823.txt).
 
 A later exact Stage-27 serviceability runtime now proves the complete
 read-free reader composition. The platform-state source, single-owner clock
@@ -262,7 +262,7 @@ closed. The BigiDVFS probe validated only its `smc` method and initialized
 software state; it acquired no register window or clock. No platform snapshot,
 protected-clock read, BigiDVFS SMC, clock enable, publication, or CPU request
 occurred. This is a probe-composition result, not evidence of B-cluster register
-state. See the [three-backend runtime result](../../experiments/2026-08-24-mainline-a72-bigidvfs-backend-stage27-control/results/runtime-attempt-1-serviceable-20260824.txt).
+state. See the [three-backend runtime result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-24-mainline-a72-bigidvfs-backend-stage27-control/results/runtime-attempt-1-serviceable-20260824.txt).
 
 The firmware/power audit separates the initial Cortex-A72-on sequence between
 Linux and retained secure firmware. Linux performs the external buck enable,
@@ -296,7 +296,7 @@ constraints, rollback, resume, and synchronized power-state contracts.
 The exact durable boundary is recorded in
 [Gemini DA921x, I2C6, and Cortex-A72](da921x-i2c6-a72.md). Detailed candidate
 construction, negative results, and sanitized runtime evidence remain in the
-[experiment index](../../experiments/README.md).
+[experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md).
 
 The vendor EEM/PTP block is active calibration logic for the same CPU domains.
 BIG/L/2L/CCI detectors use banks 0/3/4/5 and INIT01/INIT02/MON phases to turn
@@ -312,7 +312,7 @@ not a Linux `firmware-name` contract. The current mainline handoff is
 read-only and maps CSPM only: it has no CSRAM mapping, PCM loader or residency
 contract, start/kick sequence, or writable provider. Do not copy the PCM array
 or enable guessed OPP voltages. See the
-[mainline PCM load-path audit](../../experiments/2026-08-06-da921x-page-owner-audit/results/mainline-pcm-load-path-audit-20260806.txt).
+[mainline PCM load-path audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-06-da921x-page-owner-audit/results/mainline-pcm-load-path-audit-20260806.txt).
 
 Suspend and deep-idle add a separate vendor firmware boundary. The SPM v2
 `mt_spm.c` implementation maps the vendor `mediatek,sleep` block together
@@ -345,12 +345,12 @@ same register keys, timeout conversion, restart sequence, and reset-controller
 shape through `mtk_wdt`; the Gemini board DTS patch only adds the missing bark IRQ to the
 board node. The private WDK, SPM request bits, modem watchdog routes, and
 reset policy remain evidence, not mainline ABI. See the [watchdog recovery
-experiment](../../experiments/2026-07-12-mt6797-watchdog-recovery/README.md)
-and its [mainline design result](../../experiments/2026-07-12-mt6797-watchdog-recovery/results/mt6797-watchdog-mainline-design.md).
+experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-watchdog-recovery/README.md)
+and its [mainline design result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-watchdog-recovery/results/mt6797-watchdog-mainline-design.md).
 The Linux probe may write `WDT_LENGTH` and reload `WDT_RST` if firmware left
 TOPRGU enabled, so a first mainline probe is state-changing until a quiescent
-handoff is proven; see the [probe safety audit](../../experiments/2026-07-12-mt6797-watchdog-recovery/results/watchdog-probe-safety-audit-20260713.txt)
-and [boot-policy audit](../../experiments/2026-07-12-mt6797-watchdog-recovery/results/mainline-watchdog-current-72-policy-20260714.txt).
+handoff is proven; see the [probe safety audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-watchdog-recovery/results/watchdog-probe-safety-audit-20260713.txt)
+and [boot-policy audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-watchdog-recovery/results/mainline-watchdog-current-72-policy-20260714.txt).
 The current config also sets `CONFIG_WATCHDOG_HANDLE_BOOT_ENABLED=y`, which
 keeps a firmware-running timer pinged before userspace takes over.
 
@@ -361,7 +361,7 @@ Exact Linux 7.1.3 maps TOPRGU before `mtk_wdt_init()`, providing a read-only
 capture point before Linux changes watchdog controls. Preservation makes the
 raw word useful evidence; it does not make any bit pattern a completed-reset
 or fresh-secure-epoch attestation. See the [A34 provenance-owner
-audit](../../experiments/2026-08-21-mainline-a72-a34-provenance-owner-audit/README.md).
+audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-21-mainline-a72-a34-provenance-owner-audit/README.md).
 
 The exact shipping preloader refines that boundary. Its TOPRGU initializer
 captures raw status and entry-time `INTERVAL` before changing either. It maps
@@ -374,7 +374,7 @@ does not export its derived Boolean. The analyzed preloader-private cell is
 also not safely readable from Linux: one bounded read-only Gemian access did
 not return and made the unit unreachable, so that access route is closed to
 repetition. See the [platform-reset classifier
-audit](../../experiments/2026-08-21-mainline-platform-reset-classifier-audit/README.md).
+audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-21-mainline-platform-reset-classifier-audit/README.md).
 
 The direct A34 recovery-state audit also distinguishes the historical raw
 reference from a current owner-safe observation. The exact first natural CPU8
@@ -385,7 +385,7 @@ DCM, and one PLL word; it exposes no PWRAP reset state or generation, and the
 Gemini DTS deletes its node. The protected clock and secure readback nodes are
 disabled, the DA921x fresh snapshot is private to its provider transaction,
 and no MT6797 A72 CCI state source or atomic compositor exists. See the
-[direct recovery-state audit](../../experiments/2026-08-21-mainline-a34-direct-recovery-state-audit/README.md).
+[direct recovery-state audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-21-mainline-a34-direct-recovery-state-audit/README.md).
 
 The follow-on source audit identifies the MT6797 A72 CCI boundary without
 promoting the generic ARM CCI driver. The vendor DT's physical window is
@@ -407,7 +407,7 @@ their intersection), MP2 cluster/core controls at `+0x218/+0x240/+0x244`,
 predicate. A default-off read-only source can capture these fields, but only
 the later A72 transition/hotplug owner can exclude an in-flight secure PSCI
 writer through publication. See the [CCI/platform-state owner
-audit](../../experiments/2026-08-21-mainline-a72-cci-platform-state-owner-audit/README.md).
+audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-08-21-mainline-a72-cci-platform-state-owner-audit/README.md).
 
 The IRQ-bearing watchdog description did not register a watchdog device,
 while the otherwise equivalent no-IRQ description bound `10007000.watchdog`
@@ -430,9 +430,9 @@ userspace watchdog, countdown, or fallback, reached the final retained kernel
 restart line 27.854 ms after its marker and returned to a changed-boot-ID
 known-good system. The callback was not separately traced, and the returned
 watchdog-class reason cannot distinguish TOPRGU software reset from expiry.
-See the [watchdog registration audit](../../experiments/2026-07-17-uart-pstore-observability/results/watchdog-registration-audit-20260718.txt),
-[watchdog recovery records](../../experiments/2026-07-12-mt6797-watchdog-recovery/README.md),
-and [kernel restart record](../../experiments/2026-07-20-mt6797-kernel-restart-diagnostic/README.md).
+See the [watchdog registration audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-17-uart-pstore-observability/results/watchdog-registration-audit-20260718.txt),
+[watchdog recovery records](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-watchdog-recovery/README.md),
+and [kernel restart record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-20-mt6797-kernel-restart-diagnostic/README.md).
 
 The live kernel enumerates 13 vendor thermal zones, all with
 `mode=disabled` and `policy=backward_compatible`. `mtktscpu` was about 25.1 °C
@@ -465,8 +465,8 @@ reset with MT6351 VEMC/VIO18, eMMC, USB, console, and CPU0--7 serviceability
 while CPUs 8--9 remain present but offline. The intervening RST1
 `+0x130/+0x134` pair follows the mainline MediaTek
 bank convention but remains quarantined until an MT6797 primary source closes
-it. See the [reset-repair experiment](../../experiments/2026-09-03-mt6797-infracfg-reset-repair/README.md)
-and [corrected-reset runtime](../../experiments/2026-09-04-mt6797-pwrap-reset-serviceability/README.md).
+it. See the [reset-repair experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-03-mt6797-infracfg-reset-repair/README.md)
+and [corrected-reset runtime](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-04-mt6797-pwrap-reset-serviceability/README.md).
 
 MT6797 standalone AUXADC conversion polls `CON2[0]` idle before clearing and
 triggering a channel. Its optional power helper can set `AUXADC_MISC[14]`, but
@@ -486,11 +486,11 @@ unrelated `TS_CON1` bits, releases sampling before bank setup, and enables each
 bank before its final write-control programming. It also lacks a first-valid
 sample gate, IRQ ownership, hardware-protection owner, and complete unwind/PM
 path. These are durable source constraints, not runtime support. See the
-[transaction audit](../../experiments/2026-09-03-mt6797-thermal-auxadc-transaction-audit/README.md).
+[transaction audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-03-mt6797-thermal-auxadc-transaction-audit/README.md).
 
-See the [MT6797 thermal recovery experiment](../../experiments/2026-07-13-mt6797-thermal-recovery/README.md),
-its [source validation](../../experiments/2026-07-13-mt6797-thermal-recovery/results/mainline-thermal-source-validation.txt),
-and the disabled-only [resource patch](../../patches/v7.1.3/0046-arm64-dts-mediatek-mt6797-add-disabled-thermal-dvfsp-resources.patch).
+See the [MT6797 thermal recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-mt6797-thermal-recovery/README.md),
+its [source validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-mt6797-thermal-recovery/results/mainline-thermal-source-validation.txt),
+and the disabled-only [resource patch](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/v7.1.3/0046-arm64-dts-mediatek-mt6797-add-disabled-thermal-dvfsp-resources.patch).
 
 CPU0 exposes vendor cpuidle states `dpidle`, `SODI3`, `SODI`, `MCDI`, `slidle`,
 and `rgidle`/WFI. Only WFI had non-zero usage in the sample. The vendor DT
@@ -523,13 +523,13 @@ only disabled DT resources.
 A future chipset-specific cpufreq, thermal, or SPM driver must start disabled
 and preserve explicit voltage,
 calibration, and firmware safety boundaries. See the
-[cpufreq/DTS API gap](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/mainline-cpufreq-dt-gap.md), the
-[CPU/DVFS recovery experiment](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/README.md)
-and its [source-level mainline design result](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/mt6797-pm-mainline-design.md),
-the [CPU-DVFS source validation](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/mainline-cpufreq-source-validation.txt),
-the [EEM/PTP calibration contract](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/results/eem-calibration-contract.md),
-the reproducible [contract analyzer](../../experiments/2026-07-12-cpufreq-thermal-suspend-recovery/scripts/analyze-mt6797-pm-contract.sh),
-and its disabled-only [patch 46](../../patches/v7.1.3/0046-arm64-dts-mediatek-mt6797-add-disabled-thermal-dvfsp-resources.patch).
+[cpufreq/DTS API gap](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/mainline-cpufreq-dt-gap.md), the
+[CPU/DVFS recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/README.md)
+and its [source-level mainline design result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/mt6797-pm-mainline-design.md),
+the [CPU-DVFS source validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/mainline-cpufreq-source-validation.txt),
+the [EEM/PTP calibration contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/results/eem-calibration-contract.md),
+the reproducible [contract analyzer](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-cpufreq-thermal-suspend-recovery/scripts/analyze-mt6797-pm-contract.sh),
+and its disabled-only [patch 46](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/v7.1.3/0046-arm64-dts-mediatek-mt6797-add-disabled-thermal-dvfsp-resources.patch).
 
 ## Sensors and IIO boundary
 
@@ -561,13 +561,13 @@ functions store `0x69` into the Linux `i2c_client.addr` field before their
 register transactions. The gyro path validates an ID in `0xd0`–`0xd3`; the
 accelerator path reads register `0x00` but does not visibly reject a mismatch.
 This is software-path evidence only; the normalized disassembly is in the
-[vendor IMU probe record](../../experiments/2026-07-12-sensor-iio-recovery/results/vendor-imu-probe.txt).
+[vendor IMU probe record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-sensor-iio-recovery/results/vendor-imu-probe.txt).
 
 What mainline found on this bus, and which candidates answer, is in
 [Gemini I2C1 sensors](gemini-sensors.md). The table above is the vendor's view. Its
 "no matching driver" for `0x30` is also out of date: the vendor's driver family is
 the upstream `mmc35240` register model, though nothing answers there on this unit. See the
-[sensor/IIO recovery experiment](../../experiments/2026-07-12-sensor-iio-recovery/README.md)
+[sensor/IIO recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-sensor-iio-recovery/README.md)
 for the capture.
 
 A fresh 2026-07-14 read-only capture reproduces the same eight I2C1 client
@@ -575,7 +575,7 @@ addresses and the same `stk3x1x`, `bmi160_acc`, and `bmi160_gyro` bindings. It
 still exposes no IIO device; the legacy metadata remains direction 7 with
 accelerometer/gyroscope event devices 5/6 and gyroscope status `0x69`/`V1.0`.
 The private capture is mode-0600 under `artifacts/`; the sanitized comparison
-is [`live-sensors-repeat-20260714.txt`](../../experiments/2026-07-12-sensor-iio-recovery/results/live-sensors-repeat-20260714.txt).
+is [`live-sensors-repeat-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-sensor-iio-recovery/results/live-sensors-repeat-20260714.txt).
 
 Linux 7.1.3 already provides `BMI160_I2C`, `BMP280_I2C`, `HTS221_I2C`, and an
 LSM6DS3-family IIO driver, plus the closest MEMSIC `MMC35240` magnetometer
@@ -597,7 +597,7 @@ existing `STK3310` module, but do not add a generic `sensortek,stk3x1x` alias or
 enable a board node until the ID, VDD/VIO rails, and GPIO88/EINT11 contract are
 verified. If those differ, add a chip-specific driver; MMC35240 reuse remains
 unjustified. Virtual step, rotation, gesture, and fusion nodes remain userspace
-policy. See the [STK3310 reuse audit](../../experiments/2026-07-12-sensor-iio-recovery/results/stk3310-reuse-audit.txt).
+policy. See the [STK3310 reuse audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-sensor-iio-recovery/results/stk3310-reuse-audit.txt).
 
 The captured HAL maps `m_alsps_misc` to input event 4, `m_acc_misc` to event 5,
 and `m_gyro_misc` to event 6 through `*devnum` files. It then reads standard
@@ -606,10 +606,10 @@ binary symbol table exposes STK3X1X and BMI160 register-level code but no
 MMC3530 implementation, which is negative evidence against treating the
 `0x30` DT node as a working magnetometer.
 
-The normalized HAL event and scaling evidence is in the [axis contract](../../experiments/2026-07-12-sensor-iio-recovery/results/hal-axis-contract.txt).
+The normalized HAL event and scaling evidence is in the [axis contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-sensor-iio-recovery/results/hal-axis-contract.txt).
 
 The complete read-only capture, vendor-source audit, and Linux 7.1.3 file list
-are in the [sensor/IIO recovery experiment](../../experiments/2026-07-12-sensor-iio-recovery/README.md).
+are in the [sensor/IIO recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-sensor-iio-recovery/README.md).
 
 ## Storage
 
@@ -655,7 +655,7 @@ address register is zero, and PAD_TUNE0 is active. MSDC1 had no card, a zero
 clock, and powered-off IOS state. These results prove the vendor performance
 ceiling but do not justify enabling HS200/HS400 in the current conservative
 mainline policy. See
-the [MSDC recovery experiment](../../experiments/2026-07-12-mt6797-msdc-recovery/README.md).
+the [MSDC recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-msdc-recovery/README.md).
 
 Downstream power code identifies the rail relationship:
 
@@ -668,11 +668,11 @@ The retained microSD driver interprets GPIO67 high as card-present using a
 separate one-byte `cd_level` property. Its power setup also adjusts VMCH/VMC
 trim fields outside ordinary regulator requests. These compiled contracts
 and their limits are recorded in the
-[microSD follow-up](../../experiments/2026-07-12-mt6797-msdc-recovery/MICROSD_CONTRACT.md);
+[microSD follow-up](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-msdc-recovery/MICROSD_CONTRACT.md);
 physical switch polarity and mainline power transitions remain unverified.
 The retained helper's off request clears software status without disabling the
 regulator, so an off IOS state is not evidence of rail removal. The
-[power-state review](../../experiments/2026-07-12-mt6797-msdc-recovery/MICROSD_POWER.md)
+[power-state review](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-msdc-recovery/MICROSD_POWER.md)
 records this distinction and the normal regulator path's trim preservation.
 
 Therefore mainline `vmmc-supply`/`vqmmc-supply` wiring depends on real MT6351
@@ -689,15 +689,15 @@ other unmodeled consumers may share the rail. MSDC0 is capped at 25 MHz with
 no high-speed capability flags.
 
 The source hashes, compatibility-field decisions, and bring-up gates are
-recorded in the [MT6797 MSDC mainline design](../../experiments/2026-07-12-mt6797-msdc-recovery/results/mt6797-msdc-mainline-design.md).
+recorded in the [MT6797 MSDC mainline design](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-msdc-recovery/results/mt6797-msdc-mainline-design.md).
 
 The local implementation carries the MT6797 MSDC compatibility record and a
 conservative Gemini eMMC node. On the named unit the block layer exposes the
 live GPT and supports guarded reads plus development writes to explicitly
 resolved, inactive `boot2`. This is partial eMMC serviceability, not broad
 storage reliability, filesystem, high-speed-mode, or suspend evidence. See
-the [MSDC recovery record](../../experiments/2026-07-12-mt6797-msdc-recovery/README.md)
-and [eMMC development-access record](../../experiments/2026-07-25-emmc-development/README.md).
+the [MSDC recovery record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-msdc-recovery/README.md)
+and [eMMC development-access record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-25-emmc-development/README.md).
 
 The storage probe itself is not passive. Linux `mtk-sd` enables clocks, resets
 and programs the controller before calling `mmc_add_host()`; the MMC core then
@@ -705,7 +705,7 @@ powers up and schedules eMMC identification. `set_ios()` may change VEMC and
 VIO18 through the MT6351 regulator framework, and voltage switching may select
 the UHS pinctrl state. The current 25 MHz/no-HS board policy is conservative
 but does not eliminate those ownership transitions. The complete classification
-and source hashes are in the [MSDC probe-safety audit](../../experiments/2026-07-12-mt6797-msdc-recovery/results/mainline-msdc-probe-safety-audit-20260714.txt).
+and source hashes are in the [MSDC probe-safety audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-msdc-recovery/results/mainline-msdc-probe-safety-audit-20260714.txt).
 
 The same live DT describes an RT9466 at I2C0 `0x53`, including a
 `primary_charger` label and charge-current/voltage limits, but that device is
@@ -721,13 +721,13 @@ The upstream BQ25890-family power-supply driver supports BQ25896. One reviewed
 Gemian read returned `0x14 = 0x06`, PN zero/revision two, matching that part's
 identity fields. New kernel messages corroborated the exact read request and
 cached value, but the vendor interface hides transfer status and uses a shared
-cache. See the [identity result and limits](../../experiments/2026-07-12-charger-power-recovery/CHARGER_ID.md).
+cache. See the [identity result and limits](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-charger-power-recovery/CHARGER_ID.md).
 Interrupt ownership, battery/system-rail wiring, conservative limits and safe
 mainline operation remain unproved. The vendor's ordinary presence check only
 reads register `0x03`; its driver name alone does not prove a BQ part number.
 Upstream checks the `0x14` fields, but unknown revisions with PN zero fall back
 to BQ25892. That fallback is not an identity pass. The historical
-[BQ25890 reuse audit](../../experiments/2026-07-12-charger-power-recovery/results/bq25890-reuse-audit-20260713.txt)
+[BQ25890 reuse audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-charger-power-recovery/results/bq25890-reuse-audit-20260713.txt)
 records the earlier source comparison. Linux's
 FAN53555 regulator is not a safe name-based substitute for FAN49101. The
 historical vendor probe logged manufacturer `0x83` and die ID `0x06`, but the
@@ -735,15 +735,15 @@ source-derived 603 mV voltage table used by patch 0055 conflicts with onsemi's
 published output specifications. That draft is not a reusable regulator
 foundation; its voltage/enable contract and read-only-probe claim are withdrawn.
 The node remains disabled. See the
-[USB VBUS ownership and FAN49101 correction](../../experiments/2026-09-08-usb-vbus-ownership/README.md)
+[USB VBUS ownership and FAN49101 correction](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-08-usb-vbus-ownership/README.md)
 for exact source inputs, manufacturer counterevidence and remaining protocol
 and rail-ownership requirements. The historical identity observation remains in
-[live-charger-battery-recovery-20260714.txt](../../experiments/2026-07-12-charger-power-recovery/results/live-charger-battery-recovery-20260714.txt).
+[live-charger-battery-recovery-20260714.txt](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-charger-power-recovery/results/live-charger-battery-recovery-20260714.txt).
 The vendor battery meter
 and charger interface remain private HALs; they must be replaced by standard
 power_supply plus IIO/fuel-gauge interfaces rather than copied wholesale. See
-the [charger/fuel-gauge recovery experiment](../../experiments/2026-07-12-charger-power-recovery/README.md)
-and its [mainline design result](../../experiments/2026-07-12-charger-power-recovery/results/mt6797-charger-mainline-design.md).
+the [charger/fuel-gauge recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-charger-power-recovery/README.md)
+and its [mainline design result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-charger-power-recovery/results/mt6797-charger-mainline-design.md).
 
 The local Gemini description leaves the charger controller and FAN49101 child
 disabled and contains no BQ25890, RT9466, battery, or fuel-gauge consumer.
@@ -756,7 +756,7 @@ establishes runtime charger or battery support.
 A source-audited wrapper read returned HWCID `0x5140` and SWCID `0x5120`,
 confirming an MT6351 E2 rather than merely repeating its DT label. The full
 method, regulator fields, RTC layout, and MFD plan are in the
-[MT6351 recovery experiment](../../experiments/2026-07-11-mt6351-pmic-recovery/README.md).
+[MT6351 recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-mt6351-pmic-recovery/README.md).
 
 The wrapper's real clock candidates are `CLK_TOP_MUX_PMICSPI` and
 `CLK_INFRA_PMIC_AP`; both report 26 MHz live. The partial 4.9 port's dummy
@@ -771,7 +771,7 @@ MT6351 core and regulator child, VEMC/VIO18, and eMMC with zero targeted errors
 while retaining USB, console, all eight A53s, and the present-but-offline A72
 pair. This establishes serviceability for that exact reset consumer, not the
 complete regulator tree, suspend/resume, or thermal behavior. See the
-[serviceability result](../../experiments/2026-09-04-mt6797-pwrap-reset-serviceability/README.md).
+[serviceability result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-04-mt6797-pwrap-reset-serviceability/README.md).
 
 The PMIC external signal follows pseudo-GPIO262 to EINT176, level high with a
 1000 microsecond downstream debounce request. GPIO262 is outside the physical
@@ -779,7 +779,7 @@ GPIO0–261 range and must never be programmed as a normal pin. The EINT block's
 parent is GIC SPI170. The decoded map also confirms GPIO67→EINT6 for microSD,
 GPIO85→EINT8 for touch, and GPIO88→EINT11 for the light/proximity candidate.
 The repeated decoder check is recorded in the [2026-07-14 EINT map
-recheck](../../experiments/2026-07-12-mt6797-eint-recovery/results/eint-map-recheck-20260714.txt):
+recheck](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-eint-recovery/results/eint-map-recheck-20260714.txt):
 only the v5 capture contains the full decoded property, and its 172 entries
 match the current Linux header; earlier inventory captures are negative
 evidence rather than alternate maps.
@@ -804,8 +804,8 @@ ON/sleep-controlled bucks from software-direct bucks.
 The local implementation provides the confirmed MT6351 E2 revision gate,
 four-bank interrupt domain, regulator controls, and the two eMMC rail
 consumers. Static and probe-safety evidence is in the
-[MT6351 recovery record](../../experiments/2026-07-11-mt6351-pmic-recovery/README.md)
-and [probe-safety audit](../../experiments/2026-07-11-mt6351-pmic-recovery/results/mt6351-probe-safety-audit-20260714.txt).
+[MT6351 recovery record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-mt6351-pmic-recovery/README.md)
+and [probe-safety audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-mt6351-pmic-recovery/results/mt6351-probe-safety-audit-20260714.txt).
 
 Probe safety is a separate boundary: pwrap probe enables its clocks and writes
 wrapper watchdog/timer/interrupt state even when firmware initialization is
@@ -818,7 +818,7 @@ are enabled by the implicit Device Tree default and probe in the local eMMC
 profile. That narrow transition has enumerated eMMC; any change to it or
 expansion of PMIC consumers still requires a non-primary boot, external
 recovery, and before/after captures of wrapper state and PMIC masks.
-See the [MT6351 probe-safety audit](../../experiments/2026-07-11-mt6351-pmic-recovery/results/mt6351-probe-safety-audit-20260714.txt).
+See the [MT6351 probe-safety audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-mt6351-pmic-recovery/results/mt6351-probe-safety-audit-20260714.txt).
 
 Gemian RTC time reads are stateful: the retained boot kernel writes BBPU
 RELOAD and WRTGR, reads an additional counter at `0x4202`, and contains a
@@ -826,14 +826,14 @@ conditional alarm-programming fallback. The counter is outside the historical
 RTC resource at `0x4000`–`0x403f`. These compiled-code facts prevent treating
 procfs time reads as hardware-read-only or assuming that an MT6397 match alone
 establishes MT6351 RTC compatibility. Exact evidence and remaining latch and
-rollover questions are in the [RTC binary audit](../../experiments/2026-07-11-mt6351-pmic-recovery/results/rtc-binary-audit-20260908.md).
+rollover questions are in the [RTC binary audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-mt6351-pmic-recovery/results/rtc-binary-audit-20260908.md).
 
 The vendor pinctrl source itself is not a complete EINT map: it marks ordinary
 pins `NO_EINT_SUPPORT` and leaves its EINT offset structure commented. The
 dedicated MT6797 map and controller data are therefore a new mainline data
 restoration, not a nearby-SoC driver reuse. See the [EINT/pinctrl recovery
-experiment](../../experiments/2026-07-12-mt6797-eint-recovery/README.md) and its
-[mainline design result](../../experiments/2026-07-12-mt6797-eint-recovery/results/mt6797-eint-mainline-design.md).
+experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-eint-recovery/README.md) and its
+[mainline design result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-eint-recovery/results/mt6797-eint-mainline-design.md).
 
 The buck analog readback is Gray-coded. Decoding it exactly matched the active
 selector bank on all nine rails. This also exposed incorrect vendor diagnostic
@@ -865,7 +865,7 @@ The live driver binds `10205000.m4u` at Linux IRQ188, corresponding exactly to
 SPI156. It had handled zero interrupts at capture and exposes no IOMMU groups.
 All nine topology clocks are prepared once but gated, normally at 325 MHz; no
 separate M4U block clock is exposed. See the
-[M4U/SMI recovery experiment](../../experiments/2026-07-12-mt6797-m4u-smi-recovery/README.md).
+[M4U/SMI recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-m4u-smi-recovery/README.md).
 
 The M4U register contract selects upstream generation-1 invalidation offset
 `0x38`, legacy IVRP encoding, reset/non-standard AXI handling, and the generic
@@ -897,8 +897,8 @@ and reports 63 ports on vendor slave 0 and eight larb0 ports on slave 1.
 Runtime remains unknown because the fabric nodes are disabled.
 
 The source-level check is reproducible with the [M4U/SMI contract
-analyzer](../../experiments/2026-07-12-mt6797-m4u-smi-recovery/scripts/analyze-mt6797-m4u-smi-contract.sh)
-and its [mainline design result](../../experiments/2026-07-12-mt6797-m4u-smi-recovery/results/mt6797-m4u-smi-mainline-design.md).
+analyzer](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-m4u-smi-recovery/scripts/analyze-mt6797-m4u-smi-contract.sh)
+and its [mainline design result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-m4u-smi-recovery/results/mt6797-m4u-smi-mainline-design.md).
 The analyzer preserves an important generation distinction: MT6797's M4U
 larb MMU-enable register is `0xfc0`, matching Linux's MT8167 helper; the
 nearby MT8173 helper uses `0xf00` and is not interchangeable.
@@ -937,7 +937,7 @@ M4U ports on larb2 plus image/DPE ports on larb6. Six CAMSV register/IRQ nodes
 but only CAMSV0–2 clocks and configured M4U ports are an unresolved source
 discrepancy; do not enable by node count. The private `/dev/camera-isp`
 ioctl/mmap ABI is evidence only, not a mainline interface. See the [MT6797
-camera pipeline contract](../../experiments/2026-07-13-camera-recovery/results/mt6797-camera-pipeline-contract.md).
+camera pipeline contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/mt6797-camera-pipeline-contract.md).
 
 The live capture has not yet established which sensor address, CSI-2 lane
 count/link frequency, mode table, orientation, or AF actuator is fitted. A
@@ -959,11 +959,11 @@ media pipeline. The correct mainline boundary is therefore a new SP5509
 sensor driver/binding plus a new MT6797 pipeline integration, reusing existing
 clock, SMI/IOMMU, power, and reset providers only where the recovered contracts
 match.
-See the [camera recovery experiment](../../experiments/2026-07-13-camera-recovery/README.md)
-and its [source-validation result](../../experiments/2026-07-13-camera-recovery/results/mainline-camera-source-validation.txt).
-The [SP5509 ELF validation](../../experiments/2026-07-13-camera-recovery/results/sp5509-vendor-elf-validation.txt)
+See the [camera recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/README.md)
+and its [source-validation result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/mainline-camera-source-validation.txt).
+The [SP5509 ELF validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/sp5509-vendor-elf-validation.txt)
 records the bounded symbol/disassembly evidence.
-The staged [mainline camera design boundary](../../experiments/2026-07-13-camera-recovery/results/mt6797-camera-mainline-design.md)
+The staged [mainline camera design boundary](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/mt6797-camera-mainline-design.md)
 maps these vendor objects to the standard V4L2/media-controller pieces still
 needed.
 
@@ -999,9 +999,9 @@ instead of 11, mutex0 stream EOF is 58 instead of 52, and DSI0 TE is 70
 instead of 2. Live history confirms primary display on thread 0/priority 4,
 primary memory output on thread 4, trigger loop on thread 7/priority 2, ESD
 checks on thread 6, and screen capture on thread 3. See the
-[CMDQ/GCE recovery experiment](../../experiments/2026-07-12-mt6797-cmdq-gce-recovery/README.md),
-its [source contract analyzer](../../experiments/2026-07-12-mt6797-cmdq-gce-recovery/scripts/analyze-mt6797-cmdq-contract.sh),
-and [mainline design result](../../experiments/2026-07-12-mt6797-cmdq-gce-recovery/results/mt6797-cmdq-mainline-design.md).
+[CMDQ/GCE recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-cmdq-gce-recovery/README.md),
+its [source contract analyzer](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-cmdq-gce-recovery/scripts/analyze-mt6797-cmdq-contract.sh),
+and [mainline design result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-cmdq-gce-recovery/results/mt6797-cmdq-mainline-design.md).
 
 The local provider is enabled because GCE is an independent infrastructure
 mailbox and requires no multimedia power domain or consumer to probe. No
@@ -1045,7 +1045,7 @@ selectors all zero, and UFOE MOUT/DSI0 SEL `1`/`0`. The local checker matches
 active high-level chain, both reset banks, and the GCE tuple against the exact
 Gemian and Linux trees.
 
-See the [MMSYS routing recovery experiment](../../experiments/2026-07-12-mt6797-mmsys-routing-recovery/README.md).
+See the [MMSYS routing recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-mmsys-routing-recovery/README.md).
 
 ## Primary DRM component contract
 
@@ -1106,9 +1106,9 @@ with 165 retained panel-register writes, provisional `outp`/`outn` supplies,
 and descriptor-selected power/reset/suspend delays. Its compatible does not
 assert a TPS65132 identity; panel bias, reset equivalence, and exact panel
 identity remain gates.
-See the [DRM component recovery experiment](../../experiments/2026-07-12-mt6797-drm-component-recovery/README.md),
-its [source contract analyzer](../../experiments/2026-07-12-mt6797-drm-component-recovery/scripts/analyze-mt6797-drm-contract.sh),
-and [mainline design result](../../experiments/2026-07-12-mt6797-drm-component-recovery/results/mt6797-drm-mainline-design.md).
+See the [DRM component recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-drm-component-recovery/README.md),
+its [source contract analyzer](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-drm-component-recovery/scripts/analyze-mt6797-drm-contract.sh),
+and [mainline design result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-drm-component-recovery/results/mt6797-drm-mainline-design.md).
 
 ## Display mutex contract
 
@@ -1158,8 +1158,8 @@ DPI nodes disabled and has no panel consumer. The mutex node is implicitly
 enabled, but its Linux probe only maps the aperture and obtains its optional
 clock; it performs no initial display register writes. Static contract
 validation and the disabled display boundary are indexed by the
-[display-mutex recovery experiment](../../experiments/2026-07-12-mt6797-display-mutex-recovery/README.md)
-and [input/display recovery experiment](../../experiments/2026-07-12-input-backlight-recovery/README.md).
+[display-mutex recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-display-mutex-recovery/README.md)
+and [input/display recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/README.md).
 
 Direct physical reads are not a viable fallback on the running firmware:
 DEVAPC rejected every root `devmem` access to this block and every returned
@@ -1171,7 +1171,7 @@ mutex0 was enabled with module mask `0x05fcb400` and SOF/EOF `0x41`. The mask
 decodes exactly to OVL0, OVL0-2L, RDMA0, OVL1-2L, COLOR0, CCORR, AAL, GAMMA,
 OD, DITHER, UFOE, and PWM0, independently confirming both the component map
 and DSI0 video-mode encoding.
-See the [display-mutex recovery experiment](../../experiments/2026-07-12-mt6797-display-mutex-recovery/README.md).
+See the [display-mutex recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-display-mutex-recovery/README.md).
 
 ## Display register chain
 
@@ -1206,7 +1206,7 @@ The LCM requests a 440 MHz downstream DSI PLL setting, drives the dedicated
 function, enables positive/negative panel bias with GPIOs 60/251, and programs an
 LP3101-named controller at I2C1 address `0x3e`. Its initialization and power
 contract is documented in the
-[panel-recovery experiment](../../experiments/2026-07-11-gemini-panel-recovery/README.md).
+[panel-recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemini-panel-recovery/README.md).
 Live pinctrl debug on the named device shows GPIO60 claimed by `aeon_gpio` in
 GPIO mode, while GPIO180 and GPIO251 are unclaimed by gpiolib. This matches the
 vendor's direct reset/bias callbacks but does not establish that a mainline
@@ -1238,8 +1238,8 @@ The vendor DSI helper also selects packet type by command ID: values below
 Gemini descriptor preserves that boundary in a dedicated write helper rather
 than sending the entire table through DCS. The pinned-source audit and static
 implementation validation record this explicitly in the
-[packet-semantics result](../../experiments/2026-07-11-gemini-panel-recovery/results/nt36672-packet-semantics-20260714.txt)
-and [panel validation](../../experiments/2026-07-11-gemini-panel-recovery/results/mainline-panel-current-72-validation-20260714.txt).
+[packet-semantics result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemini-panel-recovery/results/nt36672-packet-semantics-20260714.txt)
+and [panel validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemini-panel-recovery/results/mainline-panel-current-72-validation-20260714.txt).
 
 At the inferred 54.05 Hz diagnostic rate, the 1174-by-2188 totals imply a
 138.839 MHz pixel clock and Linux's host would request 833.033 Mbit/s. The
@@ -1275,7 +1275,7 @@ enable GPIO247, DPI GPIO39–54, and an `mhl_12v` supply. The vendor's kernel
 also contains the matching SiI9024 source. Its
 source/ELF audit checks indexed ID `0x9022` and TPI ID byte `0xb0` at register
 `0x1b`, matching Linux `sii902x`; exact board population and connector remain
-unresolved. See the [bounded ELF validation](../../experiments/2026-07-13-external-display-recovery/results/sil9022-vendor-elf-validation.txt).
+unresolved. See the [bounded ELF validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-external-display-recovery/results/sil9022-vendor-elf-validation.txt).
 
 Linux 7.1.3 already has the standard `sii902x` DRM bridge and binding for
 `sil,sii9022`; its probe checks chip-ID byte `0xb0` at register `0x1b`, obtains
@@ -1284,8 +1284,8 @@ ports. The vendor reset is much longer (20/50/20 ms), enables GPIO247 as a
 1.2 V rail, and uses a separate EDID client; these are board-integration
 differences, not evidence for a new chip driver. Do not bind the vendor
 compatible or expose `/dev/hdmitx` in mainline by string similarity. See the
-[external-display recovery experiment](../../experiments/2026-07-13-external-display-recovery/README.md)
-and its [source validation](../../experiments/2026-07-13-external-display-recovery/results/mainline-external-display-source-validation.txt).
+[external-display recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-external-display-recovery/README.md)
+and its [source validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-external-display-recovery/results/mainline-external-display-source-validation.txt).
 
 The bridge also requires a DPI producer. Vendor DPI0 is at `0x1401e000` with
 SPI231 and the same register sequence represented by Linux `mtk_dpi`; vendor
@@ -1296,12 +1296,12 @@ Patch 60 adds a conservative `mtk_dpi` platform-data match and patch 61 adds
 only a disabled, unconnected `dpi0` node. Its factor table is source-derived
 but inferred, while DPI pinmux, reset/rails, bridge graph, HPD, audio, and
 external-monitor mode-setting remain unverified. See the [DPI source
-validation](../../experiments/2026-07-13-external-display-recovery/results/mainline-mt6797-dpi-source-validation.txt).
+validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-external-display-recovery/results/mainline-mt6797-dpi-source-validation.txt).
 
 ## Input and display brightness contracts
 
 The focused live capture is the [input and backlight recovery
-experiment](../../experiments/2026-07-12-input-backlight-recovery/README.md).
+experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/README.md).
 Its raw output remains private at
 `artifacts/device-inventory/20260714-input-live/input-backlight.txt`.
 
@@ -1345,14 +1345,14 @@ ELF independently preserves the same table bytes and memory-map pointers.
 Since the vendor probe rejects an unmatched trim ID, the successful live
 `NVT-ts` binding and the focused log both prove the NT36772 entry matched. The
 sanitized identity record is
-[`nvt-live-trim-identity-20260714.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/nvt-live-trim-identity-20260714.txt).
+[`nvt-live-trim-identity-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/nvt-live-trim-identity-20260714.txt).
 The vendor sequence resets the controller and writes xdata selectors, so it is
 state-changing but non-firmware activity—not a strictly read-only probe. The
 remaining identity/driver gate is transport validation, not family discovery.
 Patch 0075 records a disabled-by-default separate NT36772 backend boundary;
 its focused object/module and binding checks pass, while the logical `0x01`
 transport, rails/reset, event path, and runtime suspend behavior remain gates.
-See the [boundary check](../../experiments/2026-07-12-input-backlight-recovery/results/nt36772-mainline-boundary-20260714.txt).
+See the [boundary check](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/nt36772-mainline-boundary-20260714.txt).
 
 The live device-tree also carries a static `novatek-mp-criteria-nvtpid` child
 under the I2C node. A property-only read reports 18 X channels, 30 Y channels,
@@ -1372,16 +1372,16 @@ reversing the resulting Y axis. This requires a protocol backend or a new
 NT36xxx driver, not merely a new OF compatible on `novatek-nvt-ts.c`.
 
 The source-level comparison is reproducible with the experiment's
-[`analyze-nvt-contract.sh`](../../experiments/2026-07-12-input-backlight-recovery/scripts/analyze-nvt-contract.sh)
+[`analyze-nvt-contract.sh`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/scripts/analyze-nvt-contract.sh)
 and its hashed decision record
-[`linux-nvt-compare.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/linux-nvt-compare.txt).
+[`linux-nvt-compare.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/linux-nvt-compare.txt).
 The binary/source parity and bounded probe disassembly are recorded in
-[`linux-nvt-elf-validation.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/linux-nvt-elf-validation.txt)
+[`linux-nvt-elf-validation.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/linux-nvt-elf-validation.txt)
 and reproduced by
-[`analyze-nvt-vendor-elf.sh`](../../experiments/2026-07-12-input-backlight-recovery/scripts/analyze-nvt-vendor-elf.sh).
+[`analyze-nvt-vendor-elf.sh`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/scripts/analyze-nvt-vendor-elf.sh).
 The current 2026-07-14 normalized source and ELF rechecks are
-[`nvt-source-validation-current-20260714.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/nvt-source-validation-current-20260714.txt)
-and [`nvt-elf-validation-20260714.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/nvt-elf-validation-20260714.txt);
+[`nvt-source-validation-current-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/nvt-source-validation-current-20260714.txt)
+and [`nvt-elf-validation-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/nvt-elf-validation-20260714.txt);
 the source rerun was byte-identical on a second invocation.
 
 The vendor configuration enables a delayed firmware-update worker and requests
@@ -1399,15 +1399,15 @@ A metadata-only endpoint inventory confirms that the bound `4-0062` client has
 no attribute files and the `NVT-ts` driver directory exposes only
 `bind`/`uevent`/`unbind`; `/proc/NVTflash` is the sole apparent identity
 surface. The sanitized negative result is
-[`nvt-identity-surface-20260714.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/nvt-identity-surface-20260714.txt).
+[`nvt-identity-surface-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/nvt-identity-surface-20260714.txt).
 
 A prior bounded live check still resolves `4-0062` to `cap_touch`/`NVT-ts`,
 with `mtk-tpd` and active EINT8 activity, but `/dev/i2c-4` is absent and no
 trim-ID line appears in that sampled dmesg. The private 2026-07-14 capture is
 `artifacts/device-inventory/20260714-input-live/input-backlight.txt`; the
 sanitized repeat and interrupt-counter comparison are in
-[`live-input-repeat-20260714.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/live-input-repeat-20260714.txt).
-See also the [sanitized live identity attempt](../../experiments/2026-07-12-input-backlight-recovery/results/nvt-live-identity-attempt.txt).
+[`live-input-repeat-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/live-input-repeat-20260714.txt).
+See also the [sanitized live identity attempt](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/nvt-live-identity-attempt.txt).
 
 The later focused filtered-dmesg capture retains the probe lines, including
 trim `00 00 03 72 66 03`, and the vendor's delayed firmware-helper/checksum
@@ -1457,18 +1457,18 @@ software-reset register `0x7f` value `0x00`; this confirms the source-level
 AW9523 identity, but the live chip-ID byte was not retained in the sanitized
 kernel-log capture.
 The derived 8-by-7 row/column table is retained in the experiment's
-[`keyboard-keymap.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/keyboard-keymap.txt).
+[`keyboard-keymap.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/keyboard-keymap.txt).
 The source-level silicon comparison and remaining consumer gates are recorded
-in [`aw9523-mainline-design.md`](../../experiments/2026-07-12-input-backlight-recovery/results/aw9523-mainline-design.md).
+in [`aw9523-mainline-design.md`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/aw9523-mainline-design.md).
 The current source recheck is
-[`aw9523-source-validation-20260714.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/aw9523-source-validation-20260714.txt).
+[`aw9523-source-validation-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/aw9523-source-validation-20260714.txt).
 The passive capability contradiction and build-date comparison are in
-[`live-keyboard-capability-compare-20260714.txt`](../../experiments/2026-07-12-input-backlight-recovery/results/live-keyboard-capability-compare-20260714.txt).
+[`live-keyboard-capability-compare-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/results/live-keyboard-capability-compare-20260714.txt).
 The complete current boundary, including the active-binary Fn discrepancy,
 console map, timing, observation limits, and regression gates, is in the
 [durable keyboard record](keyboard.md). Historical construction, failure, and
 installation chronology remains in the
-[experiment index](../../experiments/README.md).
+[experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md).
 
 ### Display PWM/backlight
 
@@ -1487,9 +1487,9 @@ shape under the nearest MT8173 data record. The vendor CCF source maps
 `DISP_MTCMOS_CLK` handle powers the display domain and `MUX_PWM` selects the
 parent source. The historical local extension makes the secondary `mm` clock
 optional, but that change is not justified by the one-handle observation;
-the [current architecture decision](../../experiments/2026-09-07-mt6797-display-upstream-architecture/README.md)
+the [current architecture decision](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-07-mt6797-display-upstream-architecture/README.md)
 preserves upstream's two-clock contract pending complete ownership evidence.
-The [retained oscillator path](../../experiments/2026-09-07-mt6797-display-upstream-architecture/PWM_OSCILLATOR.md)
+The [retained oscillator path](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-07-mt6797-display-upstream-architecture/PWM_OSCILLATOR.md)
 also directly controls oscillator enable/reset bits outside CCF. A standard
 `pwm-backlight` consumer and validated panel bias/reset resources remain required.
 
@@ -1501,7 +1501,7 @@ panel-safe PWM period.
 The local MT6797 display-PWM node remains disabled and no standard backlight
 consumer is present. Do not treat the vendor LED-class name as proof of a
 Linux `pwm-backlight` graph; see the
-[input/display recovery experiment](../../experiments/2026-07-12-input-backlight-recovery/README.md).
+[input/display recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/README.md).
 
 ## GPU
 
@@ -1532,7 +1532,7 @@ maps a GPU-LDO window at `0x10001000` and configures the external buck, so the
 regulator and GPU-frequency policy must remain separate from the generic
 Panfrost core driver.
 
-The dedicated [RT5735 VGPU recovery experiment](../../experiments/2026-07-12-rt5735-vgpu-recovery/README.md)
+The dedicated [RT5735 VGPU recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-rt5735-vgpu-recovery/README.md)
 records the product-ID, VSEL0, enable, discharge, and linear-voltage contract
 without performing an I²C write.
 Patch 51 adds the corresponding standard regulator provider and keeps the
@@ -1553,8 +1553,8 @@ their behavior; the MT6797 four-domain contract is in the platform data. The
 minimum CCF, reset, regulator, and OPP sequence is unverified. The GPU, MFG
 clock, and RT5735 consumers remain disabled, and the GPU node has no OPP,
 reset, or M4U property. See the
-[GPU/Panfrost recovery experiment](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/README.md)
-and [Panfrost source contract result](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/results/mainline-panfrost-mt6797-source-validation.txt).
+[GPU/Panfrost recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/README.md)
+and [Panfrost source contract result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/results/mainline-panfrost-mt6797-source-validation.txt).
 The recovered MT6797 M4U port table has no GPU client and the GPU has its own
 MMU IRQ, so do not add an `iommus` property by analogy.
 
@@ -1574,13 +1574,13 @@ with a source-level `udelay(1)`. The ELF `0x10c7` immediate is the ARM64
 `__const_udelay` encoding of that delay. Treat this as ABI evidence rather than
 source to copy; the absence of a reset property in the vendor Mali node still
 does not prove that no reset or firmware handshake exists. See the [vendor ELF
-analysis](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/results/mali-vendor-analysis.txt).
+analysis](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/results/mali-vendor-analysis.txt).
 
 For mainline, start with one conservative clock, the verified SCPSYS hierarchy,
 and the external `VGPU` regulator. Do not use 700 MHz as an initial OPP. Add
 per-core domains or resets only as required by the Panfrost binding and proven
 by controlled power-on tests. Keep the node disabled until that platform work
-is complete; see the [GPU/Panfrost recovery experiment](../../experiments/2026-07-12-mt6797-gpu-panfrost-recovery/README.md).
+is complete; see the [GPU/Panfrost recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-gpu-panfrost-recovery/README.md).
 
 ## Connectivity and WMT
 
@@ -1591,7 +1591,7 @@ reports internal label `MT279`, ROM `E1`, branch `W1715MP`, and patch date
 ROMv3 headers. Keep these as separate observations rather than assuming that
 the labels are interchangeable silicon IDs. The complete read-only capture,
 source audit, and static userspace ELF audit are in the
-[connectivity/WMT recovery experiment](../../experiments/2026-07-12-connectivity-wmt-recovery/README.md).
+[connectivity/WMT recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/README.md).
 
 The vendor `consys@18070000` node is `mediatek,mt6797-consys` and owns four
 windows: `0x18070000 + 0x200` (connection MCU configuration),
@@ -1622,7 +1622,7 @@ compatible-string similarity. An earlier read-only repeat observed `wlan0` up
 with carrier and cumulative BTIF TX/RX DMA activity while `mtk_wmt` owned the
 shared CONSYS resources; this confirms active vendor use without proving a
 mainline protocol. See the
-[sanitized repeat](../../experiments/2026-07-12-connectivity-wmt-recovery/results/live-connectivity-repeat-20260714.txt).
+[sanitized repeat](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/results/live-connectivity-repeat-20260714.txt).
 
 Bluetooth uses a separate MediaTek BTIF block: `0x1100c000 + 0x1000`, TX DMA
 at `0x11000a00 + 0x80`, and RX DMA at `0x11000a80 + 0x80`, with SPI 130/116/117
@@ -1637,7 +1637,7 @@ SDIO contract therefore still need a new transport/consys owner. The correct
 future boundary is a standard HCI device behind a proven BTIF transport,
 reusing STP/H:4 framing and firmware helpers where the wire contract matches,
 not a permanent `/dev/stpwmt` ABI. The BTIF register, DMA, SDIO, and STP
-comparison is recorded in the [connectivity mainline design](../../experiments/2026-07-12-connectivity-wmt-recovery/results/mt6797-connectivity-mainline-design.md).
+comparison is recorded in the [connectivity mainline design](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/results/mt6797-connectivity-mainline-design.md).
 
 GNSS is represented by vendor `mediatek,gps` and `mediatek,gps_emi-v1` nodes,
 `mtk_agpsd`, `/dev/stpgps`, and the combo ROMv3 patch. The second ROMv3 image's
@@ -1647,7 +1647,7 @@ shows an ARM32 SUPL/TLS daemon with local `agpsd2`/`agpsd3` sockets and matching
 boundary. Linux 7.1.3's `gnss-mtk` driver is a serial `globaltop,pa6h`
 consumer with `vcc`/`vbackup`, so it is not a direct match.
 
-A [device test](../../experiments/2026-11-01-gemini-gnss-link/README.md) puts the
+A [device test](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md) puts the
 next paragraph in doubt: the GFNS start caused a firmware exception, inferred to be because
 it needs `MNL.bin`.
 
@@ -1675,16 +1675,16 @@ the observed `0xbfa00000` CONSYS address must not be treated as a stable
 hard-coded allocation. The current board DT preserves the five pre-LK dynamic
 reservation contracts but deliberately does not carry a fixed post-LK log-store
 or mblock snapshot: retained LK appends those allocations after checking for
-overlap. The [LK FDT audit](../../experiments/2026-07-13-lk-fdt-fixup-recovery/README.md)
-and [range audit](../../experiments/2026-07-13-memory-carveout-recovery/results/mainline-memory-range-audit-20260713.txt)
+overlap. The [LK FDT audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-lk-fdt-fixup-recovery/README.md)
+and [range audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-memory-carveout-recovery/results/mainline-memory-range-audit-20260713.txt)
 report no static post-LK overlap. A second live capture reproduced
 the fixed ranges and all five dynamic nodes, but still exposed no dynamic
-addresses; this is recorded in the [repeat capture](../../experiments/2026-07-13-memory-carveout-recovery/results/live-memory-repeat-20260713.txt).
+addresses; this is recorded in the [repeat capture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-memory-carveout-recovery/results/live-memory-repeat-20260713.txt).
 It is not a second boot, so cross-boot placement stability remains unproven.
-See the [memory carve-out recovery experiment](../../experiments/2026-07-13-memory-carveout-recovery/README.md)
+See the [memory carve-out recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-memory-carveout-recovery/README.md)
 for the sanitized capture and Linux 7.1.3 comparison.
 
-An [authenticated mainline handoff snapshot](../../experiments/2026-09-25-mt6797-consys-handoff/results/runtime-20260926.json)
+An [authenticated mainline handoff snapshot](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-25-mt6797-consys-handoff/results/runtime-20260926.json)
 resolved that boot's 2 MiB no-map reservation at `0xbfa00000` and found CONN
 power off. Two stable late-init samples found INFRACFG CONN bus-protection
 status bits 17/18 clear, common remap `0x180e0000` with its enable bit clear,
@@ -1716,14 +1716,14 @@ generic `wwan_port_ops`/`wwan_create_port`/`wwan_port_rx` boundary and standard
 TTY/netdev interfaces may be reused above that transport; the vendor
 `/dev/ccci*` character/ioctl ABI should not be carried forward. Keep
 modem/CCCI nodes disabled until dynamic reservations and firmware ownership
-are resolved; see the [modem/CCCI recovery experiment](../../experiments/2026-07-13-modem-ccci-recovery/README.md)
-and its [MT6797 CCCI contract](../../experiments/2026-07-13-modem-ccci-recovery/results/mt6797-ccci-mainline-contract.md).
+are resolved; see the [modem/CCCI recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-modem-ccci-recovery/README.md)
+and its [MT6797 CCCI contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-modem-ccci-recovery/results/mt6797-ccci-mainline-contract.md).
 
 The local Gemini DT retains only the two `no-map` CCCI reservations (`md1` and
 shared memory) and has no active modem transport node. No mainline
 CCCI/CLDMA, RPMSG, QMI/MBIM, or `t7xx` path matches this hardware boundary. A
 repeated read-only capture reproduced the topology; see the
-[modem/CCCI recovery experiment](../../experiments/2026-07-13-modem-ccci-recovery/README.md).
+[modem/CCCI recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-modem-ccci-recovery/README.md).
 
 ## Audio
 
@@ -1733,7 +1733,7 @@ FM I2S, TDM debug, headphone impedance, modem voice, Bluetooth voice, ANC,
 hostless, and routing paths. Enumeration is not evidence that the Gemini's
 speaker, microphone, headset, or external amplifier was exercised; the
 normalized capture and safety boundary are in the [audio AFE recovery
-experiment](../../experiments/2026-07-12-audio-afe-recovery/README.md).
+experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-audio-afe-recovery/README.md).
 The local AFE node is disabled and the board DT has no machine-card/codec
 graph. Existing driver availability therefore does not establish that ALSA
 can probe on Gemini.
@@ -1756,9 +1756,9 @@ already registers the sound cell. In the current MFD core, an exact matching
 child with `status = "disabled"` suppresses that cell, while an absent child
 still leaves a name-matched `mt6351-sound` platform device. The Gemini board
 therefore currently has no standard codec child or machine-card phandle graph.
-The source hashes and reuse boundary are recorded in the [MT6797 audio design](../../experiments/2026-07-12-audio-afe-recovery/results/mt6797-audio-mainline-design.md).
+The source hashes and reuse boundary are recorded in the [MT6797 audio design](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-audio-afe-recovery/results/mt6797-audio-mainline-design.md).
 The normalized 2026-07-14 source recheck is
-[`audio-source-validation-20260714.txt`](../../experiments/2026-07-12-audio-afe-recovery/results/audio-source-validation-20260714.txt).
+[`audio-source-validation-20260714.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-audio-afe-recovery/results/audio-source-validation-20260714.txt).
 
 Do not copy the vendor pseudo-nodes (`mt_soc_codec_63xx`, modem/Bluetooth/FM
 PCM, or ANC) into the mainline DT. Keep the existing disabled-only AFE resource
@@ -1772,7 +1772,7 @@ analog card.
 The device exposes two distinct controller descriptions and two FUSB301 I2C
 devices, one for each Type-C port. The downstream USB3 node shares register
 windows between MUSB dual-role and xHCI views. The complete live capture and
-source audit are in the [USB/Type-C recovery experiment](../../experiments/2026-07-12-usb-typec-recovery/README.md).
+source audit are in the [USB/Type-C recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/README.md).
 
 Bounded read-only captures show USB1's `musb11_dts`/`musbfsh` binding and idle
 root hub, USB3's `musb-mtu3d` binding, and an unbound USB3 xHCI child. Both
@@ -1782,7 +1782,7 @@ FUSB301A on I2C0 obtained GPIO64/EINT IRQ `0x183`, while FUSB301 on I2C1
 attempted IRQ 0 and failed `-EINVAL`. USB1 also reported a slew-calibration
 timeout and USB3 lacked its `iddig_init` pinctrl state. These are vendor
 observations, not evidence that the disabled mainline nodes are safe to
-enable; see the [sanitized USB capture](../../experiments/2026-07-12-usb-typec-recovery/results/runtime-usb-typec-battery-recovery-20260714.txt).
+enable; see the [sanitized USB capture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/runtime-usb-typec-battery-recovery-20260714.txt).
 
 USB1 is `mediatek,mt6797-usb11` at `0x11200000 + 0x1000`, with a second SIF
 window at `0x11210000 + 0x1000`, SPI 73 level-low (Linux IRQ 105 in the live
@@ -1802,7 +1802,7 @@ path does not expose a normal DT `reg` resource: SIF2 contains SPLLC/FM and
 the U2/U3 banks at `0x000`/`0x100`/`0x800`/`0x900`/`0xa00`/`0xb00`/`0xc00`,
 while IPPC reset/power is in the separate SIF window at `+0x700`. The full
 source comparison and reuse/new-driver boundary are in the [MT6797 T-PHY
-design record](../../experiments/2026-07-12-usb-typec-recovery/results/mt6797-tphy-mainline-design.md).
+design record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/mt6797-tphy-mainline-design.md).
 
 Two FUSB301-compatible controllers are bound at I2C0/`0x25` (`fusb301a`) and
 I2C1/`0x25` (`fusb301`). The post-recovery vendor probe logs show both return
@@ -1822,7 +1822,7 @@ interrupt/state implementation is incomplete and does not expose a Type-C
 class or role-switch contract. The vendor kernel also has no I2C character
 device (`CONFIG_I2C_CHARDEV` is unset) or FUSB301 register export; the vendor
 readback is recorded in the
-[USB/Type-C capture](../../experiments/2026-07-12-usb-typec-recovery/results/runtime-usb-typec-battery-recovery-20260714.txt).
+[USB/Type-C capture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/runtime-usb-typec-battery-recovery-20260714.txt).
 
 Patch 0056 adds a generic, disabled-board `onsemi,fusb301`/`onsemi,fusb301a`
 Type-C controller driver and binding. It validates the public ID, programs the
@@ -1832,7 +1832,7 @@ standard Type-C class. It deliberately does not own VBUS or the SuperSpeed
 redriver GPIOs, and no Gemini FUSB301 DT node is added. A 2026-07-13 review
 also makes probe reject a missing IRQ before unmasking and restores neutral
 Type-C roles on detach; the exact register/API comparison is in the
-[FUSB301 register contract audit](../../experiments/2026-07-12-usb-typec-recovery/results/fusb301-register-contract-20260713.txt).
+[FUSB301 register contract audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/fusb301-register-contract-20260713.txt).
 
 Linux 7.1.3 contains generic MediaTek MTU3, MUSB, and T-PHY drivers, but MTU3
 bindings do not list MT6797 and T-PHY has no MT6797 data. The USB3 controller
@@ -1850,9 +1850,9 @@ be represented with Linux MUSB data. The distinct USB11 SIF/PHY, two-clock
 contract, host policy, polarity register, and save-current/recover sequence
 still require targeted MT6797 glue/PHY work. The source-level controller
 comparison and reuse/new-driver boundary are in the [MT6797 USB design
-record](../../experiments/2026-07-12-usb-typec-recovery/results/mt6797-usb-mainline-design.md),
+record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/mt6797-usb-mainline-design.md),
 with the refreshed contract evidence in
-[`usb1-contract-validation-20260713.txt`](../../experiments/2026-07-12-usb-typec-recovery/results/usb1-contract-validation-20260713.txt).
+[`usb1-contract-validation-20260713.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/usb1-contract-validation-20260713.txt).
 The generic SSUSB T-PHY v1 bank layout is not sufficient unchanged for USB11:
 the USB11 `SIF + 0x800` child fields are a close V1 match, but its shared
 FMREG/calibration bank, bias controls, and vendor save-current/recover sequence
@@ -1865,7 +1865,7 @@ same fixed slew field, so it is the preferred first implementation boundary.
 Reuse the common T-PHY V1 field helpers through an explicit USB11 variant; do
 not run generic calibration or copy opaque power writes. The
 USB11 PHY comparison is in
-[`usb1-phy-v1-comparison-20260713.txt`](../../experiments/2026-07-12-usb-typec-recovery/results/usb1-phy-v1-comparison-20260713.txt).
+[`usb1-phy-v1-comparison-20260713.txt`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/usb1-phy-v1-comparison-20260713.txt).
 The vendor USB3 MUSB child is bound in
 the idle capture, but its xHCI child has no driver link or observed xHCI IRQ;
 this is a runtime observation, not proof that xHCI is unusable.
@@ -1887,8 +1887,8 @@ mapping nor host/xHCI mode, VBUS, Type-C, role switching, charging, rail
 ownership, or an electrical waveform. A new MT6797 PHY driver remains valid
 if the two-SIF contract cannot be represented cleanly; a generic compatible or
 vendor tuning table must not be enabled by guess. See the
-[USB gadget-Ethernet experiment](../../experiments/2026-07-21-usb-gadget-ethernet/README.md)
-and [USB1 static validation](../../experiments/2026-07-12-usb-typec-recovery/results/usb1-musb-mainline-validation-20260713.txt).
+[USB gadget-Ethernet experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-21-usb-gadget-ethernet/README.md)
+and [USB1 static validation](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/usb1-musb-mainline-validation-20260713.txt).
 
 A separate Linux 7.1.3 probe-safety audit confirms why those nodes remain
 disabled. The MUSB glue probe enables parent clocks, runtime PM, and a child
@@ -1901,19 +1901,19 @@ though `dr_mode = "host"`. Treat host mode as an unproven policy rather than an
 enablement contract. The proven USB3 peripheral-only gadget path does not
 close USB11, host, Type-C, or VBUS ownership; those paths require an explicitly
 reviewed VBUS owner before enablement. The source anchors
-are in the [USB11 probe-safety audit](../../experiments/2026-07-12-usb-typec-recovery/results/mainline-usb11-probe-safety-audit-20260713.txt),
-generated by its [audit script](../../experiments/2026-07-12-usb-typec-recovery/scripts/audit-mainline-usb11-probe-safety.sh).
+are in the [USB11 probe-safety audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/mainline-usb11-probe-safety-audit-20260713.txt),
+generated by its [audit script](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/scripts/audit-mainline-usb11-probe-safety.sh).
 
 The source-level FUSB301 comparison and remaining driver gates are recorded in
-the [FUSB301 mainline design record](../../experiments/2026-07-12-usb-typec-recovery/results/fusb301-mainline-design.md)
-and the [2026-07-13 register/API audit](../../experiments/2026-07-12-usb-typec-recovery/results/fusb301-register-contract-20260713.txt).
+the [FUSB301 mainline design record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/fusb301-mainline-design.md)
+and the [2026-07-13 register/API audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/fusb301-register-contract-20260713.txt).
 Focused implementation checks are in the
-[USB validation result](../../experiments/2026-07-12-usb-typec-recovery/results/mainline-usb-current-validation.txt)
-and [USB3 topology result](../../experiments/2026-07-12-usb-typec-recovery/results/mt6797-usb3-topology-validation-20260713.txt).
+[USB validation result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/mainline-usb-current-validation.txt)
+and [USB3 topology result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/mt6797-usb3-topology-validation-20260713.txt).
 The PHY bank comparison and reuse/new-driver boundary are in the
-[MT6797 T-PHY design record](../../experiments/2026-07-12-usb-typec-recovery/results/mt6797-tphy-mainline-design.md);
+[MT6797 T-PHY design record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/results/mt6797-tphy-mainline-design.md);
 historical construction and runtime detail remains in the
-[experiment index](../../experiments/README.md).
+[experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md).
 
 Unresolved board-integration constraints are:
 
@@ -1943,7 +1943,7 @@ board-control tuple. It does not authorize regulator writes or an A72 request.
 
 See the [roadmap](../ROADMAP.md) for the authoritative implementation order,
 the [durable DA921x/I2C6/A72 boundary](da921x-i2c6-a72.md) for its safety
-constraints, and the [experiment index](../../experiments/README.md) for exact
+constraints, and the [experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md) for exact
 profiles, historical construction, failures, and runtime evidence. Keep
 display/IOMMU, GPU, audio, USB host/role, cpufreq/thermal/suspend,
 connectivity, modem, and camera as independently gated ownership layers rather

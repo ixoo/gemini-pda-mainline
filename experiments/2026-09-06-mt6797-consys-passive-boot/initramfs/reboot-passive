@@ -1,6 +1,0 @@
-#!/bin/busybox sh
-# SPDX-License-Identifier: MIT
-# Passive candidate 7.1.3-gemini-consys-passive.
-# input_id=INPUT_ID_PLACEHOLDER
-# No restart action is implemented by this path.
-exit 126

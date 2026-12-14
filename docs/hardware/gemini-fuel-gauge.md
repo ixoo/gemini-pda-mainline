@@ -7,9 +7,9 @@ local gauge's in [section 7](#7-mainline-position), on the station and card-32.
 
 Related: [Gemini charging](gemini-charging.md),
 [MT6351 PMIC auxiliary ADC](mt6351-pmic-adc.md), and the evidence records
-[2026-10-04 charging](../../experiments/2026-10-04-gemini-charging-re/README.md)
+[2026-10-04 charging](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-charging-re/README.md)
 (F15-F19) and
-[2026-10-31 fuel gauge](../../experiments/2026-10-31-gemini-fuel-gauge/README.md).
+[2026-10-31 fuel gauge](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-fuel-gauge/README.md).
 
 ## 1. Topology
 
@@ -151,9 +151,9 @@ Upstream Linux 7.1.3 has no MT6351 gauge driver; `drivers/power/supply`
 contains MT6360/MT6370 chargers only.
 
 The project's local `mt6351-fuel-gauge` (0367-0373) registers a `battery` supply on the
-station and [read correctly on station 13b](../../experiments/2026-10-31-gemini-fuel-gauge/README.md).
+station and [read correctly on station 13b](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-fuel-gauge/README.md).
 The kernel charge guard stops on its capacity. Since then
-([fuel-gauge record](../../experiments/2026-11-11-mt6351-fuel-gauge/README.md)):
+([fuel-gauge record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-11-mt6351-fuel-gauge/README.md)):
 
 - **Start-up OCV.** 0796 seeds the first reading from the PMIC's start-up voltage sample
   (`AUXADC_ADC21`) at probe; observed on image 131 with no swing after it. The sample is a
@@ -177,7 +177,7 @@ Under mainline, `FG_CURRENT_OUT` has disagreed with the counter by about a third
 and on one boot both read near zero with `FG_OFFSET` 0. LK and the vendor kernel
 each reset the offset, time and charge at boot; mainline relies on LK's reset.
 The counter's low bits 13:0, which the vendor discards, give 6.31 nAh resolution
-on this board. [0710-0711](../../experiments/2026-11-11-mt6351-fuel-gauge/README.md)
+on this board. [0710-0711](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-11-mt6351-fuel-gauge/README.md)
 take the current from the counter and count capacity from an OCV reading. An upstream
 implementation would need:
 
@@ -212,5 +212,5 @@ implementation would need:
   behaviour not analysed here).
 - MT6351 PMIC datasheet v12 (table 2-16, section 3.2.10, FGADC chapter).
 - Retained private Gemian boot logs.
-- [2026-10-04 charging record](../../experiments/2026-10-04-gemini-charging-re/README.md),
-  [2026-10-31 fuel-gauge record](../../experiments/2026-10-31-gemini-fuel-gauge/README.md).
+- [2026-10-04 charging record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-charging-re/README.md),
+  [2026-10-31 fuel-gauge record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-fuel-gauge/README.md).

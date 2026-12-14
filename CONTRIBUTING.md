@@ -24,7 +24,7 @@ Do not copy proprietary documents or source code into this repository. Record fa
 
 - Put durable, provenance-backed facts in [`docs/hardware/`](docs/hardware/README.md).
 - Put each reproducible investigation and its associated code in
-  [`experiments/`](experiments/README.md), starting from the experiment template.
+  [`experiments/`](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md), starting from the experiment template.
 - Link experiment conclusions to the hardware document, support-matrix row,
   patch, and tracking issue they affect.
 - Preserve negative and inconclusive results; distinguish direct observation
@@ -122,8 +122,6 @@ Before committing or pushing:
   `git diff --cached --check`;
 - include newly added files in Bash, ShellCheck, Python, C, Markdown-link,
   license, and sensitive-data checks as applicable;
-- verify every manifest-selected patch series against the canonical order in
-  `patches/series`, and introduce no new invalid profile;
 - remove credentials, proprietary inputs, raw artifacts, personal or
   unit-unique device identifiers, and personal absolute host paths from staged
   text; and

@@ -5,7 +5,7 @@ PDA. This document covers the block, its register interface, channel scaling,
 consumers in the working vendor stack, the modem sharing path, and what upstream
 Linux models. It is a source, firmware and document study; no runtime claim is
 made. Evidence chronology is in the
-[PMIC ADC experiment](../../experiments/2026-10-31-mt6351-pmic-adc/README.md).
+[PMIC ADC experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6351-pmic-adc/README.md).
 
 ## 1. Block and access model
 
@@ -136,7 +136,7 @@ and in the same order, before its first request.
 **Observed under mainline** (station 10, boot `e7139954…`): the bootloader
 leaves those clocks exactly as the helper sets them. These are single
 register reads through regmap debugfs, with no write
-([thermal record](../../experiments/2026-10-31-gemini-thermal-protection/README.md)):
+([thermal record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-thermal-protection/README.md)):
 
 | Register | Value | Field |
 |---|---|---|
@@ -316,4 +316,4 @@ channel-2 range is set by the 330/39 kΩ board divider.
   register-table part 1, page 608.
 - Retained private preloader, SCP, TEE and modem images (see
   [firmware boundary](firmware.md)).
-- [PMIC ADC experiment](../../experiments/2026-10-31-mt6351-pmic-adc/README.md).
+- [PMIC ADC experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-mt6351-pmic-adc/README.md).

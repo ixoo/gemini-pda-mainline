@@ -4,7 +4,7 @@ Scope: the named MT6797X Gemini PDA and its experimental mainline
 `auxadc_thermal` path. These are source-backed interpretation constraints,
 not proof of calibrated accuracy, sensor placement, thermal protection or
 support on another Gemini variant. The
-[thermal source/timing audit](../../experiments/2026-09-04-mt6797-a72-frequency-observation/THERMAL_AUDIT.md)
+[thermal source/timing audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-04-mt6797-a72-frequency-observation/THERMAL_AUDIT.md)
 records exact source identity, method, captures and contradictions.
 
 | Fact | Confidence and method | Interpretation boundary |
@@ -25,7 +25,7 @@ cooling, throttling and suspend support. Current runtime claims belong in the
 [support matrix](../HARDWARE_SUPPORT.md), and ordered work in the
 [roadmap](../ROADMAP.md).
 
-The [snapshot source audit](../../experiments/2026-09-04-mt6797-thermal-snapshot/SENSOR_FRESHNESS_AUDIT.md)
+The [snapshot source audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-04-mt6797-thermal-snapshot/SENSOR_FRESHNESS_AUDIT.md)
 confirms that snapshot validity is a converted-temperature range predicate,
 not a conversion-freshness indication. Seven bank slots use four sensor IDs;
 the repeated sensor ID uses the same mux/calibration index in separate banks.
@@ -36,4 +36,4 @@ The supplied MT6797 register table, part 1 p.1084, describes AUXADC channel-data
 bit 12 as read-cleared readiness. This is a documentary constraint on a future
 raw AUXADC observer, not a demonstrated effect of thermal measurement-register
 reads or a conversion-age guarantee. Preserve the driver's acquisition
-ownership; see the [source assessment](../../experiments/2026-09-29-documentation-collection-review/README.md#reads-can-change-the-evidence).
+ownership; see the [source assessment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-29-documentation-collection-review/README.md#reads-can-change-the-evidence).

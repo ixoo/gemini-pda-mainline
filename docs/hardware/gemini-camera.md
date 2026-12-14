@@ -7,11 +7,11 @@ accessory and is not present on the development unit. This document describes
 the vendor stack that works; it is not a claim that a mainline capture path is
 enabled.
 
-Related records: [Gemini camera reverse engineering](../../experiments/2026-10-04-gemini-camera-re/README.md)
-for the sensor and board contract, [Gemian camera driver split](../../experiments/2026-11-04-gemian-camera-driver-re/README.md)
-for the HAL/SENINF analysis, the [station camera bring-up](../../experiments/2026-11-04-gemini-camera/README.md)
-and [receiver record](../../experiments/2026-11-04-gemini-camera-receiver/README.md)
-for the current mainline chronology, and the [camera recovery contract](../../experiments/2026-07-13-camera-recovery/results/mt6797-camera-pipeline-contract.md)
+Related records: [Gemini camera reverse engineering](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-camera-re/README.md)
+for the sensor and board contract, [Gemian camera driver split](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemian-camera-driver-re/README.md)
+for the HAL/SENINF analysis, the [station camera bring-up](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera/README.md)
+and [receiver record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera-receiver/README.md)
+for the current mainline chronology, and the [camera recovery contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/mt6797-camera-pipeline-contract.md)
 for the CAM/CAMSV/ISP resources. Current support remains in the
 [support matrix](../HARDWARE_SUPPORT.md) and [roadmap](../ROADMAP.md).
 
@@ -65,14 +65,14 @@ for the CAM/CAMSV/ISP resources. Current support remains in the
 The SLS and "main" vendor drivers are not interchangeable: the main variant
 expects ID `0x0557` and returns `read(0x0f16) + 1`. Both use 16-bit register
 addresses and big-endian 16-bit values. The vendor driver's own log line prints
-the winning write ID and raw ID; the [station camera record](../../experiments/2026-11-04-gemini-camera/README.md)
+the winning write ID and raw ID; the [station camera record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera/README.md)
 captured `sp5509 i2c write id: 0x40, ReadOut sensor id: 0x556` at boot and
 after a `cameraserver` restart, and its mainline T8/T11 runs read the same ID at
 `0x20`. Do not treat the generic wrapper addresses (`3-0036` and friends) as the
 sensor address; they are board control objects.
 
 Source anchors: the vendor's image-sensor core and SP5509 driver,
-and the [SP5509 source contract](../../experiments/2026-07-13-camera-recovery/results/sp5509-source-contract.md).
+and the [SP5509 source contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/sp5509-source-contract.md).
 
 ### 2.2 Rails, pins and power sequence
 
@@ -185,7 +185,7 @@ Source: the vendor's camera ISP driver and its header.
 ### 4.2 SENINF and timing-generator programming
 
 From the retained HAL (static analysis; exact offsets in the
-[split record](../../experiments/2026-11-04-gemian-camera-driver-re/results/seninf-hal-contract.txt)):
+[split record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemian-camera-driver-re/results/seninf-hal-contract.txt)):
 
 - **Top mux:** `SENINF + 0x8`, one 4-bit field per input index 0..7.
 - **Per-channel control:** `+0x200`/`+0x204`, `+0x1200`/`+0x1204`,
@@ -364,7 +364,7 @@ the ION node and ring structures, ring control and ION import/free.
 | `libcam.*` | camera adapter, device1/device3, 3A, pipeline, stream and image-buffer layers |
 
 The live identity of the retained payload is recorded by size and SHA-256 in
-the [split record](../../experiments/2026-11-04-gemian-camera-driver-re/results/seninf-hal-contract.txt).
+the [split record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemian-camera-driver-re/results/seninf-hal-contract.txt).
 The Android HAL is the working path; Gemian does not drive this camera through
 libcamera or a native V4L2 application.
 
@@ -385,8 +385,8 @@ CAMSV -> memory**, with libcamera's simple pipeline and software ISP, not the
 vendor DIP/CAM hardware ISP. The sensor power/clock/ID, the CSI-2 link and the
 first CAMSV frame are shown, and colour bars reach memory (C5); the next step is a standard
 capture interface. The station chronology is in the
-[camera record](../../experiments/2026-11-04-gemini-camera/README.md) and the
-[receiver record](../../experiments/2026-11-04-gemini-camera-receiver/README.md),
+[camera record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera/README.md) and the
+[receiver record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera-receiver/README.md),
 with patches under `patches/proposals/0543`-`0576`. A capture node exists
 in the series (0568) and streams (N1); the earlier picture on the panel (D1/D2) came from the diagnostic it replaced.
 
@@ -395,7 +395,7 @@ in the series (0568) and streams (N1); the earlier picture on the panel (D1/D2) 
 The interface's enable, bit 0 of `0x1a041200`, must be set before generator 2 starts. Started the other way
 round the pad is low; setting the enable later lets the pad move but the sensor does not answer, and
 restarting the generator then works (T9 to T11). Hardware facts on one unit, from the
-[station record](../../experiments/2026-11-04-gemini-camera/README.md). CAMTG measures 47.99 MHz with the SoC's
+[station record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera/README.md). CAMTG measures 47.99 MHz with the SoC's
 frequency meter (T7).
 
 ## 7. Confidence and open questions
@@ -420,13 +420,13 @@ frequency meter (T7).
 
 ## 8. Evidence index
 
-- [Gemini camera path reverse engineering](../../experiments/2026-10-04-gemini-camera-re/README.md)
-- [Gemian camera driver split and receiver contract](../../experiments/2026-11-04-gemian-camera-driver-re/README.md)
-- [The front camera's sensor from a module on the station](../../experiments/2026-11-04-gemini-camera/README.md)
-- [The front camera's CSI-2 receiver on the station](../../experiments/2026-11-04-gemini-camera-receiver/README.md)
-- [Camera identity and mainline boundary](../../experiments/2026-07-13-camera-recovery/README.md)
-- [MT6797 camera pipeline contract](../../experiments/2026-07-13-camera-recovery/results/mt6797-camera-pipeline-contract.md)
-- [SP5509 source contract](../../experiments/2026-07-13-camera-recovery/results/sp5509-source-contract.md)
+- [Gemini camera path reverse engineering](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-camera-re/README.md)
+- [Gemian camera driver split and receiver contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemian-camera-driver-re/README.md)
+- [The front camera's sensor from a module on the station](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera/README.md)
+- [The front camera's CSI-2 receiver on the station](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera-receiver/README.md)
+- [Camera identity and mainline boundary](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/README.md)
+- [MT6797 camera pipeline contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/mt6797-camera-pipeline-contract.md)
+- [SP5509 source contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-camera-recovery/results/sp5509-source-contract.md)
 - [Gemian hardware baseline](gemini-gemian-baseline.md) and [vendor userspace](vendor-userspace.md)
 - [Vendor kernel ABI](vendor-kernel-abi.md)
 - Station series `patches/proposals/0543`-`0576`; profile fragment

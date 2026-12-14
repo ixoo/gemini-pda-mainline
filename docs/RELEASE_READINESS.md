@@ -30,9 +30,9 @@ replacement or a daily driver. As it stands:
 
 - **Most results come from the station,** the project's own image, whose RAM root holds private
   keys and firmware and doesn't ship. The public release image is built to replace it for others.
-- **The `v1` image has booted once.** Its kernel is built from [`10f2e142`](../experiments/2026-10-30-mainline-dev-station/README.md#the-v1-candidate-2026-11-05)
+- **The `v1` image has booted once.** Its kernel is built from [`10f2e142`](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md#the-v1-candidate-2026-11-05)
   and its RAM root from `5c263c74`, the tagged commit. It carries every working module, and `hw-start` loads the optional groups by hand. On its one
-  [boot](../experiments/2026-10-30-mainline-dev-station/README.md#v1-candidate-boot-2026-11-05) `firmware-get` copied matching firmware, and every group but the radios loaded with
+  [boot](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md#v1-candidate-boot-2026-11-05) `firmware-get` copied matching firmware, and every group but the radios loaded with
   taint 0. That's load level only: radios, rendering, capture and persistence weren't tested.
 - **Modules aren't applications.** The image has no Mesa, BlueZ, GNSS host or camera tool, so those
   need userspace you bring.
@@ -63,11 +63,11 @@ replacement or a daily driver. As it stands:
 | USB | Yes | Gadget and SSH work; no host or role switch |
 | Touch | In the image, by hand | Hand-loaded on the station; events on one boot, accuracy untested, a blanked screen gave no interrupt |
 | GPU, desktop | In the image, by hand | Panfrost hand-loaded on the station. No Mesa in the image and no compositor |
-| Bluetooth | In the image, by hand | A2DP heard with one headset, from a private chroot. mSBC clean on one run with no bridge for voice. Placeholder address. [SBC skips from about 4 yards](../experiments/2026-11-02-gemini-bluetooth/README.md#t14-result-no-timeouts-at-all-and-the-music-skips-with-distance-2026-11-04), with no control yet |
+| Bluetooth | In the image, by hand | A2DP heard with one headset, from a private chroot. mSBC clean on one run with no bridge for voice. Placeholder address. [SBC skips from about 4 yards](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t14-result-no-timeouts-at-all-and-the-music-skips-with-distance-2026-11-04), with no control yet |
 | Sensors | In the image, by hand | [IMU and light/proximity](hardware/gemini-sensors.md) hand-loaded on one boot, uncalibrated |
 | Indicator LEDs | In the image, by hand | [Module](hardware/aw9120-led.md) lights them at 3.5 mA on one boot; caps lock as the default trigger hasn't run |
 | GNSS | In the image, by hand | No position on mainline; needs a userspace host |
-| Camera | In the image, by hand | [Capture node through a test tool](../experiments/2026-11-04-gemini-camera-receiver/README.md#n1-and-n2-the-capture-node) on the station; local format codes, [libcamera so far gives no frames](../experiments/2026-11-04-gemini-camera-receiver/README.md), and M4U bypassed |
+| Camera | In the image, by hand | [Capture node through a test tool](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera-receiver/README.md#n1-and-n2-the-capture-node) on the station; local format codes, [libcamera so far gives no frames](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-04-gemini-camera-receiver/README.md), and M4U bypassed |
 | microSD | Unknown | Prepared, never booted |
 | Modem | No | Not started |
 
@@ -101,8 +101,8 @@ For a later release, items 1 to 4 and 11 change boot files, so batch them into o
 ### Release profile
 
 Phase A's profile is `mt6797-a53-release`, from
-[its fragment](../configs/gemini-a53-release.fragment), which says what each removal
-breaks and what stays open. It has [booted once](../experiments/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04).
+[its fragment](https://github.com/ixoo/gemini-pda-linux/blob/main/configs/gemini-a53-release.fragment), which says what each removal
+breaks and what stays open. It has [booted once](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04).
 The list below is the station it departs from.
 
 **It has fallen behind the station (2026-12-10).** It uses the station's patch series, so it
@@ -116,7 +116,7 @@ Which of them the next release takes, `station-perf` likely excepted, is an owne
   `clk_ignore_unused`, `console=ttyS0` only, and a test-named USB identity with a fixed
   address.
 - `panic=10` (owner decision, 2026-11-04): a panic restarts after 10 s and keeps the crash
-  record, as [pstore T1](../experiments/2026-11-03-gemini-pstore-retention/README.md)
+  record, as [pstore T1](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-03-gemini-pstore-retention/README.md)
   showed with that value set at run time. There's still no lockup detector or
   `panic_on_oops`, so an Oops or a lockup stays hung, and a kernel stuck like that no
   longer kicks the charger watchdog, which restores charging in about 47 s (inference
@@ -157,7 +157,7 @@ are in `release/`:
   so does `nvdata` in `radio-start`. Without that, a read-only ext4 mount still clears an
   orphan list on disk: in a VM, `ro,noload` alone changed an image holding one, and
   7.1.3's `ext4_orphan_cleanup` has the same path. The station's `nvdata` mount [gained
-  this later](../experiments/2026-10-30-mainline-dev-station/README.md#nvdatas-block-device-is-read-only-2026-11-04),
+  this later](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md#nvdatas-block-device-is-read-only-2026-11-04),
   normal path only. Without a writable marker a stuck native
   display load couldn't be skipped on the next boot, so the console stays on the
   loader framebuffer and `display-start` is by hand. So v1 has no native console at boot.
@@ -177,7 +177,7 @@ loop images of `linux` and `nvdata` stayed byte-identical, `poweroff` ended it c
 `flash-boot2` wrote and read back a loop device and refused bad input, and `insmod` loaded
 a VM module. `iw` was a stand-in past `reg set`, since the VM has no `cfg80211`.
 
-**[First boot](../experiments/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04), 2026-11-04, one unit:** init, Alpine's `insmod`, USB SSH, the
+**[First boot](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md#first-boot-of-the-release-image-2026-11-04), 2026-11-04, one unit:** init, Alpine's `insmod`, USB SSH, the
 host key, the read-only mount settings and a speaker tone with Alpine's ALSA worked, the
 radio stayed off, and the owner found the screen, typing and lid fine.
 
@@ -275,13 +275,13 @@ Details are in each experiment's record.
 Since 2026-12-13 `mt6797-a53-release` is the kernel of image 160, the author's daily image, with these
 differences. The draft that stood here, with its own series file, is in Git before that date.
 
-- **Same patches.** Both profiles select [`series-a53-station`](../patches/series-a53-station). A release
+- **Same patches.** Both profiles select [`series-a53-station`](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/series-a53-station). A release
   names the commit it was built from, so no frozen copy of the series is kept. The 57 diagnostic patches
   stay: later patches edit the same files. Their log noise is a known limit.
 - **Added to v1's list:** video decoding, FM, USB, CPU scaling with its voltages, and SPM sleep.
 - **Left out of the station's:** `station-perf` (perf, kprobes, tracepoints), the decoder's probe and
   replay modules, the USB register dump, fault injection, and what
-  [`gemini-a53-release`](../configs/gemini-a53-release.fragment) already removed: `/dev/mem`, `/dev/i2c-N`,
+  [`gemini-a53-release`](https://github.com/ixoo/gemini-pda-linux/blob/main/configs/gemini-a53-release.fragment) already removed: `/dev/mem`, `/dev/i2c-N`,
   debugfs and thermal emulation.
 - **Command line:** `console=tty1` is last, as the Arch root needs, and the USB names say Gemini PDA.
 - **Board tree:** `mt6797-gemini-pda-station-m4u`, as image 160.

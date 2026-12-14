@@ -8,7 +8,7 @@ The Bluetooth transport itself is in
 [MT6797 Bluetooth and Bluetooth audio](mt6797-bluetooth.md); the Wi-Fi platform
 and firmware are in [MT6797 integrated Wi-Fi](mt6797-wifi.md). The source and
 firmware evidence for this document is the
-[coexistence reverse-engineering record](../../experiments/2026-11-01-mt6797-connectivity-coexistence-re/README.md).
+[coexistence reverse-engineering record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-connectivity-coexistence-re/README.md).
 
 ## What is shared and what is not
 
@@ -207,7 +207,7 @@ concurrent mainline operation.
 - How do mainline throughput and BT audio behave with both radios active at
   2.4 GHz versus 5 GHz under load? The only run so far is A2DP next to a joined 5 GHz
   Wi-Fi carrying a ping: 260 of 260, with no visible effect on the stream
-  ([record](../../experiments/2026-11-02-gemini-bluetooth/README.md#t2b-result-audio-heard-2026-11-03)).
+  ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t2b-result-audio-heard-2026-11-03)).
 
 ## Evidence
 
@@ -220,4 +220,4 @@ concurrent mainline operation.
 - Firmware: `WIFI_RAM_CODE_6797` (coexistence messages and logs),
   `ROMv3_patch_1_*` (LTE/WMT messages), `WMT_SOC.cfg`.
 - Runtime: one 285/285 common-init boot
-  ([runtime 3](../../experiments/2026-10-06-mt6797-wifi-common-init/RUNTIME_3.md)).
+  ([runtime 3](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-06-mt6797-wifi-common-init/RUNTIME_3.md)).

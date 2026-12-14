@@ -6,21 +6,21 @@ the device participates in navigation. It is a description of the working
 vendor stack, not a Linux implementation.
 
 > **Correction, 2026-11-01.** The first GFNS start caused a firmware exception. The
-> [link record](../../experiments/2026-11-01-gemini-gnss-link/README.md#t3-result-the-start-sequence-causes-a-firmware-exception-2026-11-01)
+> [link record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md#t3-result-the-start-sequence-causes-a-firmware-exception-2026-11-01)
 > infers the first cause is an `MNL.bin` image this device lacks. If so, a GFNS client alone
 > is no path to a fix, and "What is *not* required" and the claims that `mnld` falls back to
 > a serial port and that sentences come from ROM are wrong. A
-> [stock trace](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md) then saw stock start with
+> [stock trace](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md) then saw stock start with
 > `libmnl`'s DSP boot and `AA F0` frames over STP task 2, with no GFNS frame, then, with assistance off, 20 minutes of DSP packets, including one GPS satellite's live navigation subframes, so the RF path works on stock. Stationary under open sky, stock later got an intermittent GPS-only fix after 158 s. Offline, that capture's raw measurements alone gave a position on almost every second. A later minimal host, with `mnld` stopped, booted the DSP and tracked up to 13 satellites on the stock kernel.
 
 The evidence is a static review of the retained 2019 vendor binaries and the two
 CONSYS ROM patch images in the private artifact set, plus the pinned GPL vendor
 kernel and the repository's Wi-Fi/connectivity records. See the
-[GNSS reverse-engineering experiment](../../experiments/2026-11-01-gemini-gnss-re/README.md)
+[GNSS reverse-engineering experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-re/README.md)
 for exact inputs, methods and confidence marks. The first fix on mainline
 came on 2026-12-13, under open sky
-([daemon record](../../experiments/2026-11-10-gemini-gnss-daemon/README.md)). The
-[link record](../../experiments/2026-11-01-gemini-gnss-link/README.md#t4-result-the-dsp-boots-and-reports-on-mainline-2026-11-01)
+([daemon record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-10-gemini-gnss-daemon/README.md)). The
+[link record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md#t4-result-the-dsp-boots-and-reports-on-mainline-2026-11-01)
 has the mainline DSP boot, which reported measurements indoors with no satellite locked.
 
 ## Summary
@@ -430,7 +430,7 @@ The transport and protocol are known, and common CONSYS initialization with ROM
 patch loading and calibration now runs on the station for Wi-Fi. What remained
 below the protocol was a receive path that stays on: the start chain's STP
 exchanges are one-shot. The
-[GNSS link record](../../experiments/2026-11-01-gemini-gnss-link/README.md) adds
+[GNSS link record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md) adds
 that link and a `gnss` device. A userspace host through `/dev/gnss0` then booted the DSP and,
 in one 600 s run at a window, tracked two live satellites and received their navigation data:
 too few for a position, with open sky untested.
@@ -466,7 +466,7 @@ coexistence may require.
 Facts here come from static analysis of the retained 2019 userspace payload and
 the two ROM patch images, decompiled with Ghidra 12.1.2 and cross-checked with
 radare2 5.5.0, plus the vendor's kernel source. No device was accessed for that study, and it
-observed no fix. The [stock trace](../../experiments/2026-11-01-gemini-gnss-stock-trace/README.md)
+observed no fix. The [stock trace](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-stock-trace/README.md)
 later gave positions under stock Gemian, using the vendor DSP image.
 
 Not established: whether an FLP client runs in the Gemian container, which is
@@ -474,7 +474,7 @@ what selects the offload path in the vendor daemon; whether a physical LNA is
 populated; the exact meaning of every GFNS type in the `0x25`–`0x33` range; the
 exact counter behind the keep-alive; and the properties of a mainline GNSS
 session. See the
-[experiment](../../experiments/2026-11-01-gemini-gnss-re/README.md) for the
+[experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-re/README.md) for the
 per-fact confidence and the proposed measurements that would close them. The
-[link record](../../experiments/2026-11-01-gemini-gnss-link/README.md) has the
+[link record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-gnss-link/README.md) has the
 `0x14`, `0x83`, `0x7e` and keep-alive details read for the first start.

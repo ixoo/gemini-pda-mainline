@@ -44,7 +44,7 @@ The tested join path activates the BSS slot, supplies BSS parameters, completes
 authentication and association, and creates the station record. It then obtains
 DTIM from a qualified post-association beacon and requires a credited connected
 indication **before key installation**. This ordering is enforced by
-[0211](../../patches/proposals/0211-wifi-mt6797-indicate-PM-connection-from-owned-beacon-before-keys.patch).
+[0211](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/proposals/0211-wifi-mt6797-indicate-PM-connection-from-owned-beacon-before-keys.patch).
 The connected indication is mandatory; association alone does not establish
 the firmware's connected monitoring state.
 
@@ -60,7 +60,7 @@ mac80211 flags expressing firmware ownership are the correct model, and the
 driver must act on the firmware's loss event rather than on its own timeout.
 Beacons stop reaching the host early in a connection: 20 and then none over 428 s
 on one boot. A signal average has to come from
-[data frames](../../experiments/2026-11-01-mt6797-wifi-roaming/README.md).
+[data frames](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-mt6797-wifi-roaming/README.md).
 
 ## Keys
 
@@ -68,7 +68,7 @@ The firmware owns encryption and decryption. The driver receives key material
 through mac80211's key callbacks and submits installation and removal commands.
 The checked receive path also maintains separate host PN state for the initial
 PTK and GTK, and rejects frames without the required metadata or a strictly
-increasing PN. The [group RX contract](../../experiments/2026-10-13-mt6797-wifi-native-delivery-probe/MAC80211_GROUP_RX_CONTRACT.md)
+increasing PN. The [group RX contract](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-13-mt6797-wifi-native-delivery-probe/MAC80211_GROUP_RX_CONTRACT.md)
 describes those host checks; firmware crypto ownership does not replace them.
 
 Key retirement and slot reuse for a second connection in the same boot are not
@@ -127,15 +127,15 @@ command is a separate measured change.
 6. Do not attempt a second connection lifetime until key retirement is
    characterised.
 
-The [P2E-D2 result](../../experiments/2026-10-13-mt6797-wifi-native-delivery-probe/SESSION_0202_PLAN.md#p2e-d2-consumed--600-second-gate-pass-delivery-transmitted-cleanup-pass)
+The [P2E-D2 result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-13-mt6797-wifi-native-delivery-probe/SESSION_0202_PLAN.md#p2e-d2-consumed--600-second-gate-pass-delivery-transmitted-cleanup-pass)
 adds a normal status-0 completion 2.34 seconds before the next nominal PM+30k
 boundary. It confirms the far-phase prediction without narrowing the observed
 held window (approximately <=0.35 seconds after a tick). Stage-3 resource
 retirement and reserved-frame delivery remain independent verdicts. No second
 protected lifetime follows from this observation; see the
-[offline prerequisites](../../experiments/2026-10-13-mt6797-wifi-native-delivery-probe/SECOND_LIFETIME_PREREQUISITES.md).
+[offline prerequisites](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-13-mt6797-wifi-native-delivery-probe/SECOND_LIFETIME_PREREQUISITES.md).
 
-The [released-page/event ordering result](../../experiments/2026-10-13-mt6797-wifi-native-delivery-probe/FIRMWARE_RESTART_BOUNDARY.md)
+The [released-page/event ordering result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-13-mt6797-wifi-native-delivery-probe/FIRMWARE_RESTART_BOUNDARY.md)
 shows key events after command-page credit (5.059 ms pairwise, 1.079 ms group).
 No host-visible ordering point proves that all earlier firmware events have
 been emitted, so credit or drain evidence cannot admit another protected

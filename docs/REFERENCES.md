@@ -13,7 +13,7 @@ This index points to evidence sources and related efforts. Linked content may be
 
 ## Active and historical Gemini work
 
-- [`bsg100/gemini-linux`](https://github.com/bsg100/gemini-linux) — independent MT6797X/Helio X27 Linux 6.6 bring-up, hardware inventory, and patch research. Treat its revisioned claims as comparative evidence; see the [2026-07-13 comparison audit](../experiments/2026-07-13-bsg100-gemini-linux-comparison/README.md). Coordinate before duplicating work.
+- [`bsg100/gemini-linux`](https://github.com/bsg100/gemini-linux) — independent MT6797X/Helio X27 Linux 6.6 bring-up, hardware inventory, and patch research. Treat its revisioned claims as comparative evidence; see the [2026-07-13 comparison audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-bsg100-gemini-linux-comparison/README.md). Coordinate before duplicating work.
 - [`Jasu/gemini-pda-buildroot`](https://github.com/Jasu/gemini-pda-buildroot) — historical mainline/Buildroot experiment that reported UART-only BusyBox boot.
 - [`ali1234/linux-gemini`](https://github.com/ali1234/linux-gemini) — legacy Gemini kernel history.
 - [`NotKit/kernel-4.9-geminipda`](https://github.com/NotKit/kernel-4.9-geminipda) — later vendor-derived kernel work.

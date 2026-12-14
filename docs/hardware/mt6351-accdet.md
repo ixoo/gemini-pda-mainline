@@ -5,7 +5,7 @@ This is a design record, not a claim of runtime support. The vendor source,
 the register map and the existing MT6359 driver are the inputs.
 
 Plug and unplug already reach the `Headphone Jack` control on the station, through
-[a smaller change](../../experiments/2026-11-01-gemini-jack-detect/README.md) on the ACCDET EINT.
+[a smaller change](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-jack-detect/README.md) on the ACCDET EINT.
 Headset classification, the microphone bias path and buttons remain this plan.
 
 ## 1. Why the MT6359 driver is not reusable
@@ -120,7 +120,7 @@ jack through `set_jack()`, and the existing `mt6351-sound` cell carries interrup
 13, so there is no new cell, DT node or binding. Only the EINT is armed, and plug
 and unplug are reported as `SND_JACK_HEADPHONE`. A separate driver is worth
 revisiting if classification and buttons outgrow the codec. See the
-[jack experiment](../../experiments/2026-11-01-gemini-jack-detect/README.md): plug and
+[jack experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-jack-detect/README.md): plug and
 unplug are followed on station 30, one interrupt per change, with the detection unit
 off and no re-initialisation after a plug.
 
@@ -150,4 +150,4 @@ Without those, the driver has no consumer and cannot be validated.
 - Mainline `sound/soc/codecs/mt6359-accdet.c` and its binding, used only as a
   structure reference.
 - [Gemini audio input/output](gemini-audio.md) and
-  [audio RE](../../experiments/2026-10-04-gemini-audio-re/README.md).
+  [audio RE](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-audio-re/README.md).

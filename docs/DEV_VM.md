@@ -1,8 +1,8 @@
 # ARM64 development VM
 
 The ARM64 Ubuntu 24.04 LTS virtual machine on Apple Silicon provides private
-reverse engineering and Linux development tools. Kernel builds use
-[Buildbox](BUILDBOX.md); a native VM build requires an explicit owner request.
+reverse engineering and Linux development tools. Kernel builds have
+[their own repository](https://github.com/ixoo/gemini-pda-linux); a native VM build requires an explicit owner request.
 Device installation stays outside this VM and follows the
 [safety and recovery policy](SAFETY.md).
 
@@ -160,48 +160,8 @@ databases and temporary decompilation output in guest-owned
 
 ## Kernel builds
 
-Use the normal Buildbox entry point from a clean, committed and pushed checkout:
-
-```sh
-./scripts/build-kernel --backend buildbox
-```
-
-Omitting `--backend` also selects Buildbox. The legacy `auto` option is an alias
-for Buildbox; an unavailable builder defers the build without a VM fallback.
-Select only the profile and inputs named by the active experiment. The
-[kernel workflow](KERNEL_WORKFLOW.md) owns profile selection, source preparation,
-configuration and package validation; historical VM shortcuts do not select a
-new device candidate.
-
-For an explicitly owner-requested native ARM64 comparison, the existing VM
-source, build and artifact directories remain available:
-
-```sh
-./scripts/build-kernel --backend vm
-```
-
-Within that requested VM build, optional `CONFIG_*=m` outputs can be packaged
-with the same entry point:
-
-```sh
-BUILD_MODULES=1 KERNEL_JOBS=8 ./scripts/build-kernel --backend vm
-```
-
-Validate the explicitly selected guest-owned package, including every file in
-its checksum manifest and the required provenance fields:
-
-```sh
-./scripts/dev-vm validate-kernel
-```
-
-This is still a compile-and-package check, not evidence that the image boots or
-that a driver works on hardware. Built-in symbols are the only drivers
-available before a root filesystem can load modules; when `BUILD_MODULES=1` is
-used, optional modules are exported under the package's `modules/` tree for
-later rootfs integration. Dated package records remain with their experiments
-and are not current authority. Select the exact package named by the active
-experiment as described in [the kernel workflow](KERNEL_WORKFLOW.md); never
-infer “latest” from a timestamp or directory order.
+Kernels are built from [gemini-pda-linux](https://github.com/ixoo/gemini-pda-linux), normally on a build server. The VM can build one too,
+when the owner asks for it: clone that repository inside the VM and run `./scripts/kernel build` there.
 
 ## Build a non-flashing LK candidate
 
@@ -217,7 +177,7 @@ LK placement, appended DTB, initramfs, configuration, provenance, and
 checksums required by that experiment. Exact commands, deltas, identities, and
 runtime classifiers belong in the experiment record rather than this VM
 guide. See the [kernel workflow](KERNEL_WORKFLOW.md#building-an-lk-boot-candidate)
-and [experiment index](../experiments/README.md).
+and [experiment index](https://github.com/ixoo/gemini-pda-experiments/blob/main/README.md).
 
 ## Updating provisioning
 

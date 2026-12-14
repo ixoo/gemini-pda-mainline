@@ -15,7 +15,7 @@ so that it powers up. The owner has heard stereo. The one station measured, at
 about -72 dBm, was mono, left and right bit-identical, in stereo mode too (F6); `RSSI_IND` D12 agrees, so it is a
 fair stereo indicator. The
 chronology, the observations and the first device test are in the
-[FM record](../../experiments/2026-11-05-gemini-fm-radio/README.md).
+[FM record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-fm-radio/README.md).
 
 Source: the vendor's kernel, its FM radio driver (core and MT6631 parts) and
 its FM-I2S audio PCM code.
@@ -151,7 +151,7 @@ is still v1.
   vendor waits for both. Nine channels (90.9-91.2, 103.8-104.2 MHz) also
   switch the common SPI clock to 64 MHz first (CONSYS MCU `0x81021138`,
   `0x80026000`, `0x8002110c`, `0x81026004`). All three lists are fixed tables
-  in the MT6631 library; the [FM record](../../experiments/2026-11-05-gemini-fm-radio/README.md#why-f2-refused-the-owners-first-station-r9)
+  in the MT6631 library; the [FM record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-fm-radio/README.md#why-f2-refused-the-owners-first-station-r9)
   has them reduced to the FM band.
 - **Search:** the chip's own seek is compiled out on MT6631. The vendor steps
   through channels with soft-mute tune (`0x17`), which returns RSSI, PAMD, MR,
@@ -202,7 +202,7 @@ MT6797 I2S DAI yet ([audio](gemini-audio.md)), so this input is new AFE work.
 Every register involved is defined in mainline `mt6797-reg.h`, and the
 mainline MT8186 `CONNSYS_I2S` DAI uses the same ASRC constants; the full
 register-level mapping is in the
-[FM record](../../experiments/2026-11-05-gemini-fm-radio/README.md#fm-audio-design-2026-11-05-desk-only).
+[FM record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-fm-radio/README.md#fm-audio-design-2026-11-05-desk-only).
 
 ## Firmware files
 
@@ -212,7 +212,7 @@ register-level mapping is in the
 | `mt6631_fm_v1_coeff.bin` | 1092 | coefficient table; the vendor reads bytes 38-39 as the patch version (`0x0000` here) and clears bytes 4-5 when the ROM is unknown (already zero here) | `0x13`, segments 512, 512, 68 |
 | `fm_cust.cfg` | 304 | text: RSSI thresholds, 50 µs de-emphasis, 26 MHz oscillator | parsed by the host; mainline uses driver defaults |
 
-Digests are in the [WMT recovery runtime summary](../../experiments/2026-07-12-connectivity-wmt-recovery/results/runtime-summary.txt).
+Digests are in the [WMT recovery runtime summary](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-connectivity-wmt-recovery/results/runtime-summary.txt).
 Redistribution rights are unknown, so the files are not committed. Gemian's
 `libfmcust.so` only maps the WMT chip ID to an FM chip (`0x6797` to MT6631);
 it holds no band or region data.

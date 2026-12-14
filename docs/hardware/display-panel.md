@@ -61,8 +61,8 @@ named unit's physical controller remains unproven. Do not enable a mainline
 panel descriptor as hardware-proven until a controlled DSI readback or SEEPROM
 capture exists on this unit.
 
-See the [panel recovery record](../../experiments/2026-07-11-gemini-panel-recovery/README.md)
-and the [bsg100 cross-check](../../experiments/2026-07-13-bsg100-gemini-linux-comparison/results/bsg100-panel-crosscheck-20260714.txt).
+See the [panel recovery record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemini-panel-recovery/README.md)
+and the [bsg100 cross-check](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-bsg100-gemini-linux-comparison/results/bsg100-panel-crosscheck-20260714.txt).
 
 ### 2.2 Link and timing contract
 
@@ -186,8 +186,8 @@ normal downstream-gate report).
 
 The full resource map, register chain and contract checks are in the
 [MT6797 live resource map](mt6797-live-resource-map.md), the
-[MMSYS routing record](../../experiments/2026-07-12-mt6797-mmsys-routing-recovery/README.md),
-and the [DRM component record](../../experiments/2026-07-12-mt6797-drm-component-recovery/README.md).
+[MMSYS routing record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-mmsys-routing-recovery/README.md),
+and the [DRM component record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-drm-component-recovery/README.md).
 
 ### 3.3 Memory path and fences
 
@@ -364,24 +364,24 @@ The GPU-side power, clock, DVFS and Panfrost plan is in the
 
 | Gemian boundary | Standard replacement | Current state |
 | --- | --- | --- |
-| `mtkfb` fbdev + private ioctls | MediaTek DRM/KMS (`mtk_drm`, OVL, RDMA, mutex, DSI) | [The console runs on the panel](../../experiments/2026-11-02-gemini-native-display/README.md) from modules loaded at boot on the station |
+| `mtkfb` fbdev + private ioctls | MediaTek DRM/KMS (`mtk_drm`, OVL, RDMA, mutex, DSI) | [The console runs on the panel](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-native-display/README.md) from modules loaded at boot on the station |
 | Vendor LCM driver | DRM panel driver with DSI timings, reset GPIO, bias supplies, backlight | Gemini descriptor adopts the loader's panel state and sends no init; the driver's own power and init path has not run |
-| `MTKFB_POWEROFF/ON` and ESD | DRM modeset, panel prepare/enable, ESD work | Blank and lid send DCS sleep and wake, with bias left on. On the card root Umbriel sets the output to DPMS off on lid close (gemini-base 67), which stops OVL, RDMA and DSI ([card root](../../experiments/2026-11-06-gemini-arch-root/README.md)); ESD not done |
+| `MTKFB_POWEROFF/ON` and ESD | DRM modeset, panel prepare/enable, ESD work | Blank and lid send DCS sleep and wake, with bias left on. On the card root Umbriel sets the output to DPMS off on lid close (gemini-base 67), which stops OVL, RDMA and DSI ([card root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md)); ESD not done |
 | ION + M4U + sw_sync | dma-buf heaps, IOMMU, dma-fence | CMA with the larbs in bypass scans out; display IOMMU remains open |
-| Vendor HWC + libhybris + Xorg DDX | Mesa/Panfrost + DRM/KMS compositor | Panfrost renders into display buffers through dma-buf and they reach the panel. On the card root the Umbriel compositor and Noctalia shell run on Panfrost ([card root](../../experiments/2026-11-06-gemini-arch-root/README.md)) |
+| Vendor HWC + libhybris + Xorg DDX | Mesa/Panfrost + DRM/KMS compositor | Panfrost renders into display buffers through dma-buf and they reach the panel. On the card root the Umbriel compositor and Noctalia shell run on Panfrost ([card root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md)) |
 | `lcd-backlight` + PWM0 | `pwm-backlight`/DRM backlight with PWM0 | The panel names it, so the display's power state takes it on and off. A PWM change latches on display mutex 0's frame start, through the loader's PWM0 membership; the enable bit does not wait for one |
 
 **The blanked display's DRAM request** (observed): with the display at DPMS
 off, the display and display 1 requests to the SPM (`DISP_REQ`, `DISP1_REQ`)
 stay raised with the pipeline stopped, so the SODI program never lets DRAM
 self-refresh. Masking the pair while the display's DRAM readers read gated in
-MMSYS lets it ([native display record](../../experiments/2026-11-02-gemini-native-display/README.md#the-blanked-displays-dram-request),
+MMSYS lets it ([native display record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-native-display/README.md#the-blanked-displays-dram-request),
 [MT6797 SPM programs](mt6797-spm-programs.md#51-sodi-with-the-cpu-kept-powered)).
 Why the requests stay up is not traced; one reading is that mainline never
 programs RDMA's SODI threshold register (inferred).
 
 The mainline display work is tracked by the
-[native display experiment](../../experiments/2026-11-02-gemini-native-display/README.md)
+[native display experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-native-display/README.md)
 and the [support matrix](../HARDWARE_SUPPORT.md).
 
 Read on the named unit, from a running panel, on both the Gemian kernel and the
@@ -404,12 +404,12 @@ measured refresh under mainline at those settings is 54.00 Hz.
 
 ## 8. Evidence index
 
-- [Gemian display stack audit](../../experiments/2026-11-02-gemian-display-stack/README.md)
-- [Panel recovery experiment](../../experiments/2026-07-11-gemini-panel-recovery/README.md)
-- [MMSYS routing recovery](../../experiments/2026-07-12-mt6797-mmsys-routing-recovery/README.md)
-- [DRM component recovery](../../experiments/2026-07-12-mt6797-drm-component-recovery/README.md)
-- [Input and backlight recovery](../../experiments/2026-07-12-input-backlight-recovery/README.md)
-- [Display H2](../../experiments/2026-10-06-gemini-display-h2/README.md)
+- [Gemian display stack audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemian-display-stack/README.md)
+- [Panel recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemini-panel-recovery/README.md)
+- [MMSYS routing recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-mmsys-routing-recovery/README.md)
+- [DRM component recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-mt6797-drm-component-recovery/README.md)
+- [Input and backlight recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-input-backlight-recovery/README.md)
+- [Display H2](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-06-gemini-display-h2/README.md)
 - [Vendor kernel ABI](vendor-kernel-abi.md) and [vendor userspace](vendor-userspace.md)
 - The vendor's LK: its Gemini target configuration, ATAG and display code,
   and the NT36672 and SSD2092 panel drivers.

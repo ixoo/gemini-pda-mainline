@@ -1,7 +1,17 @@
 # Repository instructions
 
-Build maintainable upstream Linux support for the Gemini PDA. Keep this
-repository a small patch, tooling and evidence layer; do not vendor Linux.
+Build maintainable upstream Linux support for the Gemini PDA. This repository is the project's front
+door: what works, the hardware facts, the safety rules and the roadmap. The rest has its own repositories,
+all public and all under these same rules:
+
+| Repository | Holds |
+| --- | --- |
+| [gemini-pda-linux](https://github.com/ixoo/gemini-pda-linux) | Patches, configs, the kernel manifest and the kernel build |
+| [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch) | Packages, RAM root, boot image composer, installer, `flash-boot2`, releases |
+| [gemini-pda-experiments](https://github.com/ixoo/gemini-pda-experiments) | Every experiment record, with its code and evidence |
+| [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu) | The emulator |
+
+Work on each thing in its own repository. Don't add patches or experiments here again.
 
 ## Keep work simple
 
@@ -29,16 +39,12 @@ repository a small patch, tooling and evidence layer; do not vendor Linux.
 
 ## Project knowledge and reproducibility
 
-- The system's packages, RAM root, boot image composer and card builder are in
-  [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch), `flash-boot2` included. Change
-  them there, not here; their records stay in `experiments/`. The same goes for the emulator,
-  in [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu).
 - Read [safety](docs/SAFETY.md), [contribution rules](CONTRIBUTING.md) and
   [architecture](docs/ARCHITECTURE.md) before relevant changes. For kernel/build
-  work also read [kernel workflow](docs/KERNEL_WORKFLOW.md) and
-  [Buildbox](docs/BUILDBOX.md). Follow applicable technical and safety rules;
+  work also read gemini-pda-linux's [kernel workflow](https://github.com/ixoo/gemini-pda-linux/blob/main/docs/KERNEL_WORKFLOW.md) and
+  [Buildbox](https://github.com/ixoo/gemini-pda-linux/blob/main/docs/BUILDBOX.md). Follow applicable technical and safety rules;
   the lightweight working policy above supersedes older process prescriptions.
-- Pin upstream inputs in `kernel/manifest.json`. Keep one logical change per
+- In gemini-pda-linux: pin upstream inputs in `kernel/manifest.json`. Keep one logical change per
   format-patch under `patches/`; every selected series must preserve canonical
   `patches/series` order. Audit profiles when changing manifests or series;
   quarantined historical profiles are not new foundations.
@@ -49,7 +55,7 @@ repository a small patch, tooling and evidence layer; do not vendor Linux.
   on the running station and need no boot. Nothing loads them at boot until they
   are proven. Boot-time protections stay built in. Only built-in code, device
   tree or config changes need a new image, so batch those.
-- Build kernels with `./scripts/build-kernel --backend buildbox`. Commit and
+- Build kernels in gemini-pda-linux with `./scripts/build-kernel --backend buildbox`. Commit and
   push intended inputs first and use a clean checkout. Never copy source trees
   to Buildbox or fall back to a VM build without an explicit owner request.
   Fetch only validated packages under ignored `artifacts/buildbox/<commit>/`.
@@ -86,7 +92,7 @@ repository a small patch, tooling and evidence layer; do not vendor Linux.
   `IdentityAgent=none`; never expose it.
 - Standing boot2 installation approval remains: from the running station, write
   with `flash-boot2 IMAGE SHA256`
-  ([station record](experiments/2026-10-30-mainline-dev-station/README.md)). It
+  ([station record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md)). It
   resolves logical `boot2` from the live GPT and verifies identity, unmounted
   state, size and writability. Confirm stable power first. It skips an already
   matching partition; otherwise it records the predecessor, writes, syncs, drops
@@ -111,8 +117,8 @@ repository a small patch, tooling and evidence layer; do not vendor Linux.
   documentation and sanitized evidence to `origin/main` at
   `https://github.com/ixoo/gemini-pda-mainline.git`. Verify that exact URL before
   pushing. If commit signing is unavailable, use `--no-gpg-sign`.
-- Run applicable repository and experiment checks, including
-  `./scripts/check-repository` before publication, shell syntax/ShellCheck for
+- Run applicable repository and experiment checks, including the repository's own before publication
+  (`./scripts/check-repository` here and in gemini-pda-linux, `./check` in the others), shell syntax/ShellCheck for
   shell changes, and relevant kernel/DT checks. Documentation-only changes need
   no kernel build. State what was and was not tested.
 - Inspect the exact staged paths and diff; run `git diff --cached --check`.

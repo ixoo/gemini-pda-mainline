@@ -2,7 +2,7 @@
 
 Scope: the Gemini's local analog audio paths and the digital transports that
 feed them. This is the durable summary of the vendor source and the
-[Gemini audio RE](../../experiments/2026-10-04-gemini-audio-re/README.md); the
+[Gemini audio RE](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-audio-re/README.md); the
 experiment owns the full line-by-line citations, hypotheses and negative
 results.
 
@@ -310,14 +310,14 @@ the idle, undriven output couples more than a driven one. If stock is undriven
 too, that alone does not explain the quiet stock listen, so the mainline AFE,
 clocks and AUDIO domain staying on, the ACCDET setup and Wi-Fi power save remain
 candidates. The planned
-[audio reload experiment](../../experiments/2026-11-01-gemini-audio-reload/README.md)
+[audio reload experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-audio-reload/README.md)
 has since found, on one boot of station 33, no noise before the first playback,
 noise from just after it, and noise still present with AUDIO off and all modules
 removed. That points to state the first stream leaves in the MT6351, not to the
 loaded idle state or the AUDIO domain. A silent stream stopped it for 90 s with
 the HP path on, so the idle output is what picks it up. What the first stream
 changes is in the
-[idle noise experiment](../../experiments/2026-11-01-gemini-hp-idle-noise/README.md),
+[idle noise experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-hp-idle-noise/README.md),
 which found bit 13 of `AUDDEC_ANA_CON1` controls it on one boot. The stream sets the
 bit and nothing clears it; `0450` clears it at power-down, and a fresh boot then stayed quiet after playback.
 
@@ -331,7 +331,7 @@ but only for the critically-low-battery/poweroff wake period.
 
 The Gemini has no working audio offload. Its stock decode runs on the AP.
 Details and citations are in the
-[offload RE](../../experiments/2026-11-12-mt6797-audio-offload-re/README.md).
+[offload RE](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-12-mt6797-audio-offload-re/README.md).
 
 - **Vendor design (MediaTek's generic MT6797 source).**
   `MTK_AUDIO_TUNNELING_SUPPORT` decodes MP3, and only MP3 (PCM aside), on the
@@ -480,7 +480,7 @@ remain.
 That candidate could not bind its card and cannot run on the station. Proposals
 `0407`-`0409` bind the amplifiers and give the station an AUDIO domain, and the
 station carries the audio stack as unloaded modules. See
-[first audio on the station](../../experiments/2026-11-01-gemini-audio-station/README.md).
+[first audio on the station](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-audio-station/README.md).
 With `0411` as well, a 48 kHz tone is heard in both headphone ears and from the
 matching left and right speakers, and capture from AIN0 and AIN2 follows a tone
 and speech. With `0415`-`0417`, the `Headphone Jack` control follows plug and
@@ -529,21 +529,21 @@ unplug. Microphone placement, headset classification, the buttons and trim remai
    doesn't clear it either, so whether stock is noisy after playback is open.
 
 The ordered first-boot checks for all of these are in the
-[audio RE runtime sequence](../../experiments/2026-10-04-gemini-audio-re/README.md#first-runtime-sequence).
+[audio RE runtime sequence](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-audio-re/README.md#first-runtime-sequence).
 
 ## 8. Evidence
 
-- [Gemini audio RE](../../experiments/2026-10-04-gemini-audio-re/README.md) —
+- [Gemini audio RE](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-audio-re/README.md) —
   full vendor line citations, F1-F16, and the ranked hypotheses.
-- [Audio at boot](../../experiments/2026-11-01-gemini-audio-boot/README.md) —
+- [Audio at boot](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-audio-boot/README.md) —
   station 31 loads audio at boot, the AUDIO domain never idles, and the 30 s
   headphone noise follows Wi-Fi while every DAPM widget is off.
-- [Audio reload](../../experiments/2026-11-01-gemini-audio-reload/README.md) —
+- [Audio reload](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-audio-reload/README.md) —
   the AUDIO-domain clock fix makes reload work, and the noise starts at the first playback.
-- [Audio AFE recovery](../../experiments/2026-07-12-audio-afe-recovery/README.md)
-  and [runtime summary](../../experiments/2026-07-12-audio-afe-recovery/results/runtime-summary.txt)
+- [Audio AFE recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-audio-afe-recovery/README.md)
+  and [runtime summary](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-audio-afe-recovery/results/runtime-summary.txt)
   — live card, 31 PCM devices and AFE identity.
-- [MT6797 audio upstream architecture](../../experiments/2026-09-07-mt6797-audio-upstream-architecture/README.md)
+- [MT6797 audio upstream architecture](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-07-mt6797-audio-upstream-architecture/README.md)
   — AFE binding, clock and dependency map.
 - Vendor `mt_soc_codec_63xx.c`, `mt_soc_machine.c`, `mt_soc_pcm_dl1.c`,
   `mt_soc_pcm_routing.c`, `AudDrv_Clk.c`, `AudDrv_Gpio.c`, `accdet.c`,

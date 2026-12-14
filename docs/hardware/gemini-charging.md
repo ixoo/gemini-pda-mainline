@@ -5,10 +5,10 @@ kernel state machine, including the thermal gates on charge current. This is a
 source, datasheet and firmware study; no runtime measurement is claimed.
 
 Evidence lives in two records: the
-[2026-10-04 charging reverse engineering](../../experiments/2026-10-04-gemini-charging-re/README.md)
+[2026-10-04 charging reverse engineering](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-charging-re/README.md)
 (charger identity, register configuration, per-cable current table, fuel gauge,
 mainline gap) and the
-[2026-10-31 charging chain](../../experiments/2026-10-31-gemini-charging-chain/README.md)
+[2026-10-31 charging chain](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-charging-chain/README.md)
 (boot chain, state machine, thermal gates, datasheet limits).
 
 ## 1. Topology
@@ -51,7 +51,7 @@ under 100 mA at under 4.4 V.
 
 **Observed at a mainline handoff** (station 11, boot `b4cde2f8…`; plain
 SMBus reads and the
-[S3b test](../../experiments/2026-10-31-gemini-thermal-protection/README.md)):
+[S3b test](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-thermal-protection/README.md)):
 - **Charging is disabled at handoff.** REG03 read `0x0a` (`CHG_CONFIG`
   clear) and REG0B `0x26` (not charging) at every read from 16 to 39 s of
   uptime.
@@ -177,7 +177,7 @@ thermally constrained subsystem.
 - the built-in `bq25890_charger` driver, in a mode that writes only REG03
   `CHG_CONFIG` and `WD_RST`, implements gate 1, the 50/47 °C window, with
   watchdog kicks while stopped. No daemon is involved
-  ([kernel guard record](../../experiments/2026-11-02-gemini-kernel-charge-guard/README.md)).
+  ([kernel guard record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-kernel-charge-guard/README.md)).
 - the guard also stops charging at 0 °C and resumes above 3 °C, an owner decision the
   vendor kernel doesn't have. Its decisions are shown with emulated temperatures; the
   table near 0 °C hasn't been checked against a cold battery;
@@ -206,7 +206,7 @@ thermally constrained subsystem.
   parts of the range below 25 °C. At 25 °C and above it always converted correctly,
   so the 50 °C stop and 60 °C trip weren't affected. The fix, 0526, is confirmed on
   the device at 24.8-25 °C
-  ([record](../../experiments/2026-11-02-gemini-kernel-charge-guard/README.md#the-battery-reading-flip-an-overflow-in-the-table-lookup)).
+  ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-kernel-charge-guard/README.md#the-battery-reading-flip-an-overflow-in-the-table-lookup)).
 
 Gates 2 and 3 are not implemented. The 500 mA SDP input limit bounds the
 current meanwhile.
@@ -238,5 +238,5 @@ driver would omit charge-enable policy and the BC1.1 result entirely.
 - TI BQ25896 datasheet (SLUSC76C), MT6351 PMIC datasheet.
 - Retained private preloader and charger register captures; redistribution
   status in the [firmware boundary](firmware.md).
-- [2026-10-04 charging record](../../experiments/2026-10-04-gemini-charging-re/README.md),
-  [2026-10-31 charging chain](../../experiments/2026-10-31-gemini-charging-chain/README.md).
+- [2026-10-04 charging record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-charging-re/README.md),
+  [2026-10-31 charging chain](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-31-gemini-charging-chain/README.md).

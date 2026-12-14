@@ -5,10 +5,10 @@ logic, VBUS sources, charging, video and the upstream drivers that could cover
 them. Each fact is labelled **observed** (seen on the device), **source** (Gemian
 GPL kernel, public datasheet or public user guide) or **inference**. Evidence
 and chronology are in the
-[2026-11-05 USB-C record](../../experiments/2026-11-05-gemini-usb-c/README.md),
-which builds on the [USB/Type-C recovery](../../experiments/2026-07-12-usb-typec-recovery/README.md),
-the [VBUS ownership record](../../experiments/2026-09-08-usb-vbus-ownership/README.md)
-and the [USB-role review](../../experiments/2026-10-04-gemini-lid-microsd-usb-re/README.md).
+[2026-11-05 USB-C record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-usb-c/README.md),
+which builds on the [USB/Type-C recovery](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-usb-typec-recovery/README.md),
+the [VBUS ownership record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-09-08-usb-vbus-ownership/README.md)
+and the [USB-role review](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-lid-microsd-usb-re/README.md).
 
 "Left" and "right" are as the user guide uses them: device open, keyboard
 towards the user.
@@ -161,7 +161,7 @@ right port does not charge the device (user guide).
   attached, so this is a non-standard, Planet-specific HDMI-over-USB-C wiring,
   not a Type-C alternate mode (inference). In Gemian both I2C3 clients are
   unbound and no HPD interrupt was counted, so the transmitter has never been
-  seen working ([external-display record](../../experiments/2026-07-13-external-display-recovery/README.md)).
+  seen working ([external-display record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-external-display-recovery/README.md)).
   The source has two HPD-like pins: GPIO89 for the switch and GPIO62/EINT for
   the bridge.
 
@@ -187,7 +187,7 @@ USB-C, Type-C or HDMI firmware file. See the [firmware boundary](firmware.md).
 
 ## 9. Mainline design
 
-Described in the [record](../../experiments/2026-11-05-gemini-usb-c/README.md#implementation-both-ports-in-every-configuration-2026-11-06):
+Described in the [record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-usb-c/README.md#implementation-both-ports-in-every-configuration-2026-11-06):
 the left port is a device and a sink by default, a host when its Type-C
 `port_type` is set to source, and gets VBUS from the boost only while a
 sink is attached. The right port is a host whose VBUS follows an attached
@@ -196,7 +196,7 @@ sink. The Type-C driver owns VBUS on both; the controllers follow the role.
 ## 10. Open questions that need the device
 
 Listed with their requests in the
-[record](../../experiments/2026-11-05-gemini-usb-c/README.md#device-readings-needed):
+[record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-usb-c/README.md#device-readings-needed):
 whether the right port hosts under Gemian and whether the boost is on while it
 does (GPIO94's source); which cable the station uses, and whether a C-to-C
 charger or Mac charges the left port under Gemian; whether the left port links at

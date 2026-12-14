@@ -7,11 +7,11 @@ and binaries, what was observed on the device, and what remains hypothesis.
 
 The transport framing, register-level BTIF contract and WMT power sequence are
 not repeated here. Their evidence lives in the
-[Bluetooth path review](../../experiments/2026-10-04-gemini-bluetooth-re/README.md)
-and the [full-STP](../../experiments/2026-10-03-mt6797-wifi-audit/FULL_STP.md)
-and [BTIF](../../experiments/2026-10-03-mt6797-wifi-audit/BTIF_MANDATORY.md)
+[Bluetooth path review](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-bluetooth-re/README.md)
+and the [full-STP](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-03-mt6797-wifi-audit/FULL_STP.md)
+and [BTIF](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-03-mt6797-wifi-audit/BTIF_MANDATORY.md)
 notes. The 2026-11-01 userspace, firmware and BT-audio source/binary study is
-the [Bluetooth audio reverse-engineering record](../../experiments/2026-11-01-gemini-bluetooth-audio-re/README.md).
+the [Bluetooth audio reverse-engineering record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-bluetooth-audio-re/README.md).
 
 ## Identity and ownership
 
@@ -55,7 +55,7 @@ misdiagnosis.
 One bounded mainline boot demonstrated that step 2 and plain HCI commands work
 without the ROM patch or RF calibration: WMT Bluetooth on, `HCI Reset`,
 `Read Local Version`, `Read BD_ADDR`, and Bluetooth off, all on the negotiated
-full-mode link ([runtime 3](../../experiments/2026-10-05-mt6797-bt-h1/RUNTIME_3.md)).
+full-mode link ([runtime 3](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-05-mt6797-bt-h1/RUNTIME_3.md)).
 That is a transport result, not radio operation, and the absence of the patch is
 not a supported configuration.
 
@@ -146,7 +146,7 @@ The actual sequence is:
    `/data/bluetooth/BT.cfg` (or `/data/BT.cfg` is read first when present).
 
 One read-only Gemian inspection found neither file
-([H6](../../experiments/2026-10-04-gemini-bluetooth-re/README.md#h6-gemian-read-2026-10-05)).
+([H6](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-04-gemini-bluetooth-re/README.md#h6-gemian-read-2026-10-05)).
 That means either the directory was absent or unwritable and the fixed default
 was used, or the directory was writable and the file would have been created.
 The earlier record inferred a controller reply from "not the placeholder"; that
@@ -322,12 +322,12 @@ first, which makes it the least likely.
 | --- | --- |
 | WMT transport, negotiation, function control | demonstrated (one-shot diagnostics) |
 | Task-0 HCI, version/address reads | demonstrated in one bounded boot |
-| Persistent link and `hci_dev` | demonstrated: `btmt6797` module on the station ([record](../../experiments/2026-11-02-gemini-bluetooth/README.md)) |
+| Persistent link and `hci_dev` | demonstrated: `btmt6797` module on the station ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md)) |
 | Power saving, wake pulse, reset recovery | not implemented in mainline; a stopped link needs a CONSYS reload |
 | Scan, pairing, A2DP source (SBC) with BlueZ and BlueALSA | demonstrated on one boot with one headset; owner heard audio |
 | LE | hidden from the core; see [controller behaviour](#controller-behaviour-on-mainline) |
-| SCO over HCI | eSCO connects, status 0, with CVSD air mode; 0 SCO packets received in 30 s, and the headset heard static for valid 16-bit PCM sent ([T3](../../experiments/2026-11-02-gemini-bluetooth/README.md#t3-result-the-link-connects-no-voice-over-hci-2026-11-03)). Does not carry voice as tried |
-| btcvsd driver in tree | runs on the station as a module with its own card; loopback carried voice from microphone to earpiece, heard by the owner ([T4](../../experiments/2026-11-02-gemini-bluetooth/README.md#t4-result-the-owner-heard-their-own-voice-2026-11-03)). Through its PCM stream, a capture matched a known recording played at the microphone, with the same lag at both ends of 20 s ([T6](../../experiments/2026-11-02-gemini-bluetooth/README.md#t6-result-the-capture-is-the-microphones-signal-2026-11-03)), and matched as well with playback running; the earpiece has noise whatever is sent ([T7](../../experiments/2026-11-02-gemini-bluetooth/README.md#t7-result-silence-didnt-change-the-noise-2026-11-03)), and with a call signalled ([T8](../../experiments/2026-11-02-gemini-bluetooth/README.md#t8-result-the-headset-noticed-the-call-and-the-capture-didnt-change-2026-11-03)). With mSBC the owner's noise was gone, and both directions worked: the controller refuses Enhanced Setup `0x043d` for transparent air (`0x20`) but accepts Setup Synchronous Connection `0x0428` with voice `0x0063` ([T11](../../experiments/2026-11-02-gemini-bluetooth/README.md#t11-result-an-msbc-link-and-the-noise-went-away-2026-11-03)), which the driver now makes the core use ([T12](../../experiments/2026-11-02-gemini-bluetooth/README.md#t12-result-the-kernels-own-msbc-link-heard-clean-2026-11-03)) |
+| SCO over HCI | eSCO connects, status 0, with CVSD air mode; 0 SCO packets received in 30 s, and the headset heard static for valid 16-bit PCM sent ([T3](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t3-result-the-link-connects-no-voice-over-hci-2026-11-03)). Does not carry voice as tried |
+| btcvsd driver in tree | runs on the station as a module with its own card; loopback carried voice from microphone to earpiece, heard by the owner ([T4](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t4-result-the-owner-heard-their-own-voice-2026-11-03)). Through its PCM stream, a capture matched a known recording played at the microphone, with the same lag at both ends of 20 s ([T6](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t6-result-the-capture-is-the-microphones-signal-2026-11-03)), and matched as well with playback running; the earpiece has noise whatever is sent ([T7](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t7-result-silence-didnt-change-the-noise-2026-11-03)), and with a call signalled ([T8](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t8-result-the-headset-noticed-the-call-and-the-capture-didnt-change-2026-11-03)). With mSBC the owner's noise was gone, and both directions worked: the controller refuses Enhanced Setup `0x043d` for transparent air (`0x20`) but accepts Setup Synchronous Connection `0x0428` with voice `0x0063` ([T11](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t11-result-an-msbc-link-and-the-noise-went-away-2026-11-03)), which the driver now makes the core use ([T12](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t12-result-the-kernels-own-msbc-link-heard-clean-2026-11-03)) |
 | Userspace CVSD/mSBC codec | proprietary, not in mainline |
 | HFP audio bridge | none |
 
@@ -339,7 +339,7 @@ Bluetooth keyboards, mice, serial profiles or A2DP.
 ## Controller behaviour on mainline
 
 Observed on this unit with both ROM patches loaded, through the
-[2026-11-02 record](../../experiments/2026-11-02-gemini-bluetooth/README.md):
+[2026-11-02 record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md):
 
 | Fact | Detail |
 | --- | --- |
@@ -355,8 +355,8 @@ The vendor's Set Radio and TX offset are not sent by default (`gemian_radio`), a
 worked with the controller's own settings at a few metres. Their effect on output power
 is not measured; Read Transmit Power reports 10 without them and 8 with Gemian's local
 bytes. The owner hears SBC skip from about 4 yards and AAC not at twice that, without a
-control yet ([T14](../../experiments/2026-11-02-gemini-bluetooth/README.md#t14-result-no-timeouts-at-all-and-the-music-skips-with-distance-2026-11-04)). [T15](../../experiments/2026-11-02-gemini-bluetooth/README.md#t15-prepared-where-the-signal-goes-on-a-walk) is prepared to supply one, and hasn't run. On a voice link they were accepted and left the earpiece noise about the same, by the owner's
-ear on one run ([T9](../../experiments/2026-11-02-gemini-bluetooth/README.md#t9-result-gemians-radio-settings-left-the-noise-about-the-same-2026-11-03)).
+control yet ([T14](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t14-result-no-timeouts-at-all-and-the-music-skips-with-distance-2026-11-04)). [T15](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t15-prepared-where-the-signal-goes-on-a-walk) is prepared to supply one, and hasn't run. On a voice link they were accepted and left the earpiece noise about the same, by the owner's
+ear on one run ([T9](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t9-result-gemians-radio-settings-left-the-noise-about-the-same-2026-11-03)).
 
 ## Open questions
 
@@ -367,10 +367,10 @@ ear on one run ([T9](../../experiments/2026-11-02-gemini-bluetooth/README.md#t9-
 - An eSCO link uses the CVSD SRAM path whatever the host's data path: the registers are zero
   before a link and its flags come up with it, and the upstream driver's loopback carried
   voice at about 45 interrupts a second
-  ([T4](../../experiments/2026-11-02-gemini-bluetooth/README.md#t4-result-the-owner-heard-their-own-voice-2026-11-03)).
-  A host CVSD coder had noise on it and [mSBC was heard clean](../../experiments/2026-11-02-gemini-bluetooth/README.md#t12-result-the-kernels-own-msbc-link-heard-clean-2026-11-03);
+  ([T4](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t4-result-the-owner-heard-their-own-voice-2026-11-03)).
+  A host CVSD coder had noise on it and [mSBC was heard clean](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t12-result-the-kernels-own-msbc-link-heard-clean-2026-11-03);
   whether mSBC or the retransmission window cured it is not separated. Since patch 1046 the HCI driver
-  moves the packets itself ([T16](../../experiments/2026-11-02-gemini-bluetooth/README.md#t16-the-microphone-in-applications-2026-12-13)).
+  moves the packets itself ([T16](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-bluetooth/README.md#t16-the-microphone-in-applications-2026-12-13)).
 - Inquiry Cancel is answered with a Command Status, not a Command Complete, which left the core's
   inquiry flag set until patch 1047.
 - Does the ROM's CVSD SRAM path require firmware-side enabling beyond the INFRA
@@ -389,7 +389,7 @@ ear on one run ([T9](../../experiments/2026-11-02-gemini-bluetooth/README.md#t9-
   `libbluetooth_mtk.so`, `libbluetooth_mtk_pure.so`, `libbluetoothem_mtk.so`,
   `libbluetooth_relayer.so`, `libbluetooth_hw_test.so`,
   `audio.primary.mt6797.so`. Hashes and function-level notes are in the
-  [2026-11-01 record](../../experiments/2026-11-01-gemini-bluetooth-audio-re/README.md).
+  [2026-11-01 record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-01-gemini-bluetooth-audio-re/README.md).
 - Linux 7.1.3 `sound/soc/mediatek/common/mtk-btcvsd.c`.
 - Retained firmware `ROMv3_patch_1_0_hdr.bin`, `ROMv3_patch_1_1_hdr.bin`,
   `WMT_SOC.cfg`.

@@ -2,16 +2,13 @@
 """Bounded, hardware-free publication checks; never build or access a device.
 
 Requires Python 3.11+ with PyYAML, bash, Git, jq, and ShellCheck. By default inspect
-staged, unstaged and untracked nonignored files. --base REF checks REF..HEAD for
-CI. Always verify manifest invariants, patch metadata and the focused fixtures.
-Kernel/checkpatch/DT validation remains a separate explicit Buildbox gate.
+staged, unstaged and untracked nonignored files. --base REF checks REF..HEAD for CI.
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
-import hashlib
 import json
 import os
 import re
@@ -25,13 +22,6 @@ from urllib.parse import unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parent.parent
-DEBT = "experiments/2026-09-05-project-corrective-review/results/metadata-debt.json"
-DEBT_SHA256 = "9b320d4560a2edfb705f22277f3ea12676dd5356918f44257bee51a913fcd556"
-SYNTHETIC = re.compile(
-    r"(?i)(?:example\.(?:com|org|net|invalid)|@(?:[^\s>]+\.)?invalid>|"
-    r"\b(?:noreply|no-reply)@|"
-    r"Gemini (?:PDA |Mainline)|Your Name|you@example)"
-)
 PRIVATE_SUFFIXES = {".img", ".bin", ".raw", ".dump", ".dtb", ".dtbo", ".cpio",
                     ".ext4", ".sparse", ".mbn", ".elf", ".ko", ".o", ".pem", ".key"}
 SECRET_PATTERNS = [
@@ -46,22 +36,6 @@ SECRET_PATTERNS = [
         r"(?i)\b(?:imei|meid|serial(?:_number)?)\s*[:=]\s*[\"']?"
         r"(?:[0-9]{14,16}|[0-9a-f]{16})\b")),
 ]
-# Patches kept on disk as evidence for their experiments, outside the series.
-KNOWN_ORPHAN_PATCHES = {
-    "patches/proposals/0085-wifi-mediatek-sample-scan-receive-events.patch",
-    "patches/v7.1.3/0093-soc-mediatek-enable-MT6797-A72-power-sequence.patch",
-    "patches/v7.1.3/0096-regulator-da9211-support-legacy-DA9214-interface.patch",
-    "patches/v7.1.3/0104-regulator-da9211-require-exact-legacy-DA9214-signature.patch",
-    "patches/v7.1.3/0105-arm64-dts-mediatek-enable-legacy-Gemini-DA9214-after-handoff.patch",
-    "patches/v7.1.3/0106-regulator-da9211-use-legacy-DA9214-page-selector.patch",
-    "patches/v7.1.3/0107-regulator-da9211-use-write-only-legacy-page-selector.patch",
-    "patches/v7.1.3/0108-regulator-da9211-reproduce-legacy-page-selector-rmw.patch",
-    "patches/v7.1.3/0109-regulator-da9211-use-vendor-shaped-legacy-i2c-transfers.patch",
-    "patches/v7.1.3/0110-regulator-da9211-use-write-only-selector-explicit-identity-reads.patch",
-    "patches/v7.1.3/0111-soc-mediatek-enable-MT6797-A72-cpu8-one-way.patch",
-    "patches/v7.1.3/0112-soc-mediatek-retry-MT6797-A72-CPU8-after-provider.patch",
-    "patches/v7.1.3/0113-regulator-da9211-preserve-legacy-page-revert-selector.patch",
-}
 MAC_ADDRESS = re.compile(r"(?i)(?<![0-9a-f:])[0-9a-f]{2}(?::[0-9a-f]{2}){5}(?![0-9a-f:])")
 # Reviewed, none a real device's: the project's fixed USB addresses and test values,
 # all-zero and broadcast, and the vendor's public Bluetooth template addresses.
@@ -73,9 +47,6 @@ ALLOWED_MAC_ADDRESSES = {
     "42:00:15:19:82:00", "42:00:15:19:82:01", "42:00:15:19:82:77", "42:00:15:19:82:99",
     "42:00:15:19:83:00", "42:00:15:19:84:00",
 }
-PLACEHOLDER_HOST = re.compile(r"(?i)@(?:[^\s>]+\.)?(?:localhost|example\.[a-z]+)>")
-
-
 class CheckError(RuntimeError):
     """A publication gate failed."""
 
@@ -97,14 +68,6 @@ def changed_paths(root: Path, base: str | None) -> set[str]:
         commit = command(["git", "rev-parse", "--verify", f"{base}^{{commit}}"], root).strip()
         return git_paths(["diff", "--name-only", "--diff-filter=ACMRT", commit, "HEAD"], root)
     return (git_paths(["diff", "--name-only", "--diff-filter=ACMRT", "HEAD"], root)
-            | git_paths(["ls-files", "--others", "--exclude-standard"], root))
-
-
-def added_paths(root: Path, base: str | None) -> set[str]:
-    # Renames are not additions, so renumbering a patch stays quiet.
-    if base:
-        return git_paths(["diff", "--name-only", "--diff-filter=A", base, "HEAD"], root)
-    return (git_paths(["diff", "--name-only", "--diff-filter=A", "HEAD"], root)
             | git_paths(["ls-files", "--others", "--exclude-standard"], root))
 
 
@@ -135,72 +98,6 @@ def mac_addresses(name: str, text: str) -> None:
             line = text.count("\n", 0, match.start()) + 1
             # Never echo the matched address.
             raise CheckError(f"{name}:{line}: possible MAC address; review and redact")
-
-
-def patch_signoffs(text: str) -> list[str]:
-    header = text.split("\n---\n", 1)[0]
-    return [line for line in header.splitlines()
-            if line.startswith("Signed-off-by:") and SYNTHETIC.search(line)]
-
-
-def metadata_debt(root: Path, paths: set[str]) -> tuple[int, int]:
-    raw = (root / DEBT).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != DEBT_SHA256:
-        raise CheckError("historical metadata audit changed; preserve the fixed evidence record")
-    audit = json.loads(raw)
-    known = {entry["path"]: entry for entry in audit["entries"]}
-    historical = 0
-    for name in sorted(paths):
-        if not name.startswith("patches/") or not name.endswith(".patch"):
-            continue
-        path = root / name
-        if not path.exists():
-            continue
-        if path.is_symlink():
-            raise CheckError(f"symlinked patch: {name}")
-        data = path.read_bytes()
-        signatures = patch_signoffs(data.decode("utf-8"))
-        if not signatures:
-            continue
-        record = known.get(name)
-        if (not record or record["sha256"] != hashlib.sha256(data).hexdigest()
-                or signatures != [item["trailer"] for item in record["synthetic_signoffs"]]):
-            raise CheckError(f"new or changed synthetic DCO certification: {name}")
-        historical += 1
-    return historical, len(known)
-
-
-def orphan_patches(root: Path, paths: set[str]) -> int:
-    listed = set()
-    # patches/series-v7.1.3 is the canonical order before the 7.3.8 rebase,
-    # kept so the experiments' links to those patches stay valid.
-    for name in ("series", "series-v7.1.3"):
-        path = root / "patches" / name
-        if path.exists():
-            listed |= {"patches/" + line for line in path.read_text().splitlines()
-                       if line and not line.startswith("#")}
-    orphans = {name for name in paths if name.startswith("patches/") and name.endswith(".patch")
-               and (root / name).exists()} - listed
-    unknown = sorted(orphans - KNOWN_ORPHAN_PATCHES)
-    if unknown:
-        raise CheckError(f"patch not in patches/series: {unknown[0]} ({len(unknown)} in all)")
-    return len(orphans)
-
-
-def placeholder_from(root: Path, paths: set[str], added: set[str]) -> tuple[int, int]:
-    # Existing placeholders are metadata debt: count them, and warn only on a new patch.
-    placeholders = total = 0
-    for name in sorted(paths):
-        if not name.startswith("patches/") or not name.endswith(".patch") or not (root / name).exists():
-            continue
-        total += 1
-        author = re.search(r"(?m)^From: (.*)$", (root / name).read_text().split("\n---\n", 1)[0])
-        if author and not (SYNTHETIC.search(author.group(1)) or PLACEHOLDER_HOST.search(author.group(1))):
-            continue
-        placeholders += 1
-        if name in added:
-            print(f"warning: {name}: placeholder or missing From:", flush=True)
-    return placeholders, total
 
 
 def markdown_links(root: Path, name: str, text: str) -> None:
@@ -304,13 +201,7 @@ def run_fixtures(root: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="gemini-repository-check-",
                                      dir=tempfile.gettempdir()) as scratch:
         environment = dict(os.environ, TMPDIR=scratch, PYTHONDONTWRITEBYTECODE="1")
-        for script in ("test-manifest-series-invariant", "test-source-tree-integrity",
-                       "test-validate-kernel-artifact-provenance", "test-check-repository",
-                       "boot2-device-guard-test.py", "test-build-kernel-backend",
-                       "test-buildbox-preflight", "test-dev-vm-re-shell.sh",
-                       "test-kernel-package-publication",
-                       "test-kernel-source-contract.py", "test-kernel-source-archive.py",
-                       "test-kernel-source-builder.py"):
+        for script in ("test-check-repository", "boot2-device-guard-test.py", "test-dev-vm-re-shell.sh"):
             argv = [str(root / "scripts" / script)]
             if script.endswith(".py"):
                 argv.insert(0, sys.executable)
@@ -340,11 +231,6 @@ def main() -> None:
     else:
         command(["git", "diff", "--check"])
         command(["git", "diff", "--cached", "--check"])
-    historical, audited = metadata_debt(ROOT, tracked | paths)
-    print(f"metadata_debt=unresolved grandfathered_current={historical} audited={audited}", flush=True)
-    print(f"orphan_patches_known={orphan_patches(ROOT, tracked | paths)}", flush=True)
-    placeholders, patches = placeholder_from(ROOT, tracked | paths, added_paths(ROOT, args.base))
-    print(f"placeholder_from_debt={placeholders} of {patches} patches", flush=True)
     for name in sorted(paths):
         try:
             inspect_file(ROOT, name)
@@ -352,12 +238,8 @@ def main() -> None:
             raise CheckError(f"{name}: invalid syntax ({type(error).__name__})") from error
     print(f"changed_files_checked={len(paths)}", flush=True)
     print(f"tree_hygiene_scanned={tree_hygiene(ROOT, tracked)}", flush=True)
-    print(command([sys.executable, str(ROOT / "scripts/experiments-index"), "--check"]), end="", flush=True)
-    print(command([str(ROOT / "scripts/validate-manifest-series")]), end="", flush=True)
     run_fixtures(ROOT)
     print("repository_checks=pass")
-    print("not_run=kernel-build,checkpatch,DT-schemas,device-tests")
-    print("kernel_build_requires=./scripts/build-kernel --backend buildbox")
     print("sensitive_scan=bounded patterns; file-by-file human review remains required")
 
 

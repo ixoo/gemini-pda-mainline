@@ -2,7 +2,7 @@
 
 What is on the I2C1 sensor bus of one Gemini, and what mainline does with it.
 Chronology and exact identities are in the
-[I2C1 sensors experiment](../../experiments/2026-10-06-gemini-i2c1-sensors/README.md).
+[I2C1 sensors experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-06-gemini-i2c1-sensors/README.md).
 
 ## Population
 
