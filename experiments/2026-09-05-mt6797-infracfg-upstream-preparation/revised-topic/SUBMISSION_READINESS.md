@@ -10,7 +10,7 @@ ordering agreement. No upstream message is selected. A later
 [current-mainline build and QEMU validation](../CURRENT_MAINLINE_BUILD.md)
 passes the exact accepted series at upstream `165768bb70265b5c38cf0b73fafd75be235f8b14`;
 it does not resolve the human or maintainer decisions.
-[Integration](https://github.com/ixoo/gemini-pda-mainline/blob/538906df82588885e5f2606cf40901f354c90748/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/revised-topic/INTEGRATION.md)
+[Integration](https://github.com/ixoo/gemini-pda-mainline/blob/d02e40d99feea9030d00a801feb2c3afbe0a2190/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/revised-topic/INTEGRATION.md)
 limits inherited evidence: the historical `mt6797-infracfg-revised-kunit`
 profile was not rebuilt or run on hardware. This review supersedes the old
 readiness packet's pending binding
@@ -83,7 +83,7 @@ ordering. If maintainers select the conversion first, adapt only provider
 integration to its `rst_desc` hook on that exact base. The separate common
 clock cleanup is implemented and validated locally, but is conditional and
 excluded from this topic; its post-publication reset-error ordering would be a
-prerequisite to that adaptation. [Provider compile evidence](https://github.com/ixoo/gemini-pda-mainline/blob/a65946fb8bdd66232e95d61506cb43d27a5d22f6/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/PROVIDER_COMPILE.md)
+prerequisite to that adaptation. [Provider compile evidence](https://github.com/ixoo/gemini-pda-mainline/blob/858bca8fbf8d83b6be3e8f1fa3dfae0d0752e2e2/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/PROVIDER_COMPILE.md)
 does not justify importing the conversion or passive SCPSYS changes here.
 
 ## Per-patch provenance and actual authorship boundary

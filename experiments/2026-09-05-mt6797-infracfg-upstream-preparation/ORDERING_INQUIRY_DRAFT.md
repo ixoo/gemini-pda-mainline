@@ -51,4 +51,4 @@ optional old-DT binding compatibility, bounded tests and the proposed split.
 We are asking only for ordering guidance at this stage.
 
 [conversion]: https://lists.infradead.org/pipermail/linux-mediatek/2026-August/111265.html
-[topic]: https://github.com/ixoo/gemini-pda-mainline/tree/9f0d8170477c742f907eca6b81f951464c994ce9/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/revised-topic
+[topic]: https://github.com/ixoo/gemini-pda-mainline/tree/7773365f72490e77385ed3292b2c54e1951fa080/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/revised-topic

@@ -30,7 +30,7 @@ heard. Two more things this boot measures:
 No kernel change: modules stay modules, as [`0395`](../../patches/proposals/0395-ASoC-aw8738-add-the-AW8736-compatible.patch)
 onward already build. The RAM root gains:
 
-- [`audio-start`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/audio-start): loads the
+- [`audio-start`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/audio-start): loads the
   ten modules in `modules.dep` order and sets the mixer. Init records its one-word result
   and carries on if it fails, like every other step;
 - `amixer`, `aplay`, `arecord` and `/usr/share/alsa`, from
@@ -69,9 +69,9 @@ No signal is produced until a stream runs. No NVRAM, calibration, radio or eMMC 
 
 ## Associated code
 
-- [`audio-start`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/audio-start), the station
-  [`init`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/init) and
-  [`build-station-initramfs.py`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/build-station-initramfs.py).
+- [`audio-start`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/audio-start), the station
+  [`init`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/init) and
+  [`build-station-initramfs.py`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/build-station-initramfs.py).
 
 ## Procedure
 

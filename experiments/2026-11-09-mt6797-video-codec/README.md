@@ -1127,7 +1127,7 @@ playback and power.
 ## Stage 4: VA-API for mpv and qutebrowser (V18 and V20: works; zero-copy with patched Mesa)
 
 One VA-API driver serves both stock Arch Linux ARM `mpv --hwdec=vaapi` and
-QtWebEngine's Chromium decoder. The [package directory](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-09-mt6797-video-codec/libva-v4l2-request/README.md)
+QtWebEngine's Chromium decoder. The [package directory](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-09-mt6797-video-codec/libva-v4l2-request/README.md)
 holds a `PKGBUILD` and two patches for
 [libva-v4l2_request](https://github.com/live-display/libva-v4l2_request)
 (GPL-3.0-or-later, pinned to `cac6ece`):

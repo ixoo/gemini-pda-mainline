@@ -10,7 +10,7 @@
 | Device variant | Named Planet Computers Gemini PDA, MT6797 |
 | Date(s) | 2026-09-05 |
 | Investigator(s) | A53 baseline and queued device tests; initial design by Gemini mainline project |
-| Tracking issue | [Preparation queue](https://github.com/ixoo/gemini-pda-mainline/blob/164c2d3f/project/experiment-queue.json) |
+| Tracking issue | [Preparation queue](https://github.com/ixoo/gemini-pda-mainline/blob/7f964a9a/project/experiment-queue.json) |
 
 ## Question or hypothesis
 
@@ -146,6 +146,6 @@ original artifacts.
 
 ## Follow-up
 
-Track preparation and dependencies in the [queue](https://github.com/ixoo/gemini-pda-mainline/blob/164c2d3f/project/experiment-queue.json).
+Track preparation and dependencies in the [queue](https://github.com/ixoo/gemini-pda-mainline/blob/7f964a9a/project/experiment-queue.json).
 Record each completed packet's exact inputs and validation here or in a linked
 owning experiment; update support claims only after attributable runtime evidence.

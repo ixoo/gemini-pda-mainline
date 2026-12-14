@@ -62,7 +62,7 @@ The separately compiled provider components remain distinct:
   belongs to power-domain lifecycle work and is not a reset-topic prerequisite.
   No SoC/CONN selection or lifetime claim is inferred from its compilation.
 
-Their [isolated compile evidence](https://github.com/ixoo/gemini-pda-mainline/blob/a65946fb8bdd66232e95d61506cb43d27a5d22f6/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/PROVIDER_COMPILE.md)
+Their [isolated compile evidence](https://github.com/ixoo/gemini-pda-mainline/blob/858bca8fbf8d83b6be3e8f1fa3dfae0d0752e2e2/experiments/2026-09-05-mt6797-infracfg-upstream-preparation/PROVIDER_COMPILE.md)
 at project `7029b1368134eef359dc43997bad84b73f426578` established ARM64
 compilation/linkage for only those two proposals. Corrected source hashes are
 `01f33c475e9bbe6ffef504d8247acd618bd53cc563de42abef4ada96b8344646`

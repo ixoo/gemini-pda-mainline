@@ -17,7 +17,7 @@ completed crypto/key ownership, not another finite join-time increase.
 
 Some older documents here link to scripts and tests that were
 [retired on 2026-10-24](PRUNING_2026-10-24.md). They are in
-[the commit before that](https://github.com/ixoo/gemini-pda-mainline/tree/8ef24875d35e/experiments/2026-10-13-mt6797-wifi-native-delivery-probe).
+[the commit before that](https://github.com/ixoo/gemini-pda-mainline/tree/5dfd65a454fa/experiments/2026-10-13-mt6797-wifi-native-delivery-probe).
 
 | Field | Value |
 | --- | --- |

@@ -142,7 +142,8 @@ Gemini-specific description belongs in an upstream board Device Tree.
 The Arch Linux ARM system, its boot image and its microSD card are built in
 [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch), split out on 2026-12-13.
 An emulated Gemini to try them in is in [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu). The kernel, the
-hardware facts and the experiments are here.
+hardware facts and the experiments are here. Records older than 2026-12-13 quote commit ids that have
+since changed; [this table](docs/old-commit-ids.txt) gives the new ones.
 
 ```text
 configs/       reusable and named-experiment kernel configuration fragments

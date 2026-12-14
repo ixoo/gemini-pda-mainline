@@ -619,7 +619,7 @@ Conditions: a clean first Wi-Fi join, and `wlan0` up for the whole run. This ima
   [0636](../../patches/proposals/0636-gnss-mt6797-boot-the-DSP-from-its-firmware-file.patch) makes
   `gnss-mt6797` boot the DSP when the device opens, from
   `/lib/firmware/mediatek/mt6797/gnss_dsp_6797.bin`, the boot header followed by the image, which
-  [`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemian-firmware) builds from `libmnl.so`.
+  [`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemian-firmware) builds from `libmnl.so`.
   [gnss-minihost.c](../2026-11-01-gemini-gnss-stock-trace/gnss-minihost.c) therefore starts at the
   setup frames, and neither it nor this script takes an image. T4 and T5 ran the earlier form, with
   the host booting the DSP. The frames the driver builds equal, byte for byte, those the host sent

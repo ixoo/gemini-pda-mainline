@@ -3,7 +3,7 @@
 Copy this template into the owning experiment. Fill every applicable field
 before calling it ready. This describes one bounded experiment;
 [the roadmap](../docs/ROADMAP.md) owns scheduling. The former readiness
-queue is historical ([last copy](https://github.com/ixoo/gemini-pda-mainline/blob/164c2d3f/project/experiment-queue.json));
+queue is historical ([last copy](https://github.com/ixoo/gemini-pda-mainline/blob/7f964a9a/project/experiment-queue.json));
 readiness now lives in the owning experiment record.
 
 ## Identity and ownership

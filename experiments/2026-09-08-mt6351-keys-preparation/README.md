@@ -27,7 +27,7 @@ needed for this input topic.
 
 ## Separate changes
 
-The [named series](https://github.com/ixoo/gemini-pda-mainline/blob/164c2d3f/patches/series-mt6351-keys-compile) retains the twelve
+The [named series](https://github.com/ixoo/gemini-pda-mainline/blob/7f964a9a/patches/series-mt6351-keys-compile) retains the twelve
 MFD/regulator prerequisites unchanged, followed by:
 
 1. [Failed key reads](../../patches/upstream-4d7d9486/keys/0001-Input-mtk-pmic-keys-ignore-failed-state-reads.patch):
@@ -79,7 +79,7 @@ enables `KEYBOARD_MTK_PMIC`; all 198 previous profiles remain unchanged.
 
 The original focused `dt_binding_check` passed for the key, MFD and regulator schemas with
 all three schema/lint/style completion markers. Direct validation of the original
-[fixture at the original commit](https://github.com/ixoo/gemini-pda-mainline/blob/59ddbf6f57767d7ad11a7ded537b591e64fce03a/experiments/2026-09-08-mt6351-keys-preparation/joint-example.dts)
+[fixture at the original commit](https://github.com/ixoo/gemini-pda-mainline/blob/6feb966af7352898433d1495244f68edcc6515f0/experiments/2026-09-08-mt6351-keys-preparation/joint-example.dts)
 produced empty diagnostics for all three
 selections; long-press mode 3 is correctly rejected. This fixture is an offline
 parent, regulator and power-key example, not a board DTS. The

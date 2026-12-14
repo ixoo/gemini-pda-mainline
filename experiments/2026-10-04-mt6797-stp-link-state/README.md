@@ -25,7 +25,7 @@ A Bluetooth event must not create a separate sequence epoch or require an
 active WMT command. The [receipt](results/validation.json) pins both the selected
 STP implementation and its seven-frame window definition.
 
-Patch [original 0104](https://github.com/ixoo/gemini-pda-mainline/blob/fcca630d04918a30dd3038e3ca46301798ce19d5/patches/proposals/0104-soc-mediatek-share-full-STP-sequence-and-ACK-state.patch)
+Patch [original 0104](https://github.com/ixoo/gemini-pda-mainline/blob/72985a312a3831c1918c5ca0022a19f8dbe9f302/patches/proposals/0104-soc-mediatek-share-full-STP-sequence-and-ACK-state.patch)
 introduces a serialized link helper and places the existing WMT command client
 on it. The production WMT IRQ owner and diagnostic access paths now use the
 embedded shared state. WMT still validates the exact event before mutation,

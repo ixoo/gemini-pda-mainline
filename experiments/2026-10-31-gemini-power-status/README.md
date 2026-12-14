@@ -123,7 +123,7 @@ power state on the console or behind a hotkey. That is not part of S1.
 ## Implementation (S1)
 
 The owner approved S1 on 2026-10-31.
-- [`power-status.c`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/power-status.c):
+- [`power-status.c`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/power-status.c):
   - finds the adapter under `11007000.i2c`;
   - uses SMBus byte reads only;
   - REG14 is read first, and the program stops unless the part number is
@@ -133,7 +133,7 @@ The owner approved S1 on 2026-10-31.
 - **Host test:** a scratch harness swapped in a fake register bus. It checked
   the decoding, that REG0C is never read, that every access is a read, and
   that a wrong part number stops the run.
-- **Station DT:** [`station-dt.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/station-dt.sh)
+- **Station DT:** [`station-dt.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/station-dt.sh)
   enables I2C0. The FAN49101 child stays disabled, and the DT delta is
   checked exactly.
 - **Station profile:** `CONFIG_I2C_CHARDEV=y`.

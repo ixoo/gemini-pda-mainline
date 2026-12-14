@@ -54,7 +54,7 @@ test or any of the checks before a boot2 write.
 - Image 155's `boot.img`, exactly as flashed, with its kernel 7.3.8 from package
   `ee2e1f79fde08d2702af571664ef6c28922f42e5` and its device tree and initramfs.
 - The root is a card built for this with
-  [`build-card.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/build-card.sh) and nothing else, never
+  [`build-card.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/build-card.sh) and nothing else, never
   booted on a device: image SHA-256
   `4f985db6fd06806904d79dc9a6da87d45899b30a6bd2e20a8f39171f6cd91f9e`, 443 packages with
   list SHA-256 `17dfffbf38ce9b078f81194dc1a55f23739bc570f8320dcd9795ca2caa850dc5`,

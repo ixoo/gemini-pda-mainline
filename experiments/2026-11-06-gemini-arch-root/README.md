@@ -61,9 +61,9 @@ Today's decisions:
 - **Removed from the tarball:** `linux-aarch64`, `linux-firmware` and `mkinitcpio`. They
   go in `IgnorePkg`, since only boot-slot writes change the kernel.
 - **Firmware.** The device's own files are copied to `/usr/lib/firmware/mediatek/mt6797/`,
-  with no package owning them, by [`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemian-firmware) from the owner's
+  with no package owning them, by [`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemian-firmware) from the owner's
   Gemian system ([firmware](../../docs/hardware/firmware.md#the-set-the-card-root-carries)).
-  Without that system, [`planet-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/planet-firmware) fetches the same files from Planet's
+  Without that system, [`planet-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/planet-firmware) fetches the same files from Planet's
   own download first (2026-12-13; not yet tried on a card).
   They are never in a published image.
 
@@ -261,9 +261,9 @@ First implementation steps, in order:
 **Changes:**
 - [`configs/gemini-a53-station.fragment`](../../configs/gemini-a53-station.fragment) adds
   `CRYPTO_USER_API_HASH`, `CRYPTO_USER_API_SKCIPHER` and `KEY_DH_OPERATIONS`.
-- The station's [`init`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/init) gains the
+- The station's [`init`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/init) gains the
   handover branch.
-- [`flash-boot2`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/flash-boot2) lifts the
+- [`flash-boot2`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/flash-boot2) lifts the
   disk's read-only flag and its own for the write. It records which were set and sets them
   again on any exit.
 
@@ -316,7 +316,7 @@ left every flag at `0`, and refused a wrong checksum.
 
 ### Step 2 result
 
-**[`build-card.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/build-card.sh), run as root in the dev VM:** `build-card.sh CACHE OUT [SIZE]`.
+**[`build-card.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/build-card.sh), run as root in the dev VM:** `build-card.sh CACHE OUT [SIZE]`.
 
 **What it does:**
 - Fetches the official tarball and its `.sig` over HTTP.
@@ -372,7 +372,7 @@ and user to iwd.
 
 ### Step 3 result
 
-**The [`gemini-base`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemini-base/PKGBUILD) package**, `arch=any`, MIT. It contains:
+**The [`gemini-base`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemini-base/PKGBUILD) package**, `arch=any`, MIT. It contains:
 - `gemini-modules.service`: `depmod`, then no alias index;
 - `modules-load.d` entries for the lid, LEDs and vibrator;
 - `gemini-audio.service` running the station's own `audio-start`;
@@ -491,7 +491,7 @@ Throughout, nothing writes the eMMC.
    mounted.
 4. Send the card image gzip-compressed over USB SSH, and write it with `dd` and `sync`.
    Read the first 4 GiB back and require the image's SHA-256.
-5. Mount `mmcblk1p1` read-write and run [`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemian-firmware)
+5. Mount `mmcblk1p1` read-write and run [`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemian-firmware)
    `/mnt/data/data/system.img` on it, which copies the six files and checks each hash. Record
    its output, then unmount.
 6. Record SHA-256 of `boot`, `boot2`, `lk`, `nvram`, `nvdata` and `proinfo`, by GPT name
@@ -3093,7 +3093,7 @@ and can be set there. Installed on card-32 the same day.
 
 - `power-profiles` is a small D-Bus service on `org.freedesktop.UPower.PowerProfiles`, the
   name Noctalia already looks for, so Noctalia needs no patch or setting. It runs
-  [`cpu-profile`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemini-base/cpu-profile), whose values come from the
+  [`cpu-profile`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemini-base/cpu-profile), whose values come from the
   [measurement](../2026-11-06-gemini-power-management/README.md#result-power-save-is-four-cpus-capped-2026-12-12).
 - The first client starts it over D-Bus. It has no timer; it stays at about 5 MB.
 - Root and `wheel` may set a profile, anyone may read it. A change is refused while the
@@ -3102,7 +3102,7 @@ and can be set there. Installed on card-32 the same day.
   Since 86 they are parked while a hot load keeps more than two CPUs busy
   ([T13](../2026-11-01-mt6797-all-cores/README.md)).
 - Wi-Fi power save (87, owner, 2026-12-13) is off in `performance` on the charger, for quicker
-  answers, and on otherwise. [`wifi-power-save`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemini-base/wifi-power-save) sets it at a profile
+  answers, and on otherwise. [`wifi-power-save`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemini-base/wifi-power-save) sets it at a profile
   change, when the charger chip changes, and when the wireless device appears. 87 (`1f516325…`) is
   built, and the script chose correctly in eight cases against stand-in files. Installed
   2026-12-13 (boot `f1948c32`). Power save read off in `performance` with the cable in, on in the other
@@ -3144,7 +3144,7 @@ was left set. Rollback: gemini-base 79.
 #### The profile follows the charger (gemini-base 82, owner, 2026-12-12)
 
 The owner asked for performance when plugged in and balanced on battery. Noctalia's battery
-hooks already run [`idle-timeout`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemini-base/idle-timeout) for the screen timeout, so it
+hooks already run [`idle-timeout`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemini-base/idle-timeout) for the screen timeout, so it
 sets the profile too, through the same D-Bus service.
 
 - It acts only when the source changes, remembered in `~/.local/state/gemini/power-source`.

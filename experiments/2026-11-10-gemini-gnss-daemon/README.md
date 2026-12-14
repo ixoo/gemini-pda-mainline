@@ -35,7 +35,7 @@ what it sends. Positions came only from offline solvers run on private captures.
 
 ## What it is
 
-[gnss-mt6797d](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/gnss-mt6797d), Python 3 with the standard library only, written from the protocol
+[gnss-mt6797d](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/gnss-mt6797d), Python 3 with the standard library only, written from the protocol
 facts in [the driver notes](../../docs/hardware/gemini-gnss-driver.md); it contains no vendor code.
 
 - **Host side:** opens `/dev/gnss0`, sends the setup commands, then each second the frames
@@ -56,21 +56,21 @@ facts in [the driver notes](../../docs/hardware/gemini-gnss-driver.md); it conta
     GeoClue's NMEA source. It goes to group `geoclue`, which GeoClue runs as, mode 0660.
 - **Records:** `--record FILE` keeps both directions in the `frames.log` format; `--replay FILE`
   decodes one and prints NMEA.
-- [gnss-mt6797.service](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/gnss-mt6797.service) loads the module, runs the daemon and adds the pty to
+- [gnss-mt6797.service](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/gnss-mt6797.service) loads the module, runs the daemon and adds the pty to
   gpsd with `gpsdctl` through `/run/gpsd.sock`, which `gpsd.socket` provides. It is not enabled:
   starting it switches the GPS radio on.
-- [geoclue-gnss-mt6797.conf](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/geoclue-gnss-mt6797.conf), installed as
+- [geoclue-gnss-mt6797.conf](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/geoclue-gnss-mt6797.conf), installed as
   `/etc/geoclue/conf.d/90-gnss-mt6797.conf`, points GeoClue's `[network-nmea]` source at the socket.
-- [noctalia-plugin.toml](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/noctalia-plugin.toml), [noctalia-shortcut.luau](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/noctalia-shortcut.luau)
-  and [noctalia-indicator.luau](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/noctalia-indicator.luau), the Noctalia 5 plugin `gemini/gnss`,
+- [noctalia-plugin.toml](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/noctalia-plugin.toml), [noctalia-shortcut.luau](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/noctalia-shortcut.luau)
+  and [noctalia-indicator.luau](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/noctalia-indicator.luau), the Noctalia 5 plugin `gemini/gnss`,
   installed as `plugin.toml`, `shortcut.luau` and `indicator.luau`: a control-center tile
   (`gemini/gnss:toggle`) and a bar indicator (`gemini/gnss:indicator`). Each polls
   `systemctl is-active gnss-mt6797.service` every 2 s, shows on or off, and starts or stops the
   service on click, with a notification if that fails. Nothing else starts the GPS.
-- [gnss-mt6797.rules](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/gnss-mt6797.rules), a polkit rule: the user at the device's active local
+- [gnss-mt6797.rules](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/gnss-mt6797.rules), a polkit rule: the user at the device's active local
   session may start, stop and restart `gnss-mt6797.service` without a password. Every other unit
   and action keeps polkit's normal rules.
-- [PKGBUILD](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/PKGBUILD) packages all of it, depending on `gpsd`, `geoclue` and `polkit`, for the
+- [PKGBUILD](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/PKGBUILD) packages all of it, depending on `gpsd`, `geoclue` and `polkit`, for the
   Arch root to build next to `gemini-base`. The plugin goes to `/usr/share/noctalia/plugins/gnss/`.
 
 ## Noctalia
@@ -117,7 +117,7 @@ GeoClue version.
 
 ## Offline tests
 
-[test-offline.py](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-10-gemini-gnss-daemon/test-offline.py) takes two private captures: T5's (`gnss-minihost.c` on
+[test-offline.py](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-10-gemini-gnss-daemon/test-offline.py) takes two private captures: T5's (`gnss-minihost.c` on
 `/dev/gnss0`) and step 6's (stock host, outdoors). It prints counts only. All ten checks pass:
 
 | Check | Result |

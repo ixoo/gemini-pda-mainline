@@ -194,7 +194,7 @@ admission. Shared transport and deployment mechanisms belong in `scripts/`;
 experiment-specific policy and immutable receipts remain in experiments.
 
 The [roadmap](ROADMAP.md) owns priorities and acceptance gates. The
-historical [workstream registry](https://github.com/ixoo/gemini-pda-mainline/blob/164c2d3f/project/workstreams.json)
+historical [workstream registry](https://github.com/ixoo/gemini-pda-mainline/blob/7f964a9a/project/workstreams.json)
 was coordination metadata, never authority to build, deploy or promote
 hardware support; the roadmap alone orders work since 2026-10-05.
 

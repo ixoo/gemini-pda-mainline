@@ -94,7 +94,7 @@ The subsequent key integration results below are separate from that audit.
 
 The four existing key error/duration patches apply unchanged to the selected
 Linux 7.1.3 driver and binding. The new
-[original compile series](https://github.com/ixoo/gemini-pda-mainline/blob/052f59375abca9ce0abd927d553e89f94b50a003/patches/series-a53-pmic-keys-compile) extends the service
+[original compile series](https://github.com/ixoo/gemini-pda-mainline/blob/d43dc85454d766fecb1baf1d576848890cd20d11/patches/series-a53-pmic-keys-compile) extends the service
 foundation with only those four patches in canonical order. It omits the
 independent topic's duplicate chip data and MFD additions. All 94 actual-function
 regression cases pass against this integrated source; source hashes and limits
@@ -137,7 +137,7 @@ performed. The live policy observation still gates key-node admission.
 
 The narrower key profile above is retired in favor of
 `mt6797-a53-c1-compile`; its commands and receipt retain their original commit
-identities. The current [series](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/patches/series-a53-c1-compile) selects the
+identities. The current [series](https://github.com/ixoo/gemini-pda-mainline/blob/ceed5b1bb/patches/series-a53-c1-compile) selects the
 same four key fixes and two existing RTC fixes in canonical order. Both RTC
 patches apply unchanged; the actual alarm handler passes 160 cases and the
 wake callbacks pass 16 cases. The [RTC receipt](results/rtc-integration.json)
@@ -152,7 +152,7 @@ callbacks, and gpio-keys compiles. Only the inherited unused CPU rollback
 callback warning remains. No DT or binding changed, so no new schema check
 was run.
 
-The current [fragment](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/configs/gemini-a53-c1-compile.fragment) builds
+The current [fragment](https://github.com/ixoo/gemini-pda-mainline/blob/ceed5b1bb/configs/gemini-a53-c1-compile.fragment) builds
 RTC and gpio-keys in and compiles the PM callbacks. It disables automatic RTC
 system-clock synchronization so that a future test can classify the RTC first.
 Suspend compilation is not suspend admission. DT remains unchanged: no key
@@ -225,7 +225,7 @@ observer, tool, candidate or device access is added by this review.
 
 ## Bounded RTC reads and IRQ diagnostics
 
-Two logical [C1 series](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/patches/series-a53-c1-compile) additions address
+Two logical [C1 series](https://github.com/ixoo/gemini-pda-mainline/blob/ceed5b1bb/patches/series-a53-c1-compile) additions address
 the observation review's driver gaps. Counter reads allow at most three
 bulk/seconds pairs, returning `-EAGAIN` when all are inconsistent. A successful
 third pair still returns normally; transport errors return immediately, and

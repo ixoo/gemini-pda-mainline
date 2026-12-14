@@ -20,7 +20,7 @@ queue can lose a packet that the peer believes was accepted.
 
 Two logical patches prepare that boundary:
 
-- [original 0105](https://github.com/ixoo/gemini-pda-mainline/blob/fcca630d04918a30dd3038e3ca46301798ce19d5/patches/proposals/0105-soc-mediatek-ignore-out-of-window-full-STP-ACK-credit.patch)
+- [original 0105](https://github.com/ixoo/gemini-pda-mainline/blob/72985a312a3831c1918c5ca0022a19f8dbe9f302/patches/proposals/0105-soc-mediatek-ignore-out-of-window-full-STP-ACK-credit.patch)
   corrects the earlier helper's strict out-of-window ACK refusal. The selected
   Gemian `stp_process_rxack()` grants credit only when an ACK matches a transmitted
   sequence. Its caller still accepts a new receive sequence when that ACK grants

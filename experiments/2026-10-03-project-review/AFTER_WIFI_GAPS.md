@@ -397,7 +397,7 @@ settled from source are dropped here; what remains:
 - **Board differences.** X20 addresses do not carry over: its `0x6b` is an
   MT6313 buck, while the Gemini has a BQ25896 there.
 
-The [workstream registry](https://github.com/ixoo/gemini-pda-mainline/blob/164c2d3f/project/workstreams.json) keeps owners; this
+The [workstream registry](https://github.com/ixoo/gemini-pda-mainline/blob/7f964a9a/project/workstreams.json) keeps owners; this
 section only orders the work. Start now with the offline items of steps 1, 2
 and 6; the installed version-read candidate is consumed, so build and
 schedule boot C1 next (see the 2026-10-04 review under Current plan).

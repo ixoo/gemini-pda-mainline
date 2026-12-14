@@ -54,12 +54,12 @@ it holds, the methodology is revised separately.
   `7.1.3-gemini-a53-station`.
 - **Configuration:** the soak profile's fragments plus
   [`gemini-a53-station.fragment`](../../configs/gemini-a53-station.fragment).
-- **RAM root:** built by [`build-station-initramfs.py`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/build-station-initramfs.py)
+- **RAM root:** built by [`build-station-initramfs.py`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/build-station-initramfs.py)
   from the retained soak RAM root. That root supplies busybox, dropbear, the
   SSH keys, the keymap, the Wi-Fi firmware and the Wi-Fi tools.
-- **Boot image:** composed by [`compose-station.py`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/compose-station.py) with
+- **Boot image:** composed by [`compose-station.py`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/compose-station.py) with
   the soak candidates' container and LK checks.
-- **Release variant:** [`release/`](https://github.com/ixoo/gemini-pda-mainline/tree/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/release) replaces that parent with a public one for
+- **Release variant:** [`release/`](https://github.com/ixoo/gemini-pda-mainline/tree/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/release) replaces that parent with a public one for
   `mt6797-a53-release`; see [release readiness](../../docs/RELEASE_READINESS.md#release-ram-root).
 
 ## The change
@@ -95,8 +95,8 @@ a 1 MiB log buffer.
   - the local version and the log buffer;
   - one new module-only option, `CRYPTO_BENCHMARK=m`, which nothing loads.
 
-**The RAM root** ([`initramfs/`](https://github.com/ixoo/gemini-pda-mainline/tree/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs)):
-- [`init`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/init):
+**The RAM root** ([`initramfs/`](https://github.com/ixoo/gemini-pda-mainline/tree/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs)):
+- [`init`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/init):
   - mounts devtmpfs, proc, sys, devpts and a `/run` tmpfs;
   - installs the busybox applets;
   - caps the tmpfs root at 1 GiB;
@@ -112,20 +112,20 @@ a 1 MiB log buffer.
     image, which leaves that out, gets no such reset;
   - then hands over to busybox init.
   - No step holds the boot: a failure is recorded and the rest still runs.
-- [`inittab`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/inittab):
-  - [`usb-ssh`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/usb-ssh) and [`console-shell`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/console-shell)
+- [`inittab`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/inittab):
+  - [`usb-ssh`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/usb-ssh) and [`console-shell`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/console-shell)
     are respawned;
   - at shutdown it syncs and unmounts `/mnt/data`, falling back to
     read-only if the unmount fails.
-- [`usb-ssh`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/usb-ssh): `usb0` at `10.15.19.82/24` and dropbear,
+- [`usb-ssh`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/usb-ssh): `usb0` at `10.15.19.82/24` and dropbear,
   key-only, with no idle, session or file-size limits.
-- [`console-shell`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/console-shell): a login shell on tty1 with the
+- [`console-shell`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/console-shell): a login shell on tty1 with the
   Gemini keymap.
 - The parent's logger, seal, reboot wrapper and bounded session scripts are
   dropped. `mac.ko` is placed under `lib/modules/<release>/`.
 
 **Lid handling (owner request after the first boot).**
-- [`station-dt.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/station-dt.sh) derives the station board tree from the
+- [`station-dt.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/station-dt.sh) derives the station board tree from the
   package's `wifi-service` tree (revised after boot `bac0f387`, below):
   - the hall node from 0074 is enabled: GPIO66, active-low,
     `EV_SW/SW_LID`, GPIO mode, no pull setting. Until station 20 it was
@@ -158,11 +158,11 @@ a 1 MiB log buffer.
     console (`TIOCL_BLANKEDSCREEN`) once a second and powers the backlight
     down while it is blanked. The backlight is therefore off while the lid
     is closed or the console is blanked.
-  - busybox has no `setterm`, so [`initramfs/setterm`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/setterm)
+  - busybox has no `setterm`, so [`initramfs/setterm`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/setterm)
     implements `--blank N` (0 to 60 minutes, 0 off) and writes to tty1, so
     it works from SSH too.
 - **Flashing boot2 from the station** (owner decision, 2026-10-30):
-  [`initramfs/flash-boot2`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/flash-boot2) `IMAGE SHA256`.
+  [`initramfs/flash-boot2`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/flash-boot2) `IMAGE SHA256`.
   - **It refuses unless:**
     - the image is exactly 16 MiB with that SHA-256;
     - exactly one `mmcblk0` partition is named `boot2`;
@@ -174,7 +174,7 @@ a 1 MiB log buffer.
     matching full readback.
   - Selecting boot2 at the next boot stays a physical owner action. This
     replaces the round trip through Gemian's installer for station images.
-- [`backlight-policy.c`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/backlight-policy.c), named `lid-guard` until 2026-11-03,
+- [`backlight-policy.c`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/backlight-policy.c), named `lid-guard` until 2026-11-03,
   is a small static program, respawned by init. Older entries here use the old
   name. The kernel's `gemini-lid` module has since taken over the lid; the program
   keeps the brightness keys and fades. Since 2026-11-06 it also takes CPUs 1–7
@@ -235,9 +235,9 @@ a 1 MiB log buffer.
   [`series-a53-station`](../../patches/series-a53-station), and the
   `mt6797-a53-station` profile in [`kernel/manifest.json`](../../kernel/manifest.json).
 - [`gemini-a53-station.fragment`](../../configs/gemini-a53-station.fragment).
-- [`initramfs/`](https://github.com/ixoo/gemini-pda-mainline/tree/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs), [`build-station-initramfs.py`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/build-station-initramfs.py),
-  [`station-dt.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/station-dt.sh), [`backlight-policy.c`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/backlight-policy.c) and
-  [`compose-station.py`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/compose-station.py).
+- [`initramfs/`](https://github.com/ixoo/gemini-pda-mainline/tree/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs), [`build-station-initramfs.py`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/build-station-initramfs.py),
+  [`station-dt.sh`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/station-dt.sh), [`backlight-policy.c`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/backlight-policy.c) and
+  [`compose-station.py`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/compose-station.py).
 - `backlight-policy` is built with `gcc -static -O2 -Wall -Wextra -Werror` on
   aarch64 (in the VM) and passed to the composer in its tools directory.
 
@@ -996,7 +996,7 @@ At the owner's request, the profile `mt6797-a53-station-dvfs-btf` measured what 
 the function tracers add to the station's boot image now that the RAM root is
 xz-compressed. It was built, never booted, and retired from the manifest on 2026-12-10;
 its fragment is kept at commit
-[`3fe328e0a`](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/configs/gemini-a53-station-btf.fragment).
+[`3fe328e0a`](https://github.com/ixoo/gemini-pda-mainline/blob/ceed5b1bb/configs/gemini-a53-station-btf.fragment).
 It set full DWARF debug info (BTF cannot use arm64 defconfig's reduced info),
 `DEBUG_INFO_BTF`, `DEBUG_INFO_BTF_MODULES`, `FUNCTION_TRACER`, `DYNAMIC_FTRACE` and
 `IKHEADERS=m`.
@@ -1376,7 +1376,7 @@ before schedutil, for gemini-base's performance profile. Design, test plan and r
 
 ## FM and GNSS firmware in `firmware-get` (2026-11-07)
 
-[`release/firmware-get`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/release/firmware-get) now also copies `mt6631_fm_v1_patch.bin`,
+[`release/firmware-get`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/release/firmware-get) now also copies `mt6631_fm_v1_patch.bin`,
 `mt6631_fm_v1_coeff.bin` and the GNSS DSP image `gnss_dsp_6797.bin`, cut out of `libmnl.so`, into
 `/lib/firmware/mediatek/mt6797/`, with the hashes in the
 [firmware table](../../docs/hardware/firmware.md#the-set-the-card-root-carries). The three Wi-Fi
@@ -1402,7 +1402,7 @@ new boot2 hash. None has been composed or booted.
 followed by the image, 61,546 bytes, which `gnss-mt6797` loads to boot the DSP
 ([0636](../../patches/proposals/0636-gnss-mt6797-boot-the-DSP-from-its-firmware-file.patch)).
 `firmware-get` rebuilds the header from `libmnl.so` with busybox `od` and `awk`, as
-[`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemian-firmware) does, described with the
+[`gemian-firmware`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemian-firmware) does, described with the
 [firmware table](../../docs/hardware/firmware.md#the-set-the-card-root-carries). Retested the same
 way: all six with the new hash, `ready` again, `ready-mismatch-gnss_dsp_6797.bin` for the old
 image-only file in place, and `ready-missing-gnss_dsp_6797.bin` with `WIFI_RAM_CODE_6797` copied

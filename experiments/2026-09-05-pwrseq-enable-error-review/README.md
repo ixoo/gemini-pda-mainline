@@ -15,7 +15,7 @@
 ## Question and provenance
 
 Does a failed `pwrseq_unit_enable()` still reach `post_enable`, whose return
-can hide the original failure? The earlier [provider-ownership review](https://github.com/ixoo/gemini-pda-mainline/blob/52b5e3288a932957b1afb1671dd8cddecfa7d252/experiments/2026-09-05-mt6797-wifi-contract/PROVIDER_OWNERSHIP.md)
+can hide the original failure? The earlier [provider-ownership review](https://github.com/ixoo/gemini-pda-mainline/blob/46c8c349f7239aecb2450e829b3a50f2e1112380/experiments/2026-09-05-mt6797-wifi-contract/PROVIDER_OWNERSHIP.md)
 identified this at project upstream and stable pins. This investigation checks
 current public snapshots before proposing any duplicate implementation.
 

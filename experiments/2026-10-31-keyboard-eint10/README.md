@@ -41,7 +41,7 @@ emulation. A negative result narrows that problem too.
 
 ## Design
 
-- **[0375](https://github.com/ixoo/gemini-pda-mainline/blob/85a8f230a11405bd6f36426a5d61f2b5ed169480/patches/proposals/0375-Input-matrix_keypad-add-an-experiment-only-scan-mode.patch)**
+- **[0375](https://github.com/ixoo/gemini-pda-mainline/blob/091cd8eff0d69224b08ec1025beb8da715e9135e/patches/proposals/0375-Input-matrix_keypad-add-an-experiment-only-scan-mode.patch)**
   (experiment only) adds a writable `matrix_keypad.poll_override`, read at
   probe: 0 keeps the DT's 20 ms polling, below 0 forces row interrupts.
   Unbinding and binding `keyboard-matrix` switches modes on one boot. A
@@ -251,10 +251,10 @@ The counters contradict the expected path. `handle_nested_irq()` counts
 only a row interrupt that is enabled, so rows that never counted were
 disabled whenever EINT10 dispatched to them. Yet scans ran and reported
 keys. Rather than guess, station 17 adds tracing:
-- [0379](https://github.com/ixoo/gemini-pda-mainline/blob/85a8f230a11405bd6f36426a5d61f2b5ed169480/patches/proposals/0379-Input-matrix_keypad-add-experiment-only-scan-tracing.patch):
+- [0379](https://github.com/ixoo/gemini-pda-mainline/blob/091cd8eff0d69224b08ec1025beb8da715e9135e/patches/proposals/0379-Input-matrix_keypad-add-experiment-only-scan-tracing.patch):
   `matrix_keypad.trace_scans` logs each row IRQ, start, and interrupt-mode
   scan with its row words;
-- [0380](https://github.com/ixoo/gemini-pda-mainline/blob/85a8f230a11405bd6f36426a5d61f2b5ed169480/patches/proposals/0380-pinctrl-aw9523-add-experiment-only-interrupt-tracing.patch):
+- [0380](https://github.com/ixoo/gemini-pda-mainline/blob/091cd8eff0d69224b08ec1025beb8da715e9135e/patches/proposals/0380-pinctrl-aw9523-add-experiment-only-interrupt-tracing.patch):
   `pinctrl_aw9523.trace_irq` logs each expander interrupt thread run with
   its port values, changed bits and nested dispatches.
 

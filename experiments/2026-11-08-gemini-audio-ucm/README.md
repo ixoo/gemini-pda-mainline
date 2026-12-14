@@ -31,8 +31,8 @@ mixer wrong, or a tone is not heard on the selected output.
 
 ## Design
 
-- [`HiFi.conf`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-08-gemini-audio-ucm/ucm2/Gemini/HiFi.conf), and its entry,
-  [`mt6797-mt6351.conf`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-08-gemini-audio-ucm/ucm2/conf.d/mt6797-mt6351/mt6797-mt6351.conf). The entry's directory
+- [`HiFi.conf`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-08-gemini-audio-ucm/ucm2/Gemini/HiFi.conf), and its entry,
+  [`mt6797-mt6351.conf`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-08-gemini-audio-ucm/ucm2/conf.d/mt6797-mt6351/mt6797-mt6351.conf). The entry's directory
   assumes the card's driver name is `mt6797-mt6351`; the test prints it.
 - The [card routing](../../patches/proposals/0399-ASoC-mt6797-add-the-Gemini-speaker-amplifiers.patch)
   feeds the AW8736 inputs from the headphone outputs, as stock's `OpenSpeakerPath` does. So both

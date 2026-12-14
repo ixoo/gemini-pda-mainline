@@ -704,7 +704,7 @@ failing case, not its cause.
    logged); the timer wake itself (above).
 
 **Prepared fix, shipped in gemini-base 79, untested** (2026-12-12).
-[`wifi-start`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-11-06-gemini-arch-root/gemini-base/wifi-start) now
+[`wifi-start`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-11-06-gemini-arch-root/gemini-base/wifi-start) now
 returns only once a netdev with `phy80211` exists (at most 10 s, then
 `on-no-netdev` and exit 0), plus 1 s. iwd starts after it on both paths: at
 boot through `gemini-wifi.service` (`Before=iwd.service`), and after a

@@ -60,7 +60,7 @@ runs on push to `main` and on pull requests again; it had been manual-only since
 template. The experiment queue, workstream registry, upstream-topic inventory,
 label and milestone inventories and the issue backlog were last meaningful in
 September and are replaced by the roadmap; their final copies are at
-[commit 164c2d3f](https://github.com/ixoo/gemini-pda-mainline/tree/164c2d3f/project),
+[commit 164c2d3f](https://github.com/ixoo/gemini-pda-mainline/tree/7f964a9a/project),
 and the documents that linked to them now point there. GitHub issues #1–#30,
 untouched since 2026-07-11, were closed on 2026-10-05 with a pointer to the
 roadmap and the historical backlog; #34 went from P0 to P2 as a watch item.

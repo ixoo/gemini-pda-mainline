@@ -55,8 +55,8 @@ Two fragments, each added to a named profile cloned from
 
 | Profile | Adds |
 | --- | --- |
-| `mt6797-a53-station-dvfs-rcu-lazy` | [`gemini-a53-station-rcu-lazy.fragment`](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/configs/gemini-a53-station-rcu-lazy.fragment): `RCU_EXPERT`, `RCU_NOCB_CPU`, `RCU_NOCB_CPU_DEFAULT_ALL`, `RCU_LAZY`, lazy on by default |
-| `mt6797-a53-station-dvfs-rcu-lazy-hz100` | the same plus [`gemini-a53-station-hz100.fragment`](https://github.com/ixoo/gemini-pda-mainline/blob/3fe328e0a/configs/gemini-a53-station-hz100.fragment): `HZ_100` |
+| `mt6797-a53-station-dvfs-rcu-lazy` | [`gemini-a53-station-rcu-lazy.fragment`](https://github.com/ixoo/gemini-pda-mainline/blob/ceed5b1bb/configs/gemini-a53-station-rcu-lazy.fragment): `RCU_EXPERT`, `RCU_NOCB_CPU`, `RCU_NOCB_CPU_DEFAULT_ALL`, `RCU_LAZY`, lazy on by default |
+| `mt6797-a53-station-dvfs-rcu-lazy-hz100` | the same plus [`gemini-a53-station-hz100.fragment`](https://github.com/ixoo/gemini-pda-mainline/blob/ceed5b1bb/configs/gemini-a53-station-hz100.fragment): `HZ_100` |
 
 - `RCU_NOCB_CPU_DEFAULT_ALL` stands in for `rcu_nocbs=all`, so the
   `CONFIG_CMDLINE` that the station RAM root and the card share does not

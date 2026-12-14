@@ -105,7 +105,7 @@ job `1768fe04b7ca814ba382c7c0ba1e58760e7c88ad-mt6797-a53-station-dvfs-m1`, packa
 series (`0678`, `0679` from other sessions), and of the modules only
 `mt6797-spm-sleep.ko` changes; every DVFS module is identical.
 
-Station init: the [station `init`](https://github.com/ixoo/gemini-pda-mainline/blob/4dc5cf370b2acaf94ca4a83aa16a61b9c96658df/experiments/2026-10-30-mainline-dev-station/initramfs/init)
+Station init: the [station `init`](https://github.com/ixoo/gemini-pda-mainline/blob/cd7503205315b1aa4f125ff8af2c4b310dda3e98/experiments/2026-10-30-mainline-dev-station/initramfs/init)
 loads whichever of those five modules the image carries, in that order, and
 then sets every policy to schedutil. If the tree has the CCI but the driver did
 not bind (a deferred probe still loads), it unloads the CCI and cpufreq-dt
