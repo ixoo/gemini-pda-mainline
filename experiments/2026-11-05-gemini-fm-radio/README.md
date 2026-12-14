@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-05-gemini-fm-radio` |
-| Status | `running`: FM works on mainline: a V4L2 radio, `/dev/radio0`, with tuning, seek and RDS (F1 to F3), and its audio on the headphones through the AFE (F5c). The headset cable is the antenna. The output measured mono at about -72 dBm (F6); stereo is not shown |
+| Status | `running`: FM works on mainline: a V4L2 radio, `/dev/radio0`, with tuning, seek and RDS (F1 to F3), and its audio on the headphones through the AFE (F5c). The headset cable is the antenna. One station measured mono at about -72 dBm (F6). The owner has heard stereo; it is not measured |
 | Subsystem | MT6631 FM receiver behind CONSYS, STP task 1, AFE second I2S input |
 | Device variant | Planet Computers Gemini PDA, MT6797X, boot2 station |
 | Date(s) | 2026-11-05 |
@@ -1273,6 +1273,12 @@ produces stereo with a stronger signal.
 A repeat on a stronger signal (a better-placed headset cable, near a window,
 or a station known to broadcast in stereo) decides that, with the same
 tools and no new code.
+
+## The owner's report: stereo (2026-12-13)
+
+The owner, with a wired headset: "it was working in stereo, no issue there either", and "I remember clearly having heard stereo". No date or station
+was given. F6 measured one station at about -72 dBm and left a stronger signal open, so the two do not conflict. The driver sends stereo by default.
+A scan that would measure the channels on several stations was prepared and not run, by the owner's choice.
 
 ## Follow-up
 

@@ -141,7 +141,7 @@ From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit
 | Display, touch and free GPU drivers | Bluetooth: music and headset calls, tested with one headset | GNSS position |
 | Speakers, headphones, microphone | USB devices: right port only, set up by hand | External display |
 | Video decoding in hardware (H.264, HEVC, VP9) | All ten cores: on the charger, in Performance | |
-| Sleep and wake, lid, charge limit while running | FM radio: by hand, mono | |
+| Sleep and wake, lid, charge limit while running | FM radio: started by hand, with a wired headset as the antenna | |
 | microSD at full UHS speed | Light, proximity and motion sensors: no automatic use | |
 | | Front camera: video calls in the browser, colours tuned for one light | |
 | Updates with `pacman` | Battery life: about 47 mA asleep at best | |
