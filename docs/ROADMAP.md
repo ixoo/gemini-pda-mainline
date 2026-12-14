@@ -60,6 +60,10 @@ What is left, in order:
   ([deep-suspend record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md)).
 - **The suspended draw.** About 47 mA asleep against 41-45 mA on the stripped D3
   configuration. Holding the A53 rail at its floor saves only 1 mA; the rest of the gap is not traced to a driver yet.
+  Gemian, on the same Gemini and with Wi-Fi powered, draws 38 mA
+  ([side by side](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md#gemian-and-this-system-side-by-side-2026-12-14)).
+  Next, after the release: find what Gemian turns off that we leave on, from its suspend path and its live
+  state, reverse-engineering its kernel where needed (owner, 2026-12-14).
 - **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144. With the driver and
   start-up fixes it rejoined 7 of 7 times on image 155; watch daily use.
 - **The A72s**: in use in the performance profile on the charger; asleep the station draws 49.5 mA with their supply
