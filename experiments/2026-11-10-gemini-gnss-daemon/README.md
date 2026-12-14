@@ -8,7 +8,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-10-gemini-gnss-daemon` |
-| Status | `running`: the daemon boots the DSP and reports every second on the Gemini, indoors and without a position (2026-12-13); the DSP sometimes goes silent, cause unknown; web pages get no location yet because GeoClue's agent lacks a library; a position needs open sky |
+| Status | `running`: the daemon boots the DSP and reports every second on the Gemini, indoors and without a position (2026-12-13); the DSP sometimes goes silent, cause unknown; a made-up position reaches a web page in qutebrowser; a real one needs open sky |
 | Subsystem | GNSS userspace, `gnss-mt6797`, gpsd |
 | Device variant | Gemini PDA (MT6797X), Arch card root |
 | Date(s) | 2026-11-10, 2026-12-13 |
@@ -193,3 +193,19 @@ Indoors, so no position was expected, and none came.
   must approve each application, does not start: `libnotify.so.4` is missing. Arch lists it as optional for GeoClue. Package 2 depends on it.
 
 **Not shown:** a position on the Gemini, gpsd or GeoClue passing one on, the Noctalia tile, or Google Maps.
+
+## A web page gets a position, from made-up data (2026-12-13)
+
+The owner approved installing `libnotify`. Same boot. A stand-in for the daemon wrote a landmark's position to GeoClue's socket, with the GPS off, and a
+local page asked for the location.
+
+- **GeoClue:** with `libnotify` 0.8.9 its agent starts, and `where-am-i` gets the position, described "GPS GGA+RMC".
+- **qutebrowser waited forever, because of Qt.** It asked GeoClue for accuracy 0, "none". GeoClue offered 8, its best. Qt's GeoClue plugin
+  (6.12.1) takes the level from the preferred positioning methods, which QtWebEngine (6.140.0) leaves unset. A PyQt script behaved the same, and
+  got the position once it set them.
+- **Fix:** `qt-location.c` in `gemini-base` 90, preloaded by the qutebrowser wrapper, sets them. The page then got the right position, with the installed
+  package too. Not reported to Qt yet.
+- **Restart:** with package 2 installed, the service came back by itself after the daemon was killed, and stayed off after a normal stop. No DSP stall
+  came up to try it on.
+
+**Not shown:** a real position, Google Maps, or the page's permission question, which the test profile answered in advance.
