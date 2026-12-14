@@ -23,21 +23,20 @@ was: without the side key, the Gemini starts it as before.
 | 8 | Everything has run on one unit | Other variants, keyboards and firmware versions are unknown | One other unit before the announcement, or an announcement that says so |
 | 9 | Image 158 slept at 62 to 67 mA against 47 mA before ([record](../experiments/2026-11-01-mt6797-all-cores/README.md)) | Battery life | Fixed in image 159: 49.5 mA asleep, with the A72s' supply off while they are down (patch 1045) |
 
-## Repositories (one split, the others proposed)
+## Repositories (two split, the others to come)
 
 `gemini-pda-*`, since `gemini-*` alone reads as Google's Gemini.
 
 | Repository | Holds | From here |
 | --- | --- | --- |
 | `gemini-pda-mainline` | The front door: what it is, support matrix, hardware facts, roadmap | Stays, with its history |
-| `gemini-pda-experiments` | Every experiment record with its scripts and evidence, negative results included (owner's idea, 2026-12-13) | `experiments/`, except what `arch` and `qemu` take |
+| `gemini-pda-experiments` | Every experiment record with its scripts and evidence, negative results included (owner's idea, 2026-12-13) | `experiments/` |
 | `gemini-pda-linux` | Patches, configs, device trees, manifest, kernel build and packages | `patches/`, `configs/`, `kernel/`, part of `scripts/` |
 | [`gemini-pda-arch`](https://github.com/ixoo/gemini-pda-arch) | `gemini-base`, the desktop packages, the boot image's RAM root, card builder, installer, first setup, releases | Split out on 2026-12-13, [below](#the-split-of-gemini-pda-arch) |
-| `gemini-pda-qemu` | The emulator, GPL-2.0-or-later | `experiments/2026-12-12-gemini-qemu/` |
+| [`gemini-pda-qemu`](https://github.com/ixoo/gemini-pda-qemu) | The emulator, GPL-2.0-or-later | Split out on 2026-12-13, [below](#the-split-of-gemini-pda-qemu) |
 | `gemini-pda-site` | The website and its clickable tour | New |
 
-- **Order:** `arch` first, done, since the release is built from it; then `qemu`, when its current work
-  pauses; then `linux`. The kernel build servers, `check-repository` and 116 paths in our scripts and
+- **Order:** `arch` first, since the release is built from it, then `qemu`, both done; then `linux`. The kernel build servers, `check-repository` and 116 paths in our scripts and
   configs point into this repository, so moving the kernel before the release would risk the release.
 - **Method:** moved with history, then replaced here by a link, so each file has one home. Experiment
   records keep their old links through Git.
@@ -85,12 +84,25 @@ later.
 3. The station's own parent RAM root is private and holds keys. A public image can only use the
    `release/` path, with the author's key left out (blocker 6).
 
-**For the other repositories,** only a first look:
+### The split of `gemini-pda-qemu`
 
-- `qemu`: the files of `experiments/2026-12-12-gemini-qemu/`, 33 today. Its `build.sh` and `run.sh`
-  work in this checkout's ignored `artifacts/`. The browser build in `experiments/2026-12-13-gemini-wasm/` depends on it and can stay as a record.
-- `linux`: needs its own list. `check-repository`, its fixtures, the manifest and the build-server
-  entry points all assume that `patches/`, `configs/` and `kernel/` sit beside `scripts/`.
+Done on 2026-12-13. The emulator's 32 files moved to [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu) with their history; the
+[experiment record](../experiments/2026-12-12-gemini-qemu/README.md) stays here, and 703f75ce2 is the last commit here
+that has them. Checked there before the files left: it builds, and `try-root.py` passes with image 160 and an Arch root,
+up to the desktop. The browser build in `experiments/2026-12-13-gemini-wasm/` now fetches the machine from there at a
+fixed commit; it was not rebuilt.
+
+### What the split of `gemini-pda-linux` needs
+
+Not started. `patches/`, `configs/`, `kernel/` and 29 of the 30 files in `scripts/` would move, about 2,590 files.
+
+- **The kernel tools read experiment files.** `scripts/buildbox` names experiment paths on 106 lines, nearly all for
+  finished A72 and thermal experiments. They have to be retired first, or the new repository cannot build alone.
+- **`check-repository` does two jobs:** it checks the patches and the manifest, and it checks every document and record.
+  It has to be divided, with its fixtures and the GitHub workflow.
+- **Links:** 275 documents link to `patches/`, 198 to `scripts/` and 21 to `configs/`.
+- **The build server** takes its inputs from this repository's address and names each package by its commit.
+  A station image built from the new repository has to match one built here before the files leave.
 
 ## Getting started, as a user would see it
 
@@ -206,7 +218,7 @@ has to be attached to it is to be checked before publishing.
 3. The installer and its way back, on the author's unit.
 4. Setup instructions followed by someone else, on another unit.
 5. The website, beside 1 to 4.
-6. Announcement. Then `qemu`, `linux` and `experiments` move out, in that order.
+6. Announcement. Then `linux` and `experiments` move out, in that order.
 
 ## Owner decisions
 

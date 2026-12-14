@@ -9,7 +9,7 @@
 | Subsystem | tooling |
 | Device variant | Gemini PDA, MT6797X (the model; no device is used) |
 | Date(s) | 2026-12-12 |
-| Investigator(s) | Julien Etienne, Claude |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none |
 
 ## Question or hypothesis
@@ -75,38 +75,40 @@ are made up or blank; the image and the comparison log stay under ignored
 
 ## Associated code
 
-- [`qemu/`](qemu): the machine's source, which `build.sh` links into QEMU as
-  `hw/arm/mt6797`, and [`qemu-11.1.4.patch`](qemu/qemu-11.1.4.patch), the few changes
+The code moved to [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu) on 2026-12-13, with its history. Paths below are in that
+repository.
+
+- [`qemu/`](https://github.com/ixoo/gemini-pda-qemu/tree/main/qemu): the machine's source, which `build.sh` links into QEMU as
+  `hw/arm/mt6797`, and [`qemu-11.1.4.patch`](https://github.com/ixoo/gemini-pda-qemu/blob/main/qemu/qemu-11.1.4.patch), the few changes
   QEMU itself needs: the build hook, the PSCI version, and firmware that keeps FIQs.
-- [`build.sh`](build.sh): fetches the pinned QEMU and builds it under
+- [`build.sh`](https://github.com/ixoo/gemini-pda-qemu/blob/main/build.sh): fetches the pinned QEMU and builds it under
   `artifacts/qemu`.
-- [`run.sh`](run.sh): boots an image with the serial console in the terminal.
-- [`emmc.py`](emmc.py): makes a blank eMMC with the `linux` partition the station's
+- [`run.sh`](https://github.com/ixoo/gemini-pda-qemu/blob/main/run.sh): boots an image with the serial console in the terminal.
+- [`emmc.py`](https://github.com/ixoo/gemini-pda-qemu/blob/main/emmc.py): makes a blank eMMC with the `linux` partition the station's
   `init` looks for. Without one it waits 30 s and does not start the display itself.
-- [`try-root.py`](try-root.py): the test of an image with a root, with
-  [`guest/check`](guest/check), which it runs in the guest, and
-  [`expected.txt`](expected.txt), the complaints it accepts.
-- [`dmesg.py`](dmesg.py): reads the guest's kernel log from its memory, because the
+- [`try-root.py`](https://github.com/ixoo/gemini-pda-qemu/blob/main/try-root.py): the test of an image with a root, with
+  [`guest/check`](https://github.com/ixoo/gemini-pda-qemu/blob/main/guest/check), which it runs in the guest, and
+  [`expected.txt`](https://github.com/ixoo/gemini-pda-qemu/blob/main/expected.txt), the complaints it accepts.
+- [`dmesg.py`](https://github.com/ixoo/gemini-pda-qemu/blob/main/dmesg.py): reads the guest's kernel log from its memory, because the
   station's forced command line keeps most of it off the console.
-- [`compare.sh`](compare.sh): the early boot of two logs, side by side.
-- [`probes.sh`](probes.sh): the driver probes that end differently in two logs.
+- [`compare.sh`](https://github.com/ixoo/gemini-pda-qemu/blob/main/compare.sh): the early boot of two logs, side by side.
+- [`probes.sh`](https://github.com/ixoo/gemini-pda-qemu/blob/main/probes.sh): the driver probes that end differently in two logs.
 
 ## Procedure
 
 ```sh
-experiments/2026-12-12-gemini-qemu/build.sh
-experiments/2026-12-12-gemini-qemu/run.sh artifacts/station-work-155/image/boot.img
+./build.sh
+./run.sh BOOT_IMAGE
 ```
 
 To test an image with an Arch root, answer the first-boot questions of a fresh card once,
 then run the test on the result as often as needed, about three minutes each:
 
 ```sh
-cd experiments/2026-12-12-gemini-qemu
-./try-root.py ../../artifacts/station-work-155/image/boot.img \
-    ../../artifacts/qemu/root.qcow2 /tmp/first --first-boot ../../artifacts/qemu/prepared.qcow2
-./try-root.py ../../artifacts/station-work-155/image/boot.img \
-    ../../artifacts/qemu/prepared.qcow2 /tmp/run1
+./try-root.py BOOT_IMAGE \
+    artifacts/qemu/root.qcow2 /tmp/first --first-boot artifacts/qemu/prepared.qcow2
+./try-root.py BOOT_IMAGE \
+    artifacts/qemu/prepared.qcow2 /tmp/run1
 ```
 
 It prints PASS or FAIL with everything unexpected, and keeps the serial log, the kernel
@@ -120,8 +122,8 @@ owns the panel, so the test types its commands on the second text console.
 To look and type oneself, use `run.sh`:
 
 ```sh
-experiments/2026-12-12-gemini-qemu/emmc.py artifacts/qemu/emmc.img
-experiments/2026-12-12-gemini-qemu/run.sh artifacts/station-work-155/image/boot.img \
+./emmc.py artifacts/qemu/emmc.img
+./run.sh BOOT_IMAGE \
     -drive if=sd,index=0,format=raw,file=artifacts/qemu/emmc.img \
     -drive if=sd,index=1,format=qcow2,file=artifacts/qemu/try.qcow2 \
     -display cocoa

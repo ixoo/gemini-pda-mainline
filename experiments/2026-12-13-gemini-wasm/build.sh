@@ -9,12 +9,15 @@
 set -euo pipefail
 [ $# -ge 1 ] || { sed -n 3,9p "$0"; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
-model=$(cd "$here/../2026-12-12-gemini-qemu/qemu" && pwd)
+model_commit=6ad888532f010e2f61ec488e8a804a8388b077f0  # of gemini-pda-qemu
 series=0c1260ac95       # the tag's commit
 kind=jit
 options=()
 [ "${2:-}" != interpreter ] || { kind=tci; options=(--enable-tcg-interpreter); }
 cd "$1"
+[ -d gemini-pda-qemu ] || git clone -q https://github.com/ixoo/gemini-pda-qemu.git
+git -C gemini-pda-qemu checkout -q "$model_commit"
+model=$PWD/gemini-pda-qemu/qemu
 # shellcheck disable=SC1091
 source env.sh
 src=$PWD/qemu-$kind
