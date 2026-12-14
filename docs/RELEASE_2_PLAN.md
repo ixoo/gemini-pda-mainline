@@ -47,7 +47,7 @@ options and a private base.
 | Card | Made by each user, since [we are not a mirror](#sources) |
 | SSH | Off, and no known password |
 | Support | None promised. The notice is in the READMEs, in the installer, which wants a typed yes, and on the first start |
-| Versions | Semantic: v2.0.0, then 2.0.1, 2.1.0 and so on. No "beta" |
+| Versions | Semantic: v2.0.0, then 2.0.1, 2.1.0 and so on |
 | Builds | On GitHub, the kernel included, since 2026-12-14. The signing keys wait there for the owner's approval of each release |
 | Signatures | Post-quantum too, since 2026-12-14. GnuPG, and so `pacman`, can't check those yet: a pacman hook does |
 | Names | `gemini-pda-*`, since `gemini-*` alone reads as Google's Gemini |
