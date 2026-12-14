@@ -1227,3 +1227,7 @@ the headset reconnecting by itself, and suspend with a link up.
 
 **Image 160**, boot2 `24c6e27f`, differs from image 159 in `btmt6797.ko` alone. Before its first boot: if a headset reconnects and its microphone works with nothing
 loaded by hand, it becomes the daily image. If Bluetooth or the boot fails, boot2 goes back to 159, `f561c60c`.
+
+**Booted**, `dd5d18c9`: the headset reconnected with its saved key and nothing was loaded by hand. The owner: "it all works, including volume control from the headset".
+That use opened no voice link, so the microphone was then opened for 10 s by command: 566 batches, 18 of 1698 received packets invalid, none dropped, call mode and back
+by itself, taint 0. Image 160 is the daily image, and 159 the fallback.
