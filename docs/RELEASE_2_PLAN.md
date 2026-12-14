@@ -137,7 +137,7 @@ From the [support matrix](HARDWARE_SUPPORT.md), which keeps the limits. One unit
 
 | Works | Works with limits | Not yet |
 | --- | --- | --- |
-| Keyboard with its Fn layer and Gemian's layouts | Wi-Fi: WPA2 password networks, no WPA3 or company networks | Calls, SMS and mobile data: not started, and the project's Gemini is the Wi-Fi model, so they can't be tested |
+| Keyboard with its Fn layer and Gemian's layouts | Wi-Fi: WPA2 password networks, no WPA3 or company networks | Calls, SMS and mobile data: nothing is implemented. Only a Wi-Fi-only Gemini has been tested, never the 4G model |
 | Display, touch and free GPU drivers | Bluetooth: music and headset calls, tested with one headset | GNSS position |
 | Speakers, headphones, microphone | USB devices: right port only, set up by hand | External display |
 | Video decoding in hardware (H.264, HEVC, VP9) | All ten cores: on the charger, in Performance | |
