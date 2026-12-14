@@ -34,7 +34,7 @@ was: without the side key, the Gemini starts it as before.
 | `gemini-pda-linux` | Patches, configs, device trees, manifest, kernel build and packages | `patches/`, `configs/`, `kernel/`, part of `scripts/` |
 | [`gemini-pda-arch`](https://github.com/ixoo/gemini-pda-arch) | `gemini-base`, the desktop packages, the boot image's RAM root, card builder, installer, first setup, releases | Split out on 2026-12-13, [below](#the-split-of-gemini-pda-arch) |
 | [`gemini-pda-qemu`](https://github.com/ixoo/gemini-pda-qemu) | The emulator, GPL-2.0-or-later | Split out on 2026-12-13, [below](#the-split-of-gemini-pda-qemu) |
-| `gemini-pda-site` | The website and its clickable tour | New |
+| `gemini-pda-site` | The website and its clickable tour | New, private until the owner puts the page online |
 
 - **Order:** `arch` first, since the release is built from it, then `qemu`, both done; then `linux`. The kernel build servers, `check-repository` and 116 paths in our scripts and
   configs point into this repository, so moving the kernel before the release would risk the release.
