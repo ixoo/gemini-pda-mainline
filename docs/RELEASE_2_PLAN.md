@@ -1,6 +1,6 @@
 # Second release
 
-The first release that other Gemini owners can install, as a beta. This page says what it is, what was
+The first release that other Gemini owners can install: v2.0.0. This page says what it is, what was
 decided and what is left. The [draft plan](https://github.com/ixoo/gemini-pda-mainline/blob/9b4bfa720/docs/RELEASE_2_PLAN.md)
 it replaces is in the history.
 
@@ -16,6 +16,13 @@ In [gemini-pda-arch's releases](https://github.com/ixoo/gemini-pda-arch/releases
 - **the packages**, a pacman repository that the installer and later updates use. The boot image is one of
   them, `gemini-boot`;
 - **the sources** of all of them, the kernel's included.
+
+The installer and the package list are signed with two keys, Ed25519 and ML-DSA-87, which is post-quantum. The
+installer and the installed system check both. The [fingerprints](https://github.com/ixoo/gemini-pda-arch#signatures)
+are in gemini-pda-arch, and here too, as a second place to compare them with:
+
+- Ed25519: `6E15 F2F8 8A6F 92C3 DA4F  FFD4 044B 6640 31D7 E6C8`
+- ML-DSA-87, SHA-256 of the key in DER form: `c21e23a9 5d2ea8ba de1d6607 e33f5707 bf23f6d9 ab38c120 9902fd5b 1e71f43a`
 
 There is no ready-made card image. Each card is made on its owner's Gemini, from Arch Linux ARM's own files,
 our packages, and the firmware of that Gemini's own Gemian. No firmware, key or calibration is published.
@@ -37,6 +44,8 @@ options and a private base.
 | Card | Made by each user, since [we are not a mirror](#sources) |
 | SSH | Off, and no known password |
 | Support | None promised. The notice is in the READMEs, in the installer, which wants a typed yes, and on the first start |
+| Versions | Semantic: v2.0.0, then 2.0.1, 2.1.0 and so on. No "beta" |
+| Signatures | Post-quantum too, since 2026-12-14. GnuPG, and so `pacman`, can't check those yet: a pacman hook does |
 | Names | `gemini-pda-*`, since `gemini-*` alone reads as Google's Gemini |
 
 ### Sources
@@ -63,4 +72,3 @@ each one holds.
 2. Have someone else follow the instructions on another Gemini, best of all a 4G model.
 3. The website, which stays private until the owner puts it online.
 4. The announcement.
-5. Signed packages. Today they are trusted because they come over HTTPS from the project's releases.
