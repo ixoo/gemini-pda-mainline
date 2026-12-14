@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Draft, 2026-12-13.** The scope is the owner's request of that day. The choices marked
 > *proposed* await the owner, and nothing here is built. It adds to the
-> [kernel profile draft](RELEASE_READINESS.md#second-release-profile-draft-prepared-2026-12-11).
+> [kernel profile](RELEASE_READINESS.md#second-release-kernel-profile).
 
 **Goal.** A Gemini owner puts our system on a microSD card and one boot image in `boot2`, starts it
 with the side key, answers a few questions and has a desktop. The system they already use stays as it
