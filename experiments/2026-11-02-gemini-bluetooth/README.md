@@ -1224,3 +1224,6 @@ the three the host sent, or silence. PipeWire's own coder, microphone and profil
 
 Not shown: another headset, CVSD-only headsets (their links stay silent), a browser call with the headset, battery, range, links longer than 35 s, voice under Wi-Fi load,
 the headset reconnecting by itself, and suspend with a link up.
+
+**Image 160**, boot2 `24c6e27f`, differs from image 159 in `btmt6797.ko` alone. Before its first boot: if a headset reconnects and its microphone works with nothing
+loaded by hand, it becomes the daily image. If Bluetooth or the boot fails, boot2 goes back to 159, `f561c60c`.
