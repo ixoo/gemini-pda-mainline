@@ -2,7 +2,8 @@
 
 This note turns the vendor `libmnl`/`mnld` GNSS stack into a contract a
 mainline kernel driver can implement. It is a design record, not a claim of
-working GNSS support: the receiver has produced no fix on mainline.
+working GNSS support: the first fix on mainline came from
+a userspace host ([daemon record](../../experiments/2026-11-10-gemini-gnss-daemon/README.md)).
 
 The protocol itself is described in the [GNSS hardware
 document](gemini-gnss.md); the decompilation, function addresses and

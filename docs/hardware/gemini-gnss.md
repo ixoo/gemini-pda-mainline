@@ -17,8 +17,9 @@ The evidence is a static review of the retained 2019 vendor binaries and the two
 CONSYS ROM patch images in the private artifact set, plus the pinned GPL vendor
 kernel and the repository's Wi-Fi/connectivity records. See the
 [GNSS reverse-engineering experiment](../../experiments/2026-11-01-gemini-gnss-re/README.md)
-for exact inputs, methods and confidence marks. No GNSS fix has been produced on
-mainline; this document does not change that. The
+for exact inputs, methods and confidence marks. The first fix on mainline
+came on 2026-12-13, under open sky
+([daemon record](../../experiments/2026-11-10-gemini-gnss-daemon/README.md)). The
 [link record](../../experiments/2026-11-01-gemini-gnss-link/README.md#t4-result-the-dsp-boots-and-reports-on-mainline-2026-11-01)
 has the mainline DSP boot, which reported measurements indoors with no satellite locked.
 

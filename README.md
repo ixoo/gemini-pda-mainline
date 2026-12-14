@@ -61,8 +61,8 @@ isn't support.
 - **Protection in the kernel:** a charge guard, which stops at capacity 80 %, 50 °C
   and 0 °C, and thermal trips. None of the trips has fired, and charging isn't limited
   while powered off.
-- **Partly there:** GNSS tracks live satellites from a userspace host, with no position on
-  mainline yet. USB host works on the right port only.
+- **Partly there:** GPS finds its position under open sky in about three minutes, and Google Maps
+  shows it; the receiver sometimes goes silent. USB host works on the right port only.
 - **Not started:** upstream submission, and everything GSM: no calls, SMS or mobile data are
   implemented. The only real hardware tested is one Wi-Fi-only Gemini; the 4G model is untested.
 

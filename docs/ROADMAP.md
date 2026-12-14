@@ -95,7 +95,7 @@ In no fixed order. Each record owns the detail.
 | [Touch](../experiments/2026-11-02-gemini-touchscreen-module/README.md#follow-up) | Positions on screen, a panel power cycle, suspend |
 | [Sensors](../experiments/2026-10-06-gemini-i2c1-sensors/README.md#limitations) | The IMU's interrupt, buffered capture, suspend |
 | [Bluetooth](hardware/mt6797-bluetooth.md#open-questions) | Range first; voice works with one headset, so longer calls and other headsets next |
-| [GNSS](../experiments/2026-11-01-gemini-gnss-link/README.md) | Open sky, which decides whether a position is reachable on mainline |
+| [GNSS](../experiments/2026-11-10-gemini-gnss-daemon/README.md) | A position is reached; why the receiver sometimes goes silent is open |
 | [Charging](../experiments/2026-11-02-gemini-kernel-charge-guard/README.md) | A real charge reaching the limit; charge flow after a resume |
 | [microSD](../experiments/2026-11-05-gemini-microsd/README.md#follow-up) | Works on the station at UHS SDR104 with exFAT, hotplug and at boot; eMMC at HS400 (one boot; writes and repeat boots open); suspend |
 | USB host and role switching | Right-port host works with modules loaded by hand (full and high speed, PIO). Left-port host failed its first test: the boost gave no VBUS and switching back to device needed a replug. DMA, loading at boot and detach handling open. [Hardware page](hardware/usb-c.md), [record](../experiments/2026-11-05-gemini-usb-c/README.md) |
@@ -173,7 +173,7 @@ The right-hand column is how far each has got, read from the matrix. It isn't an
 | M3: input and ports | Keyboard incl. wake and LEDs; lid; microSD hotplug; both USB ports and roles | Keyboard with wake, lid, LEDs, microSD hotplug; USB host on the right port only |
 | M4: local interaction | Native DRM, panel, backlight, repeated modesets, calibrated multitouch | A Wayland desktop on Panfrost with touch at boot; panel adopted from the loader |
 | M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI on since 2026-12-12, under watch; A72s on the charger only |
-| M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM plays, stereo by the owner's ear; no GNSS position |
+| M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM plays, stereo by the owner's ear; GPS position in the browser |
 | M7: distribution | Released host support, standard artifacts, maintained loader path, distro packaging, tested updates | Arch Linux ARM root with this project's packages and one full upgrade, on one unit |
 | Full variant coverage | Cellular and cameras on equipped variants, or explicit feasibility and rights blockers | Front camera from modules; no modem |
 

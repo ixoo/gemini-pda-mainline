@@ -8,7 +8,7 @@
 | Field | Value |
 | --- | --- |
 | ID | `2026-11-10-gemini-gnss-daemon` |
-| Status | `running`: the daemon boots the DSP and reports every second on the Gemini, indoors and without a position (2026-12-13); the DSP sometimes goes silent, cause unknown; a made-up position reaches a web page in qutebrowser; a real one needs open sky |
+| Status | `running`: GPS works on mainline: under open sky the daemon had a position after 192 s, and Google Maps in qutebrowser showed the right place (2026-12-13); the DSP sometimes goes silent, cause unknown |
 | Subsystem | GNSS userspace, `gnss-mt6797`, gpsd |
 | Device variant | Gemini PDA (MT6797X), Arch card root |
 | Date(s) | 2026-11-10, 2026-12-13 |
@@ -209,3 +209,22 @@ local page asked for the location.
   came up to try it on.
 
 **Not shown:** a real position, Google Maps, or the page's permission question, which the test profile answered in advance.
+
+## Open sky: the first position on mainline, and Google Maps (2026-12-13)
+
+The owner took the Gemini outside. Same boot, package 2, `gemini-base` 90. The daemon recorded the session; the record holds the position and stays private.
+
+- **Google Maps in qutebrowser showed the right place,** by the owner's report. `where-am-i` got the position too, described "GPS GGA+RMC".
+- **First fix 192 s after the recording began,** from nothing: no stored orbits, no assistance. Then 588 fixes to the end of the 739 s run, every
+  frame with a good checksum. 7 satellites used in the median second, up to 9 heard at once.
+- **Scatter,** against the median position of the run: with 5 or more satellites, 4.5 m median, 10.8 m at 90 %, 127 m at worst. It is not known how
+  still the device was, so this is not the receiver's accuracy.
+- **The first fixes are poor.** With 4 satellites in bad positions (HDOP about 180) they were up to 446 m off. They are published, with that HDOP.
+- **GeoClue's accuracy is too good:** it reported 1 to 3 m.
+- **Regular silences before the fix:** eight in a row of 5.3 to 6.0 s, from 17 s to 65 s in, and then none. The reports that were missing came
+  late, rather than never. A client saw up to 20 s without a report. Whether the indoor stalls are the same thing is not known.
+- **A position is remembered.** Maps first showed the landmark of the made-up test. GeoClue had it in memory, and Qt keeps the last position in
+  `~/.local/share/qtposition-geoclue2`. The file was deleted and GeoClue stopped. A test with a made-up position has to do both.
+- The custodian started the GPS over SSH; before that it was off.
+
+**Not shown:** starting it from the Noctalia tile, a second fix, a moving device, the battery cost, or GLONASS and BeiDou, which are not used.
