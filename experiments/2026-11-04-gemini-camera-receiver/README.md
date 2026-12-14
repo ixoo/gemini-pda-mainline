@@ -572,3 +572,54 @@ nothing of what a page showed. The L4 colour bar check also used `cam`.
 
 The test call then encoded 26 to 29 frames a second on eight cores, with taint 0. Not shown: the fixed colours in a call with another
 person.
+
+## L7: the lens, the shadows and the factory's tuning
+
+Same boot, 2026-12-13, on the charger. After L6 dark areas were still hazy, and greenish towards the edges.
+
+**Dark level.** With the camera covered, raw averages were 64.1 at gain code 0, 64.2 at 112 and 64.3 at 240. The level of 64 is right, and
+the finished picture was black.
+
+**Lens.** Raw averages in 16 by 9 cells through white paper held on the camera, facing a white screen, then with the Gemini turned
+half round. The colour ratios of the two agreed within about 5 percent everywhere, and their geometric mean gives, against the centre:
+
+| | Left and right edges | Corners |
+| --- | --- | --- |
+| Green light | 0.39 to 0.50 | 0.32 to 0.42 |
+| Red to green | 0.86 to 0.87 | 0.86 to 0.88 |
+| Blue to green | 1.02 to 1.05 | 1.04 to 1.07 |
+
+The colour matrix exaggerates that loss of red in dark areas.
+
+**Factory tuning.** Read from the retained 64-bit `libcameracustom.so`, without running it or booting Gemian. It holds separate tables
+for the sensor IDs `0x0556` and `0x0557`; ours reads `0x0556`. The tables stay private. What they show:
+
+- Eight colour matrices. The first scores a mean a*b* error of 3.7 on the L5 chart readings, against 2.3 for ours, which was fitted
+  to them. The two were made independently. Which light each matrix is for is inferred.
+- White balance gains for several lights. From lamp to daylight red and blue trade off, and their product stays between 2.5 and 3.0.
+  Our measured neutral gives 2.6.
+- An automatic exposure target of 47 of 255.
+- A contrast curve with a toe: 1 percent of light comes out near 5 percent, where a plain 2.2 gamma gives 12.
+- Lens tables, packed, not decoded.
+
+**Changes**, in `libcamera-mt6797` 0.7.2-7, with our own measured numbers and no table of the factory's:
+
+- Lens shading: the whole colour shift and half of the darkening, in stops, as a polynomial in the squared distance from the centre. On a live
+  scene a first version gave the edges gains of 1.76 to 1.78 in red, 1.49 to 1.55 in green and 1.43 to 1.44 in blue, close to
+  the fit. The final one uses vector instructions and matched the first within 1 of 255 levels on random input.
+- A gamma of 3.9 with a toe at 0.07, which has the shape of the factory's curve.
+- The white balance moves only between warm and cold, still half of the way. The exposure target is 1.5 instead of 1.7.
+
+| Time to convert a 1280x720 frame | |
+| --- | --- |
+| Before lens correction | 22.6 ms |
+| First version | 35.2 ms, and the call fell to 13 frames a second |
+| Final version | 22.9 ms |
+
+The owner, looking at a test call in the same room: "much better the colors look correct now".
+
+**The call's size.** It starts at 640 wide while the browser estimates bandwidth, and reaches 1280 within 30 s. After 45 s the browser
+gave "cpu" as its reason to go down to 960: encoding went from 23 to 36 ms a frame as the SoC reached 76 C, at 20 to 24 frames a
+second. An earlier call was at 320 after five minutes. The encoder is software (libvpx).
+
+Not shown: daylight, a warm-light matrix of our own, noise reduction, a second unit, the final colours in a call with another person.
