@@ -39,3 +39,5 @@ CONFIG_CMDLINE="console=ttyS0,921600n8 console=tty1 maxcpus=8 nokaslr loglevel=4
 # CONFIG_MTK_MT6797_VDEC_REPLAY is not set
 # CONFIG_PHY_MTK_USB11_DUMP is not set
 # CONFIG_FAULT_INJECTION is not set
+# CONFIG_FAULT_INJECTION_DEBUG_FS is not set
+# CONFIG_FAIL_MMC_REQUEST is not set
