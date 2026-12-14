@@ -758,6 +758,12 @@ confirming an MT6351 E2 rather than merely repeating its DT label. The full
 method, regulator fields, RTC layout, and MFD plan are in the
 [MT6351 recovery experiment](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-mt6351-pmic-recovery/README.md).
 
+The clock chip's year counts from 1968 in Gemian. Linux's `rtc-mt6397` counts from 1900, so what it wrote for
+2026 came up in Gemian as 2094. Our
+[patch 1048](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/v7.3.8/1048-rtc-mt6397-count-the-MT6351-s-year-from-1968.patch)
+counts from 1968 too; after it had run, Gemian started with the right date
+([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-14-gemini-installer/README.md#on-a-real-gemini)).
+
 The wrapper's real clock candidates are `CLK_TOP_MUX_PMICSPI` and
 `CLK_INFRA_PMIC_AP`; both report 26 MHz live. The partial 4.9 port's dummy
 40 MHz wrapper clock is not hardware evidence. Linux 7.1.3 already contains
