@@ -46,10 +46,9 @@ budgets and stop conditions under the [safety rules](SAFETY.md).
 ### 1. After v1
 
 v1 (2026-11-04) is a RAM root; the daily system is now the [Arch Linux ARM root](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-06-gemini-arch-root/README.md)
-on microSD. A second release would build on that root: a release profile caught up with the
-station's, a published kernel package, and a first install. Its [known gaps](RELEASE_READINESS.md#known-gaps-in-v1)
-come as tester need shows. Owner decisions there: what the next release takes from the
-station, the country protocol, and a second unit. The [plan](RELEASE_2_PLAN.md), a draft, has them all.
+on microSD, and the [second release](RELEASE_2_PLAN.md) packages it for others: an installer that runs from
+Gemian, a pacman repository and a public boot image. Next come a run on the author's Gemini with a spare card,
+then one by somebody else on another unit.
 
 ### 2. Power
 

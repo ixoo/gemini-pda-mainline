@@ -5,7 +5,7 @@ What v1 is, what it leaves out, and what stood in the way of daily use when it s
 > [!NOTE]
 > **This page is about v1, of 2026-11-05.** The daily system has moved on: see the
 > [README's status](../README.md#current-status) and the
-> [second release plan](RELEASE_2_PLAN.md). Two later parts still count:
+> [second release](RELEASE_2_PLAN.md). Two later parts still count:
 > [Code quality](#code-quality) and the
 > [kernel profile](#second-release-kernel-profile) for the second release.
 
@@ -286,4 +286,4 @@ differences. The draft that stood here, with its own series file, is in Git befo
 - **Command line:** `console=tty1` is last, as the Arch root needs, and the USB names say Gemini PDA.
 - **Board tree:** `mt6797-gemini-pda-station-m4u`, as image 160.
 
-[The plan](RELEASE_2_PLAN.md) has the rest.
+[Second release](RELEASE_2_PLAN.md) has the rest.

@@ -76,7 +76,7 @@ expected to be the same across Gemian installs, which is an inference: one unit 
 Bluetooth's start and the GNSS host use the same CONSYS start, so they need the same files and nothing more.
 `WIFI.storage` is not firmware: it is the device's own Wi-Fi NVRAM record,
 with the board's RF calibration, and it is read in place from the `nvdata`
-partition, which every Gemini has. The release image mounts that partition
+partition, which every Gemini has. The v1 image mounted that partition
 read-only at `/nvdata`, as Gemian does (`noload` keeps an unclean journal
 from being replayed onto the partition), and links the record into the
 firmware directory:
@@ -87,7 +87,7 @@ ln -s /nvdata/APCFG/APRDEB/WIFI /lib/firmware/mediatek/mt6797/WIFI.storage
 ```
 
 `noload` alone doesn't make that mount read-only on disk: ext4 still clears an orphan
-list unless the block device itself is read-only, so the release image sets it read-only
+list unless the block device itself is read-only, so the v1 image set it read-only
 first ([release RAM root](../RELEASE_READINESS.md#release-ram-root)).
 
 The development station (since 2026-11-07) mounts it the same way only to copy the record into
@@ -101,6 +101,10 @@ A missing file stops the start chain with the loader's error in the kernel
 log; nothing falls back to another path.
 
 ### Getting them from the owner's own device
+
+The installer runs [`gemian-firmware`](https://github.com/ixoo/gemini-pda-arch/blob/main/install/gemian-firmware)
+in Gemian. It copies the nine files of the [card root's set](#the-set-the-card-root-carries) to the card once,
+`WIFI.storage` included, and says what will not work without a file it doesn't find.
 
 In v1, the image's [`firmware-get`](https://github.com/ixoo/gemini-pda-arch/blob/5974eb5/image/release/firmware-get)
 copied the three files into RAM from the owner's Gemian, and `radio-start` called it on each boot, since

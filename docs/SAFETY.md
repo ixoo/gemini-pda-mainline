@@ -89,7 +89,10 @@ cache and requires a matching full readback. The station has no `bash`, so
 `boot2-device-guard.sh` does not run there and `flash-boot2`'s own checks stand in
 for it. They do not cover the guard's holder or mount-namespace checks, so keep
 the station quiescent during a write: no test running, stable power. Afterward use
-`poweroff`; the owner selects boot2. The guard still applies to writes from Gemian.
+`poweroff`; the owner selects boot2. The guard still applies to writes from Gemian, with one
+exception: [`gemini-install`](https://github.com/ixoo/gemini-pda-arch/blob/main/install/gemini-install), the
+installer for other people's Gemini, runs `flash-boot2` from Gemian with the same checks, after it saved
+what `boot2` held.
 
 ## Standing project device authorization
 
