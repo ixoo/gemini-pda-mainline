@@ -9,7 +9,7 @@
 | Subsystem | cpuidle, PSCI `CPU_SUSPEND`, SPM, CPU hotplug, A53 cpufreq, A72 module |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-07 to 2026-11-24; split 2026-12-10 |
-| Investigator(s) | Julien Etienne; Claude (analysis) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none; [roadmap](../../docs/ROADMAP.md) section 2, Power |
 
 ## Question or hypothesis

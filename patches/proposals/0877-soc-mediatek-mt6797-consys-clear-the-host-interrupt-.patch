@@ -20,7 +20,6 @@ stops there, as a refused stop already does.
 The stop still runs only with unload_wlan_stop=1 (0876's default is off).
 The hang's cause is inferred, not proven; this is a test of that inference.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  drivers/soc/mediatek/mt6797-consys.c | 45 +++++++++++++++++++++++-----
  1 file changed, 37 insertions(+), 8 deletions(-)

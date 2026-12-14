@@ -9,7 +9,7 @@
 | Subsystem | I2C1 sensors: BMI160 IMU, STK3X1X light/proximity, MMC3530 magnetometer candidate, BMP280/HTS221 candidates, vendor sensor framework |
 | Device variant | Project Gemini (Gemian `3.18.41+`, MT6797X) |
 | Date(s) | 2026-10-04 |
-| Investigator(s) | Claude (owner-requested investigation) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | Not yet assigned |
 
 ## Question

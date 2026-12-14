@@ -9,7 +9,7 @@
 | Subsystem | MT6797 CONSYS Bluetooth: WMT function control, STP BT task, BTIF transport, VCN33-BT, power saving, HCI vendor initialization, BD address, SCO/CVSD audio |
 | Device variant | Project Gemini (Gemian `3.18.41+`, MT6797X, CONSYS chip ID `0x0279`, WMT `MT279` ROM `E1`, patch `20180307`) |
 | Date(s) | 2026-10-04 |
-| Investigator(s) | Claude (owner-requested investigation) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | [#25](https://github.com/ixoo/gemini-pda-mainline/issues/25) (M6 connectivity) |
 
 ## Question

@@ -9,7 +9,7 @@
 | Subsystem | SPM, cpuidle, PSCI `CPU_SUSPEND`, SYS_CIRQ, `mt6797-spm-sleep` module |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-13 to 2026-11-24 |
-| Investigator(s) | Julien Etienne; Claude (analysis); device runs by the custodian session |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none; [roadmap](../../docs/ROADMAP.md) section 2, Power |
 
 ## Question or hypothesis

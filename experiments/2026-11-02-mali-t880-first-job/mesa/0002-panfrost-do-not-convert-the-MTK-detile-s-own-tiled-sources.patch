@@ -17,7 +17,6 @@ The detile reads its sources through linear views of their tile rows,
 which is what it needs. Mark the context while the detile binds its
 images and skip the MTK conversion for that call.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
 diff --git a/src/gallium/drivers/panfrost/pan_cmdstream.c b/src/gallium/drivers/panfrost/pan_cmdstream.c
 index 5e62fbb..f88f26a 100644

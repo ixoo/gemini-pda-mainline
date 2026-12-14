@@ -9,7 +9,7 @@
 | Subsystem | tooling, website |
 | Device variant | Gemini PDA, MT6797X (the [QEMU model](../2026-12-12-gemini-qemu/README.md); no device is used) |
 | Date(s) | 2026-12-13 |
-| Investigator(s) | Julien Etienne, Claude |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none |
 
 ## Question or hypothesis

@@ -17,7 +17,6 @@ Expose the full tile row count in height0 while the detile job is
 emitted, and restore it afterwards. Valhall images take their size from
 the image layout and are not affected.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
  src/gallium/drivers/panfrost/pan_cmdstream.c | 18 ++++++++++++++++++
  1 file changed, 18 insertions(+)

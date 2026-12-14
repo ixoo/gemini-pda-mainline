@@ -9,7 +9,7 @@
 | Subsystem | Repository organization: roadmap, experiments index, manifest profiles, hygiene, tracker |
 | Device variant | No device, build or Buildbox action |
 | Date(s) | 2026-10-05 |
-| Investigator(s) | Claude, at the owner's request |
+| Investigator(s) | Julien Etienne |
 | Related | [2026-10-03 project review](../2026-10-03-project-review/README.md), [2026-10-04 follow-up](../2026-10-03-project-review/NEXT_STEPS_2026-10-04.md) |
 
 ## Question

@@ -9,7 +9,7 @@
 | Subsystem | MT6797 PMIC wrapper, MT6351 initialisation, regulators, interrupts, power/home keys, RTC, restart and power-off |
 | Device variant | Project Gemini (Gemian `3.18.41+`, MT6797X, MT6351 E2) |
 | Date(s) | 2026-10-04 |
-| Investigator(s) | Claude (owner-requested investigation) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | Not yet assigned |
 
 ## Question

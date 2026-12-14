@@ -9,7 +9,7 @@
 | Subsystem | MT6797 CONSYS, WMT and Wi-Fi |
 | Device variant | Project Gemini (Gemian image identifies 4G UK 6M15BS/X600) |
 | Date(s) | 2026-10-03 |
-| Investigator(s) | Claude (owner-requested audit) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | [#25](https://github.com/ixoo/gemini-pda-mainline/issues/25), [#34](https://github.com/ixoo/gemini-pda-mainline/issues/34) |
 
 ## Question

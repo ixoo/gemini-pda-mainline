@@ -12,7 +12,7 @@
 | Subsystem | VDEC, VENC, MJC; their power domains, clocks, SMI larbs, M4U ports and userspace stack |
 | Device variant | Named Gemini PDA (MT6797X); retained Gemian `3.18.41+` captures |
 | Date(s) | 2026-11-08 |
-| Investigator(s) | Repository maintainer with Claude Code assistance |
+| Investigator(s) | Repository maintainer |
 | Tracking issue | Not assigned |
 
 ## Question

@@ -9,7 +9,7 @@
 | Subsystem | Retained Planet LK: boot selection, boot modes, eMMC write protection, kernel handoff |
 | Device variant | named Gemini PDA (MT6797X), boot2 RAM-root station and Gemian |
 | Date(s) | 2026-11-05 |
-| Investigator(s) | Repository maintainer with Claude assistance |
+| Investigator(s) | Repository maintainer |
 | Tracking issue | none |
 
 ## Question or hypothesis

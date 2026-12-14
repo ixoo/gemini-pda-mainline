@@ -9,7 +9,7 @@
 | Subsystem | MTU3/xHCI, USB11 MUSB, T-PHY, FUSB301/FUSB301A, BQ25896 boost, SiI902x HDMI |
 | Device variant | named Gemini PDA (MT6797X); Gemian `3.18.41+` evidence from earlier records |
 | Date(s) | 2026-11-05 to 2026-11-06 |
-| Investigator(s) | Claude (USB-C session) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none |
 
 ## Question

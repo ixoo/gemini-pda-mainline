@@ -9,7 +9,7 @@
 | Subsystem | Whole project: plan, patch layer, evidence, process |
 | Device variant | Project Gemini (Gemian image identifies 4G UK 6M15BS/X600) |
 | Date(s) | 2026-10-03 |
-| Investigator(s) | Claude (owner-requested review) |
+| Investigator(s) | Julien Etienne |
 | Related | [Wi-Fi audit](../2026-10-03-mt6797-wifi-audit/README.md), [corrective review](../2026-09-05-project-corrective-review/README.md), [roadmap](../../docs/ROADMAP.md) |
 
 ## Question

@@ -9,7 +9,7 @@
 | Subsystem | System suspend, SPM `mem` program, `mt6797-spm-sleep` module, s2idle, systemd sleep |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2, card-32 Arch root |
 | Date(s) | 2026-11-30 to 2026-12-12 |
-| Investigator(s) | Julien Etienne; Claude (analysis); device runs by the custodian session |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none; [roadmap](../../docs/ROADMAP.md) section 2, Power |
 
 ## Question or hypothesis

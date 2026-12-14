@@ -9,7 +9,7 @@
 | Subsystem | MT6797 MCUMIXED PLLs and MCU FHCTL, cpufreq-dt, CPU cooling |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-07 |
-| Investigator(s) | Julien Etienne; Claude (analysis, code) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none |
 
 ## Question or hypothesis

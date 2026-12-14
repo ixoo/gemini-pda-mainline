@@ -9,7 +9,7 @@
 | Subsystem | DA9214 BUCKA/BUCKB, VSRAM_L LDO, MCUMIXED PLLs incl. CCI, cpufreq-dt, mtk-cci-devfreq, energy model |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-08 |
-| Investigator(s) | Julien Etienne; Claude (analysis, code) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none |
 
 ## Question or hypothesis

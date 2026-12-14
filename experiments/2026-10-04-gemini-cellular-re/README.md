@@ -9,7 +9,7 @@
 | Subsystem | MT6797 MD1 modem: power, clocks, reset, firmware handoff, CCCI/CLDMA/CCIF handshake, EMI MPU, SIM, voice audio, RF front end, userspace |
 | Device variant | Project Gemini (Gemian `3.18.41+`, MT6797X, MT6351 E2, MD1 `MOLY.LR11.W1630.MD.MP.V105.8`) |
 | Date(s) | 2026-10-04 |
-| Investigator(s) | Claude (owner-requested investigation) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | Not yet assigned |
 
 ## Question

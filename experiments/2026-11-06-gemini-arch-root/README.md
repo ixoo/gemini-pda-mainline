@@ -12,7 +12,7 @@
 | Subsystem | Root filesystem, boot handover, userland |
 | Device variant | The project's development Gemini PDA |
 | Date(s) | 2026-11-06 to 2026-12-10 |
-| Investigator(s) | Julien Etienne (owner decisions), Claude (design) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | [Roadmap step 1](../../docs/ROADMAP.md#1-after-v1), [v1 gaps 1, 4, 6, 10](../../docs/RELEASE_READINESS.md#known-gaps-in-v1) |
 
 ## Question or hypothesis

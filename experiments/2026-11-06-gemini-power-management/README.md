@@ -9,7 +9,7 @@
 | Subsystem | System suspend (s2idle, PSCI), cpuidle, runtime PM, SCPSYS power domains, clocks, wakeup sources, every station driver |
 | Device variant | named Gemini PDA (MT6797X), development station |
 | Date(s) | 2026-11-06 |
-| Investigator(s) | Claude (power-management session) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none; [roadmap](../../docs/ROADMAP.md) section 2, Power |
 
 ## Question

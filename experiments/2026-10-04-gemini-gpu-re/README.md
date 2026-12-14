@@ -9,7 +9,7 @@
 | Subsystem | MT6797 MFG power domains and bus protection, MFGPLL and MFG clocks, GPU SRAM LDO, RT5735 VGPU rail, vendor GPU DVFS/EEM, Panfrost integration |
 | Device variant | Project Gemini (Gemian `3.18.41+`, MT6797X, Mali-T88x MP4 r1p0, product `0x0880`) |
 | Date(s) | 2026-10-04 |
-| Investigator(s) | Claude (owner-requested investigation) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | Not yet assigned |
 
 ## Subsequent review (2026-11-01)

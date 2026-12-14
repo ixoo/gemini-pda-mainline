@@ -9,7 +9,7 @@
 | Subsystem | Timer tick, RCU, scheduler tick rate |
 | Device variant | Named Gemini PDA development unit, card root on the station kernel |
 | Date(s) | 2026-11-13 |
-| Investigator(s) | Julien Etienne; Claude (plan, configuration) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none; follows the [cpuidle record](../2026-11-07-mt6797-cpuidle/README.md) |
 
 ## Question or hypothesis

@@ -9,7 +9,7 @@
 | Subsystem | Loader display handoff, panel identity and init, DSI host, MIPI-TX PHY, panel reset and bias, display PWM backlight, MM clocks and power |
 | Device variant | Project Gemini (Gemian `3.18.41+`, MT6797X, retained Planet Android 8 LK) |
 | Date(s) | 2026-10-04 |
-| Investigator(s) | Claude (owner-requested investigation) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | Not yet assigned |
 
 ## Question

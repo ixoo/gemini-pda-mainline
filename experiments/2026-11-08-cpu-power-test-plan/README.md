@@ -9,7 +9,7 @@
 | Subsystem | A53 DVFS and CCI, A72, cpuidle hotplug policy, s2idle sleep hooks, SPM mem suspend |
 | Device variant | Named Gemini PDA development unit, mainline station on boot2 |
 | Date(s) | 2026-11-08 |
-| Investigator(s) | Julien Etienne; Claude (device custodian) |
+| Investigator(s) | Julien Etienne |
 | Tracking issue | none; [roadmap](../../docs/ROADMAP.md) section 2, Power |
 
 ## Question or hypothesis
