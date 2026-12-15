@@ -76,5 +76,5 @@ each one holds.
 ## Left to do
 
 1. Have someone else follow the instructions on another Gemini, best of all a 4G model.
-2. The website, which stays private until the owner puts it online.
+2. The website: online at [pdalinux.com](https://pdalinux.com) since 2026-12-14, on Cloudflare.
 3. The announcement.

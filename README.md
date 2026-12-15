@@ -7,7 +7,7 @@ Upstream-first Linux enablement for the Planet Computers Gemini PDA.
 > cost you your recovery path or damage your device. It has been tested on one unit.
 > There is no warranty ([MIT licence](LICENSE)) and no promise of support.
 
-**To install it,** follow [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch#install-it): Arch Linux on
+**See it** at [pdalinux.com](https://pdalinux.com). **To install it,** follow [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch#install-it): Arch Linux on
 a microSD card, started with the side key, with your Gemian left as it is.
 
 ## Mission
