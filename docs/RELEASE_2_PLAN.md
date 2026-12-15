@@ -37,7 +37,7 @@ The release notes have the exact list. In short: the installer and its way back 
 Gemian in a virtual machine, and the card it made went through its first start to the desktop in the
 [emulated Gemini](https://github.com/ixoo/gemini-pda-qemu). **v2.0.0's installer does not
 work on a real Gemini:** it erases the card and then stops at the signature check. The corrected one, in v2.1.0,
-ran in a trial build on the author's Gemini on 2026-12-14, from Gemian to the desktop
+ran in a trial build on the author's Gemini on 2026-12-14, from Gemian to the desktop, and the published v2.1.0 the same evening, `restore` included
 ([record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-14-gemini-installer/README.md#on-a-real-gemini)). The kernel and the desktop are those of the author's own Gemini, whose boot image has more debugging
 options and a private base.
 
@@ -75,7 +75,6 @@ each one holds.
 
 ## Left to do
 
-1. Install the published v2.1.0 on the author's Gemini, and try `restore` there.
-2. Have someone else follow the instructions on another Gemini, best of all a 4G model.
-3. The website, which stays private until the owner puts it online.
-4. The announcement.
+1. Have someone else follow the instructions on another Gemini, best of all a 4G model.
+2. The website, which stays private until the owner puts it online.
+3. The announcement.
