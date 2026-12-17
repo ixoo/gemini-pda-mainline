@@ -64,7 +64,9 @@ What is left, in order:
   ([side by side](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md#gemian-and-this-system-side-by-side-2026-12-14)).
   Its sleep program gets further than ours: it also runs the DDREN and NFC clock-buffer handlers
   ([comparison](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md#how-deep-each-sleep-program-gets-2026-12-16-gemian-31841-against-boot-ad53d8d4)).
-  Next: a suspend with the clock-buffer flag set, then find what holds DDREN.
+  Letting ours switch the NFC clock buffer off too saved nothing
+  ([flag 20](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-30-mt6797-deep-suspend-daily/README.md#flag-20-set-2026-12-16-boot-df2b4336)).
+  Next: find what holds DDREN.
 - **Wi-Fi after a battery-timer wake**, which did not rejoin on image 144. With the driver and
   start-up fixes it rejoined 7 of 7 times on image 155; watch daily use.
 - **The A72s**: in use in the performance profile on the charger; asleep the station draws 49.5 mA with their supply
