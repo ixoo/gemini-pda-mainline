@@ -7,7 +7,7 @@ all public and all under these same rules:
 | Repository | Holds |
 | --- | --- |
 | [gemini-pda-linux](https://github.com/ixoo/gemini-pda-linux) | Patches, configs, the kernel manifest and the kernel build |
-| [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch) | Packages, RAM root, boot image composer, installer, `flash-boot2`, releases |
+| [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch) | Packages, RAM root, boot image composer, installer, `flash-boot`, releases |
 | [gemini-pda-experiments](https://github.com/ixoo/gemini-pda-experiments) | Every experiment record, with its code and evidence |
 | [gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu) | The emulator |
 
@@ -94,7 +94,7 @@ Work on each thing in its own repository. Don't add patches or experiments here 
   `artifacts/credentials/gemini_ed25519` with `IdentitiesOnly=yes` and
   `IdentityAgent=none`; never expose it.
 - Standing boot2 installation approval remains: from the running station, write
-  with `flash-boot2 IMAGE SHA256`
+  with `/usr/lib/gemini/flash-boot IMAGE SHA256` (`flash-boot2` before gemini-boot 7.3.8-7)
   ([station record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-10-30-mainline-dev-station/README.md)). It
   resolves logical `boot2` from the live GPT and verifies identity, unmounted
   state, size and writability. Confirm stable power first. It skips an already

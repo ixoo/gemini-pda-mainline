@@ -76,22 +76,23 @@ The fixture tests do not establish behavior on the named hardware.
 ### Writing boot2 from the mainline station
 
 The normal path is the running station's
-[`flash-boot2`](https://github.com/ixoo/gemini-pda-arch/blob/main/packages/gemini-boot/flash-boot2),
+[`/usr/lib/gemini/flash-boot`](https://github.com/ixoo/gemini-pda-arch/blob/main/packages/gemini-boot/flash-boot)
+(`flash-boot2` before gemini-boot 7.3.8-7),
 by owner decision on 2026-10-30, restated on 2026-11-02: "you can write it
 directly from mainline, no gemian needed". The station's root is RAM, so boot2 is
 not its active root once loaded. No Gemian boot is needed.
 
-`flash-boot2 IMAGE SHA256` refuses unless the image is exactly 16 MiB with that
+`flash-boot IMAGE SHA256` refuses unless the image is exactly 16 MiB with that
 SHA-256 and exactly one `mmcblk0` partition is named `boot2`, with matching sysfs
 and device-node numbers, 16 MiB, writable, neither mounted nor swap. It records
 the predecessor, skips a matching partition, writes with `fsync`, drops the page
 cache and requires a matching full readback. The station has no `bash`, so
-`boot2-device-guard.sh` does not run there and `flash-boot2`'s own checks stand in
+`boot2-device-guard.sh` does not run there and `flash-boot`'s own checks stand in
 for it. They do not cover the guard's holder or mount-namespace checks, so keep
 the station quiescent during a write: no test running, stable power. Afterward use
 `poweroff`; the owner selects boot2. The guard still applies to writes from Gemian, with one
 exception: [`gemini-install`](https://github.com/ixoo/gemini-pda-arch/blob/main/install/gemini-install), the
-installer for other people's Gemini, runs `flash-boot2` from Gemian with the same checks, after it saved
+installer for other people's Gemini, runs `flash-boot` from Gemian with the same checks, after it saved
 what `boot2` held.
 
 ## Standing project device authorization

@@ -47,7 +47,7 @@ bypass required LK DT and reserved-memory fixups. See the
 [boot-selection audit](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-12-boot-contract-recovery/results/lk-boot2-software-selection-audit-20260718.txt).
 
 Any installation must follow [SAFETY.md](SAFETY.md) and the repository's
-guarded `boot2` policy. The normal path is `flash-boot2` on the running station;
+guarded `boot2` policy. The normal path is `flash-boot` on the running station;
 [Writing boot2 from the mainline station](SAFETY.md#writing-boot2-from-the-mainline-station)
 says what it checks. No Gemian boot is needed:
 
