@@ -307,6 +307,17 @@ Each one joins, gets DHCP and carries a 60 s transfer.
   0857), WLAN interrupts 287 a minute (723 before), the DA9214 I2C bus 416 (1545). Transmit measured 2.40 to 2.47
   MB/s with 0861 and 2.45 with 0857 on the same boot, against 2.68 for the old module on an earlier boot; receive
   4.84 to 5.33. Whether that transmit gap is the change or the boot is not settled.
+- 0857 also made replies slow, found on 2026-12-19: with the interrupt alone pacing the worker, a ping to the
+  access point once a second averaged 217 to 469 ms, with power save on or off, on 5 GHz (DTIM period 3) and
+  2.4 GHz (DTIM period 1), in step with the beacons. The same driver polling (`wlan_irq=0`) took 21 ms. The
+  interrupt came, but late: the firmware seems to doze once the host leaves the HIF alone. Linux patch
+  [1057](https://github.com/ixoo/gemini-pda-linux/blob/main/patches/v7.3.8/1057-wifi-mt6797-keep-the-WLAN-awake-between-replies.patch)
+  runs a pass every 20 ms until the link has been quiet for a second, as before 0857. In two alternating loads of
+  each module, pings to the access point took 29 to 52 ms and to the internet 28 to 32 ms (213 to 233 without),
+  and downloads were no slower. Polling for only 40 to 400 ms after a frame did not help. On a quiet link with
+  nothing sent, the worker ran as often with it as without (175 and 176 passes in 180 s, against 174 and 174).
+  The battery draw was not measured, nor a link with steady background traffic, where each unicast frame now
+  costs up to a second of passes.
 - After an rfkill block and unblock on card-32 (boot `0dad538a`, custodian), Wi-Fi did not come back. From the
   kernel log: the unblock's `up` hit the closed instance and its restart (0670) completed with a new phy, a scan
   was cancelled 0.3 s later, and nothing followed for 640 s until a manual unblock restarted it again. A restart
