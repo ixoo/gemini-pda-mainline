@@ -318,6 +318,11 @@ Each one joins, gets DHCP and carries a 60 s transfer.
   nothing sent, the worker ran as often with it as without (175 and 176 passes in 180 s, against 174 and 174).
   The battery draw was not measured, nor a link with steady background traffic, where each unicast frame now
   costs up to a second of passes.
+- 1057 in the v2.3.1 trial kernel (7.3.8-4, 2026-12-19): the Gemini's pings to the access point once a second
+  averaged 14 to 17 ms, on the charger and on battery after a suspend. After more than a second of quiet the
+  first frame still waits, and 0872's hold is the cause. Pings from another host, two alternating rounds of each:
+  with `irq_holdoff_ms=1000`, 447 and 674 ms on average at 3 s intervals, at most 1235, and 6 of 25 over 250 ms
+  at 1 s; with 0, 85 to 91 ms, at most 156. The default stays 1000, for its fewer wakes.
 - After an rfkill block and unblock on card-32 (boot `0dad538a`, custodian), Wi-Fi did not come back. From the
   kernel log: the unblock's `up` hit the closed instance and its restart (0670) completed with a new phy, a scan
   was cancelled 0.3 s later, and nothing followed for 640 s until a manual unblock restarted it again. A restart
