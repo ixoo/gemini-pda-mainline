@@ -242,9 +242,7 @@ the project is not a mirror. The project is not affiliated with Arch Linux ARM.
 
 ## What's next
 
-Next up: a firm suspend figure, from a counter that runs through the whole sleep or an
-external meter, then the GPS that goes silent,
-the second USB port, 2.4 GHz Wi-Fi transmit and more security modes. People have already reached out wanting to implement 4G support, and I'm looking forward to
+What's next is up to the community. People have already reached out wanting to implement 4G support, and I'm looking forward to
 seeing what the community builds from here. I'll be around to review, and I'm happy to merge
 contributions.
 
