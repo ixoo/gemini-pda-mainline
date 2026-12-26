@@ -48,7 +48,7 @@ the same unit.
 
 What it isn't: tested beyond my one Wi-Fi-only Gemini. Calls, SMS and mobile data don't
 exist yet, and the 4G model is untested. GPS finds a fix in about three minutes under open
-sky, but sometimes goes silent. USB host works on the right port only. It is unfinished
+sky. USB host works on the right port only. It is unfinished
 software, used at your own risk. If you want to try it,
 [pdalinux.com](https://pdalinux.com) has the overview and an installer that runs from Gemian.
 
