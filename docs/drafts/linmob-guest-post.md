@@ -1,20 +1,28 @@
 +++
 title = "Mainline Linux on the Gemini PDA, with coding agents doing most of the typing"
-date = 2027-01-XX
-draft = true
+date = "2027-01-XXT12:00:00Z"
+draft = false
+description = "How a 2018 Gemini PDA went from a frozen Linux 3.18 vendor kernel to Linux 7.3 and Arch Linux ARM in five months, mostly written by AI coding agents: the setup and rules, the lessons, the state of upstreaming, and why Arch Linux ARM."
 [taxonomies]
-tags = ["Gemini PDA", "mainline", "Arch Linux ARM", "MediaTek", "MT6797", "AI"]
-categories = ["guest post"]
-[extra]
-author = "Julien Etienne"
+tags = ["Gemini PDA", "Planet Computers", "MediaTek mainline", "mainline", "Arch Linux ARM",]
+categories = ["hardware", "software", "projects"]
+authors = ["Julien"]
 +++
 
 <!--
 DRAFT for a guest post on linmob.net, to be sent as a merge request to
 https://framagit.org/linmob/linmob.frama.io/. Nothing has been submitted.
 
-- The front matter above is a guess until it is checked against an existing
-  post in that repository (generator, folder, field names, date format).
+- Format checked against linmob.frama.io on 2026-12-26: Zola, one file at
+  content/YYYY-MM-DD-slug.md (e.g. content/2027-01-XX-mainline-linux-on-the-gemini-pda.md),
+  TOML front matter as above, modelled on Benjamin's guest post
+  (content/2025-10-20-gnu-linux-on-tolino-tab8.md). Tags reuse existing ones
+  ("Arch Linux ARM", "MediaTek mainline", "mainline"); "Gemini PDA" and
+  "Planet Computers" would be new. A summary break `<!-- more -->` goes after
+  the intro. That post opens with an editor's note by Peter, so the italic intro
+  below may be replaced by his. Guest authors appear by name in `authors`
+  without an author page (Benjamin has none). The README asks contributors to
+  request project membership on framagit first, then open the merge request.
 - [[JULIEN: ...]] marks a place only Julien can fill. Questions are at the end.
 - Every number here comes from the gemini-pda-mainline repository or from
   "Five months to mainline" on pdalinux.com (2026-12-16). Sources are listed at
@@ -26,6 +34,7 @@ the Planet Computers Gemini PDA to run a current mainline kernel. Peter asked ab
 things: the setup that let coding agents do most of the work, whether any of it goes
 upstream, and why Arch Linux ARM. Here are the answers, including the parts that went
 badly.*
+<!-- more -->
 
 ## Where it stands
 
@@ -238,8 +247,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 8. Tone on AI: Peter wrote that he is not an LLM enthusiast. Keep the post matter-of-fact
    as drafted, or add your own view on where agents helped and where they didn't?
 9. Testers: do you want a call for testers, and where should reports go?
-10. Images: include a photo of the Gemini running the desktop? linmob posts usually
-    carry one. [[confirm after checking the repo's conventions]]
+10. Images: include a photo of the Gemini running the desktop? It would go under static/.
 
 ## Sources (remove before submission)
 
