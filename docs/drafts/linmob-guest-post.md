@@ -180,9 +180,15 @@ test that would decide each one. Work on a block starts from its record. One of 
 a safety issue before it mattered: the charger's voltage register sat above the live value,
 so the plan set the first mainline charging boot at 4.2 V and 500 mA.
 
-[[JULIEN: anything you would tell someone who wants to do this for another abandoned
-device? Your own lessons, beyond what the records say. Roughly what it cost, in money or
-time per day, if you're willing to share.]]
+**If you want to do this for another abandoned device:**
+
+- **Automate every step, so the agent can be fully autonomous.** That includes the reboot and
+  choosing which OS boots. Every step that needs your hands is where the loop waits for you.
+- **A regular AI subscription is enough.** You don't need a big API budget.
+- **Expect refusals on reverse engineering.** Some providers' models refused parts of the
+  reverse-engineering work, even though it was legal. For those parts I needed DeepSeek V4.
+  An open harness such as OpenCode lets you switch models freely, and that flexibility
+  helps a lot.
 
 ## Upstream?
 
@@ -257,7 +263,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 2. (Partly answered: prompt examples.) Did any project use a
    spec.md, plan files or per-task prompt templates that aren't in the repository?
 3. (Answered: no AI vendor or model is named anywhere in the post.)
-4. Cost: share a rough figure (subscriptions, API spend, Buildbox) or leave it out?
+4. (Answered: a regular subscription; no figure.)
 5. Upstream: keep "more of a dream" or state a plan for the four prepared topics?
 6. Arch Linux ARM: your reason, and what else you considered.
 7. Desktop: why Umbriel and Noctalia.
