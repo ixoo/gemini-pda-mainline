@@ -88,7 +88,7 @@ interfaces, and no permanent vendor-kernel fork.
 
 My prompts were short. I was always looking for the next step on the roadmap, trying to
 steer the work in the most logical order, and pushing for work the agents could do on their
-own while I was busy at my day job. A few real ones, from October, when the
+own while I was busy at my day job. Two real ones, from October, when the
 reverse engineering ran:
 
 - "First I'd like you to do a full audit of the wifi implementation and outline clear next
@@ -96,7 +96,6 @@ reverse engineering ran:
 - "Investigate device charging with RE, produce facts and hypothesis", and,
   once that record was in, "Do the same for every remaining device". That one message
   started nine parallel threads, one per hardware block.
-- "Check origin, work progressed. Please review and share comments by updating our plan."
 
 The agents did the rest from the repository: the roadmap told them what came next, and
 `AGENTS.md` and the safety policy told them how far they could go.
