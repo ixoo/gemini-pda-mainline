@@ -43,8 +43,11 @@ Gemini boots Linux 7.3.8 from a spare boot partition and hands over to Arch Linu
 microSD card, with Gemian left untouched on the internal storage. Every day I use the
 native display through the Mali-T880 on Panfrost, the keyboard and lid, touch, audio
 through PipeWire, Wi-Fi (WPA2-PSK, with iwd), Bluetooth, the sensors, the front camera,
-hardware video decode, microSD at UHS SDR104, A53 cpufreq and deep suspend at about 47 to
-50 mA.
+hardware video decode, microSD at UHS SDR104, A53 cpufreq and deep suspend. A night's
+sleep in mid-December came to about 32 to 35 mA, which is below the 38 mA measured on Gemian on
+the same Gemini. Both figures carry some doubt, because the fuel gauge's counter pauses
+during that kind of sleep. [[JULIEN: you say it's much better now. Replace this with your
+latest figure, and say how it was measured.]]
 
 The honest limits: it has been tested on one unit, a Wi-Fi-only Gemini. Calls, SMS and
 mobile data are not implemented at all, and the 4G model is untested. GPS gets a fix under
@@ -220,7 +223,8 @@ and a post-quantum ML-DSA-87 key. The project is not affiliated with Arch Linux 
 
 ## What's next
 
-Battery life during suspend (about 47 mA against Gemian's 38 mA), the GPS that goes silent,
+A firm suspend figure, measured with a counter that runs through the whole sleep or an
+external meter. The GPS that goes silent,
 the second USB port, 2.4 GHz Wi-Fi transmit and more security modes, and getting the A72
 cores safe on battery. The modem is a feasibility question first. And a run of the
 installer by somebody else, on another unit, would be the most useful test of all.
