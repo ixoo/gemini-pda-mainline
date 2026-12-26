@@ -69,9 +69,9 @@ I know some systems programming from hobby OS experiments years ago, but I certa
 have the skill or the time for a full-time port of Linux to a new device. That is the gap
 the agents filled.
 
-Most of the engineering was done by AI coding agents: Codex, Claude Code and OpenCode,
-used about equally, with the models changing as newer ones came out. Near the end I used
-DeepSeek V4 for the hardest reverse-engineering questions. My job was to set the goal,
+Most of the engineering was done by AI coding agents. I used several, from more than one
+vendor, and switched models as newer ones came out, so nothing here depends on one tool.
+My job was to set the goal,
 own the safety rules, review, and do the things only a person can do: physically pick the
 boot partition, and decide.
 
@@ -88,12 +88,12 @@ interfaces, and no permanent vendor-kernel fork.
 
 My prompts were short. I was always looking for the next step on the roadmap, trying to
 steer the work in the most logical order, and pushing for work the agents could do on their
-own while I was busy at my day job. A few real ones, from the Claude project where the
-reverse engineering ran in October:
+own while I was busy at my day job. A few real ones, from October, when the
+reverse engineering ran:
 
 - "First I'd like you to do a full audit of the wifi implementation and outline clear next
   steps and update our plan accordingly."
-- "Use fable to investigate device charging with RE, produce facts and hypothesis", and,
+- "Investigate device charging with RE, produce facts and hypothesis", and,
   once that record was in, "Do the same for every remaining device". That one message
   started nine parallel threads, one per hardware block.
 - "Check origin, work progressed. Please review and share comments by updating our plan."
@@ -139,7 +139,7 @@ The work is split between places:
 
 ### Lessons learned
 
-**Agents will happily build a bureaucracy.** In September the project had a Codex setup
+**Agents will happily build a bureaucracy.** In September the project had a multi-agent setup
 with four agent roles (executor, implementer, reasoner, specialist), a work-contract file,
 and five "routing pilots" that measured each accepted work item: first-review acceptance,
 rework cycles, escalations, credits. `AGENTS.md` had grown from 46 lines on day one to 307.
@@ -255,11 +255,9 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 ## Questions for Julien (remove before submission)
 
 1. (Answered: motivation and background.)
-2. (Partly answered: prompt examples, from the Claude project.) Did any project use a
+2. (Partly answered: prompt examples.) Did any project use a
    spec.md, plan files or per-task prompt templates that aren't in the repository?
-3. Tools: the repo shows a Codex multi-agent config (Sept) and Claude-authored records
-   (from Oct); the pdalinux.com post also names OpenCode and DeepSeek V4. Is "about
-   equally" still the right way to put it? Name model versions or not?
+3. (Answered: no AI vendor or model is named anywhere in the post.)
 4. Cost: share a rough figure (subscriptions, API spend, Buildbox) or leave it out?
 5. Upstream: keep "more of a dream" or state a plan for the four prepared topics?
 6. Arch Linux ARM: your reason, and what else you considered.
@@ -275,13 +273,12 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
   docs/KERNEL_WORKFLOW.md, AGENTS.md (gemini-pda-mainline at 2871a022d).
 - AGENTS.md line counts: c7f3ad55f (46), 5ca61430d^ (307), 5ca61430d (103), HEAD (136).
 - Commit 5ca61430d "Simplify agent instructions and remove custom workflow machinery"
-  (22 files, 1,567 deletions), and the .codex/ files and agent-routing pilots it removed.
+  (22 files, 1,567 deletions), and the agent configuration and routing pilots it removed.
 - Commit 1c45fac88: roadmap cut from 1,679 lines.
 - experiments/2026-10-03-project-review/README.md (counts quoted above).
 - experiments/2026-10-07-mt6797-wifi-phase-b-join/RUNTIME_31_RESULT.md (first complete
   bounded join with DHCP, ping and SSH).
 - experiments/2026-09-08-mt6397-rtc-irq-fix/README.md (kernel rules on assisted
   contributions).
-- pdalinux.com/blog/bringing-up-mainline, "Five months to mainline" (2026-12-16): tools,
-  DeepSeek V4, "more of a dream", bootloader and serial lessons.
+- pdalinux.com/blog/bringing-up-mainline, "Five months to mainline" (2026-12-16): "more of a dream", bootloader and serial lessons.
 -->
