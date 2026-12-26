@@ -205,7 +205,7 @@ What stands in the way is also written down:
 
 - **Authorship.** Early on, agents wrote patches under made-up identities: in October, 412
   of 547 patches had a synthetic author. Today all 1,056 patches in the series name me as
-  their author, and the repository's checks reject any new synthetic author or sign-off.
+  their author, and the repository's checks reject any new synthetic sign-off.
   The kernel's rules are clear: an AI agent must not add `Signed-off-by`. Only a human can
   certify the Developer's Certificate of Origin, after reviewing the code and taking
   responsibility for it, and tool-generated content has to be disclosed. So before anything
