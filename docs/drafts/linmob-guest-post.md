@@ -59,9 +59,15 @@ it at your own risk.
 
 ## The setup: agents, rules, and a human with a thumb on the side key
 
-[[JULIEN: one or two sentences on why you started in July 2026, and what you knew about
-kernel work before. For example, had you written drivers before, or was this your first
-kernel project?]]
+I have always wanted a truly mobile cyberdeck: something I can carry while travelling, with
+decent battery life, running a full Linux. The Gemini held that promise when I got it, but
+it never got updates past what the vendor shipped, and that made it obsolete. The device
+itself is still perfect. It isn't powerful, but it is mobile, and most of the compute I use
+is in the cloud or on remote machines anyway.
+
+I know some systems programming from hobby OS experiments years ago, but I certainly don't
+have the skill or the time for a full-time port of Linux to a new device. That is the gap
+the agents filled.
 
 Most of the engineering was done by AI coding agents: Codex, Claude Code and OpenCode,
 used about equally, with the models changing as newer ones came out. Near the end I used
@@ -237,7 +243,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 <!--
 ## Questions for Julien (remove before submission)
 
-1. Motivation and background: why the Gemini, why July 2026, your kernel experience before.
+1. (Answered: motivation and background.)
 2. Prompts: an example or two of what you typed to the agents. Did any project use a
    spec.md, plan files or per-task prompt templates that aren't in the repository?
 3. Tools: the repo shows a Codex multi-agent config (Sept) and Claude-authored records
