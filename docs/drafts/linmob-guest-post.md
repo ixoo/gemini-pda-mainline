@@ -64,8 +64,7 @@ It isn't powerful, but it is mobile, and most of the compute I use is in the clo
 I know some systems programming from hobby OS experiments years ago, but I have neither the
 skill nor the time to port Linux to a new device by hand. That is the gap the agents filled.
 The models came from OpenAI, Anthropic and DeepSeek (V4), switched as newer ones came
-out, all driven through OpenCode as the harness. My
-job was to set the goal, own the safety rules, review, and do what only a person can do:
+out, and ran in Codex, Claude Code and OpenCode. My job was to set the goal, own the safety rules, review, and do what only a person can do:
 press the side key to pick the boot partition, and decide.
 
 The project was also a way to improve my own agentic setup and give my agents more autonomy.
