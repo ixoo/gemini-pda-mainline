@@ -203,12 +203,13 @@ drivers and interfaces, one logical change per patch, upstream Device Tree bindi
 rule that every local patch needs a plausible upstream home and a condition for deleting it.
 What stands in the way is also written down:
 
-- **Authorship.** In the October review, 412 of 547 patches carried a synthetic author
-  and 37 a synthetic sign-off written by agents. The kernel's rules are clear that an AI
-  agent must not add `Signed-off-by`; only a human can certify the Developer's Certificate
-  of Origin, after reviewing the code and taking responsibility for it, and tool-generated
-  content has to be disclosed. The repository's checks now reject new synthetic sign-offs,
-  and every new patch needs a human author who can certify it or is marked experiment-only.
+- **Authorship.** Early on, agents wrote patches under made-up identities: in October, 412
+  of 547 patches had a synthetic author. Today all 1,056 patches in the series name me as
+  their author, and the repository's checks reject any new synthetic author or sign-off.
+  The kernel's rules are clear: an AI agent must not add `Signed-off-by`. Only a human can
+  certify the Developer's Certificate of Origin, after reviewing the code and taking
+  responsibility for it, and tool-generated content has to be disclosed. So before anything
+  goes upstream, I review it myself, sign it off myself and say how it was made.
 - **Size.** The series as it stands can't be reviewed. The proposed cut: a release profile
   first, then delete what's off, then about 60 to 80 patches by area, the SoC foundation
   first and the A72 cores last.
