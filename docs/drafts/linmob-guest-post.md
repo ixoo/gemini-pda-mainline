@@ -43,8 +43,7 @@ with Gemian left untouched on the internal storage.
 
 What I use every day: the display, with the Mali-T880 on Panfrost; keyboard, lid and touch;
 audio through PipeWire; Wi-Fi with iwd; Bluetooth; the sensors; the front camera; hardware
-video decode; microSD at full speed; CPU frequency scaling; and deep suspend. One night in
-mid-December the Gemini slept at about 32 to 35 mA, below the 38 mA measured on Gemian on
+video decode; microSD at full speed; CPU frequency scaling; and deep suspend. Asleep, the Gemini draws about 32 to 35 mA, below the 38 mA measured on Gemian on
 the same unit.
 
 What it isn't: tested beyond my one Wi-Fi-only Gemini. Calls, SMS and mobile data don't
