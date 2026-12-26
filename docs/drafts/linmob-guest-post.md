@@ -232,8 +232,8 @@ What it gives a Gemini owner today: the whole of Arch Linux ARM, updated with
 `pacman -Syu` like a laptop, plus a current kernel behind standard interfaces (Panfrost,
 PipeWire, iwd, BlueZ, V4L2). The project adds only its own packages on top of the official
 aarch64 tarball, which the installer checks against Arch Linux ARM's pinned signing key.
-The desktop is the Umbriel compositor with the Noctalia shell. [[JULIEN: why these, after
-trying sway and then niri in early November?]]
+The desktop is the Umbriel compositor with the Noctalia shell. After trying sway and then niri, those two were the best compromise between user experience
+and performance on the Gemini.
 
 The installer runs in Gemian on the Gemini itself and builds the card from Arch Linux ARM's
 own files, the project's packages, and the firmware from that Gemini's own Gemian install.
@@ -265,7 +265,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 4. (Answered: a regular subscription; no figure.)
 5. (Answered: upstreaming if there is interest.)
 6. (Answered: Arch Linux ARM.)
-7. Desktop: why Umbriel and Noctalia.
+7. (Answered: desktop.)
 8. Tone on AI: Peter wrote that he is not an LLM enthusiast. Keep the post matter-of-fact
    as drafted, or add your own view on where agents helped and where they didn't?
 9. Testers: do you want a call for testers, and where should reports go?
