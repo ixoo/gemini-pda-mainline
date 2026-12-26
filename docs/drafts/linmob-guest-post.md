@@ -91,8 +91,8 @@ ones, typos fixed:
   Gemian source and binaries. We can fully reverse engineer, debug step by step, to get what
   we need. We just need to be thorough and precise."
 - "My main question: is there a way to run these experiments directly from a booted working
-  kernel, without having to reboot every time?" That one led to loading drivers as modules
-  on a running system, which became the main way of working.
+  kernel, without having to reboot every time?" The answer, in the end, was loading new
+  drivers as modules on a running system, which became the main way of working.
 - "You can trigger reboot remotely! Be autonomous."
 - "I'm going to sleep, please keep making progress in my absence. If there is a device test
   needed, we can do it in the morning together, just queue it for me."
