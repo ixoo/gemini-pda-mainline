@@ -223,8 +223,8 @@ and a post-quantum ML-DSA-87 key. The project is not affiliated with Arch Linux 
 
 ## What's next
 
-A firm suspend figure, measured with a counter that runs through the whole sleep or an
-external meter. The GPS that goes silent,
+Next up: a firm suspend figure, from a counter that runs through the whole sleep or an
+external meter, then the GPS that goes silent,
 the second USB port, 2.4 GHz Wi-Fi transmit and more security modes, and getting the A72
 cores safe on battery. The modem is a feasibility question first. And a run of the
 installer by somebody else, on another unit, would be the most useful test of all.
