@@ -52,7 +52,7 @@ latest figure, and say how it was measured.]]
 The honest limits: it has been tested on one unit, a Wi-Fi-only Gemini. Calls, SMS and
 mobile data are not implemented at all, and the 4G model is untested. GPS gets a fix under
 open sky in about three minutes but sometimes goes silent. USB host works on the right port
-only. The two big A72 cores only run on the charger. Nothing has been sent upstream. If you
+only. Nothing has been sent upstream. If you
 want to try it, [pdalinux.com](https://pdalinux.com) has the overview and the installer,
 which runs from Gemian. It is unfinished software and you use
 it at your own risk.
@@ -244,8 +244,7 @@ the project is not a mirror. The project is not affiliated with Arch Linux ARM.
 
 Next up: a firm suspend figure, from a counter that runs through the whole sleep or an
 external meter, then the GPS that goes silent,
-the second USB port, 2.4 GHz Wi-Fi transmit and more security modes, and getting the A72
-cores safe on battery. People have already reached out wanting to implement 4G support, and I'm looking forward to
+the second USB port, 2.4 GHz Wi-Fi transmit and more security modes. People have already reached out wanting to implement 4G support, and I'm looking forward to
 seeing what the community builds from here. I'll be around to review, and I'm happy to merge
 contributions.
 
