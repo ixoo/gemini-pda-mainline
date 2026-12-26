@@ -164,15 +164,9 @@ interest, I'd be happy to contribute.
 
 Either way, the work aims at mainline quality: standard drivers and interfaces, one
 logical change per patch, upstream Device Tree bindings, and for every local patch a
-plausible upstream home. What still stands in the way:
-
-- **Authorship.** Early on, agents wrote patches under made-up identities. Every patch now
-  names me as its author, but the kernel's rules are clear: an AI agent must not add
-  `Signed-off-by`. Only a person can certify a patch, after reviewing it, and
-  tool-generated content has to be disclosed. So nothing goes upstream until I have
-  reviewed it and signed it off myself.
-- **Size.** About a thousand patches can't be reviewed as they are. The plan is to cut them
-  down to 60 to 80 by area, the SoC foundation first.
+plausible upstream home. The main obstacle is size: about a thousand patches can't be
+reviewed as they are, so the plan is to cut them down to 60 to 80 by area, the SoC
+foundation first.
 
 A few small, self-contained fixes are ready if a maintainer wants them.
 
