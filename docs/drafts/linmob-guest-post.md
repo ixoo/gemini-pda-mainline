@@ -120,8 +120,8 @@ The work is split between places:
 
 - **A Mac** with an ARM64 Ubuntu VM (Lima) for reverse engineering and analysis. The
   repository is mounted read-only inside it.
-- **A build server** ("Buildbox") that compiles every kernel from pinned, committed inputs.
-  Agents never copy source trees to it.
+- **A faster machine for kernel builds**, only because the laptop is too slow to build a
+  kernel in reasonable time.
 - **An emulated Gemini** in QEMU ([gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu)),
   used to test the installer and first boot. It is a model of the chip and never replaces a
   test on the device.
