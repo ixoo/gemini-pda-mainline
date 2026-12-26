@@ -53,9 +53,8 @@ The honest limits: it has been tested on one unit, a Wi-Fi-only Gemini. Calls, S
 mobile data are not implemented at all, and the 4G model is untested. GPS gets a fix under
 open sky in about three minutes but sometimes goes silent. USB host works on the right port
 only. The two big A72 cores only run on the charger. Nothing has been sent upstream. If you
-want to try it, there is an installer that runs from Gemian
-([gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch#install-it)), and
-[pdalinux.com](https://pdalinux.com) has the overview. It is unfinished software and you use
+want to try it, [pdalinux.com](https://pdalinux.com) has the overview and the installer,
+which runs from Gemian. It is unfinished software and you use
 it at your own risk.
 
 ## The setup: agents, rules, and a human with a thumb on the side key
