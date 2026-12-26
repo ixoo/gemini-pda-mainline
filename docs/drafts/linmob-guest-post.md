@@ -1,5 +1,5 @@
 +++
-title = "Mainline Linux on the Gemini PDA, with coding agents doing most of the typing"
+title = "Mainline Linux on the Gemini PDA, mostly written by coding agents"
 date = "2027-01-XXT12:00:00Z"
 draft = false
 description = "How a 2018 Gemini PDA went from a frozen Linux 3.18 vendor kernel to Linux 7.3 and Arch Linux ARM in five months, mostly written by AI coding agents: the setup and rules, the lessons, the state of upstreaming, and why Arch Linux ARM."
@@ -29,227 +29,174 @@ https://framagit.org/linmob/linmob.frama.io/. Nothing has been submitted.
   the end and should be removed before submission.
 -->
 
-*This is a guest post by Julien Etienne, who has spent the second half of 2026 getting
-the Planet Computers Gemini PDA to run a current mainline kernel. Peter asked about three
-things: the setup that let coding agents do most of the work, whether any of it goes
-upstream, and why Arch Linux ARM. Here are the answers, including the parts that went
-badly.*
+*A guest post by Julien Etienne, who spent the second half of 2026 bringing the Planet
+Computers Gemini PDA to a current mainline kernel. Peter asked three questions: how coding
+agents did most of the work, whether any of it goes upstream, and why Arch Linux ARM. Here
+are the answers, mistakes included.*
 <!-- more -->
 
 ## Where it stands
 
-The Gemini PDA shipped in 2018 with a MediaTek Linux 3.18 kernel that never moved. Today my
-Gemini boots Linux 7.3.8 from a spare boot partition and hands over to Arch Linux ARM on a
-microSD card, with Gemian left untouched on the internal storage. Every day I use the
-native display through the Mali-T880 on Panfrost, the keyboard and lid, touch, audio
-through PipeWire, Wi-Fi (WPA2-PSK, with iwd), Bluetooth, the sensors, the front camera,
-hardware video decode, microSD at UHS SDR104, A53 cpufreq and deep suspend. A night's
-sleep in mid-December came to about 32 to 35 mA, which is below the 38 mA measured on Gemian on
-the same Gemini. Both figures carry some doubt, because the fuel gauge's counter pauses
-during that kind of sleep. [[JULIEN: you say it's much better now. Replace this with your
-latest figure, and say how it was measured.]]
+The Gemini shipped in 2018 with a MediaTek Linux 3.18 kernel that never moved. Today mine
+boots Linux 7.3.8 from a spare boot partition and runs Arch Linux ARM from a microSD card,
+with Gemian left untouched on the internal storage.
 
-The honest limits: it has been tested on one unit, a Wi-Fi-only Gemini. Calls, SMS and
-mobile data are not implemented at all, and the 4G model is untested. GPS gets a fix under
-open sky in about three minutes but sometimes goes silent. USB host works on the right port
-only. Nothing has been sent upstream. If you
-want to try it, [pdalinux.com](https://pdalinux.com) has the overview and the installer,
-which runs from Gemian. It is unfinished software and you use
-it at your own risk.
+What I use every day: the display, with the Mali-T880 on Panfrost; keyboard, lid and touch;
+audio through PipeWire; Wi-Fi with iwd; Bluetooth; the sensors; the front camera; hardware
+video decode; microSD at full speed; CPU frequency scaling; and deep suspend. One night in
+mid-December the Gemini slept at about 32 to 35 mA, below the 38 mA measured on Gemian on
+the same unit. [[JULIEN: replace with your latest figure, and how it was measured.]]
 
-## The setup: agents, rules, and a human with a thumb on the side key
+What it isn't: tested beyond my one Wi-Fi-only Gemini. Calls, SMS and mobile data don't
+exist yet, and the 4G model is untested. GPS finds a fix in about three minutes under open
+sky, but sometimes goes silent. USB host works on the right port only. It is unfinished
+software, used at your own risk. If you want to try it,
+[pdalinux.com](https://pdalinux.com) has the overview and an installer that runs from Gemian.
+
+## The setup
+
+### Why I did it
 
 I have always wanted a truly mobile cyberdeck: something I can carry while travelling, with
-decent battery life, running a full Linux. The Gemini held that promise when I got it, but
-it never got updates past what the vendor shipped, and that made it obsolete. The device
-itself is still perfect. It isn't powerful, but it is mobile, and most of the compute I use
-is in the cloud or on remote machines anyway.
+decent battery life, running a full Linux. The Gemini promised that, but it never got updates
+past what the vendor shipped, and that made it obsolete. The device itself is still perfect.
+It isn't powerful, but it is mobile, and most of the compute I use is in the cloud anyway.
 
-I know some systems programming from hobby OS experiments years ago, but I certainly don't
-have the skill or the time for a full-time port of Linux to a new device. That is the gap
-the agents filled.
-
-Most of the engineering was done by AI coding agents. I used several, from more than one
-vendor, and switched models as newer ones came out, so nothing here depends on one tool.
-My job was to set the goal,
-own the safety rules, review, and do the things only a person can do: physically pick the
-boot partition, and decide.
+I know some systems programming from hobby OS experiments years ago, but I have neither the
+skill nor the time to port Linux to a new device by hand. That is the gap the agents filled.
+I used several, from more than one vendor, and switched models as newer ones came out. My
+job was to set the goal, own the safety rules, review, and do what only a person can do:
+press the side key to pick the boot partition, and decide.
 
 ### No spec.md, one AGENTS.md
 
-There is no `spec.md`. The project's standing instructions live in one file,
-[`AGENTS.md`](https://github.com/ixoo/gemini-pda-mainline/blob/main/AGENTS.md), which
-every agent reads first, plus a [safety policy](https://github.com/ixoo/gemini-pda-mainline/blob/main/docs/SAFETY.md),
-a [roadmap](https://github.com/ixoo/gemini-pda-mainline/blob/main/docs/ROADMAP.md) that says
-what comes next and a [hardware support matrix](https://github.com/ixoo/gemini-pda-mainline/blob/main/docs/HARDWARE_SUPPORT.md)
-that says what works. The "spec", in practice, was the mission at the top of the README:
-an ordinary upstream-derived arm64 kernel, an upstream Device Tree, standard Linux
-interfaces, and no permanent vendor-kernel fork.
+There is no `spec.md`. Every agent first reads
+[`AGENTS.md`](https://github.com/ixoo/gemini-pda-mainline/blob/main/AGENTS.md), then the
+[safety policy](https://github.com/ixoo/gemini-pda-mainline/blob/main/docs/SAFETY.md), the
+[roadmap](https://github.com/ixoo/gemini-pda-mainline/blob/main/docs/ROADMAP.md), which
+says what comes next, and the
+[support matrix](https://github.com/ixoo/gemini-pda-mainline/blob/main/docs/HARDWARE_SUPPORT.md),
+which says what works. The closest thing to a spec is the mission at the top of the README:
+an ordinary arm64 kernel, an upstream Device Tree, standard Linux interfaces, and no
+permanent vendor fork.
 
-My prompts were short. I was always looking for the next step on the roadmap, trying to
-steer the work in the most logical order, and pushing for work the agents could do on their
-own while I was busy at my day job. Two real ones, from October, when the
-reverse engineering ran:
+My prompts were short. I kept asking for the next step on the roadmap, steered the order,
+and pushed for work the agents could do on their own while I was at my day job. Two real
+ones from October:
 
 - "First I'd like you to do a full audit of the wifi implementation and outline clear next
   steps and update our plan accordingly."
-- "Investigate device charging with RE, produce facts and hypothesis", and,
-  once that record was in, "Do the same for every remaining device". That one message
-  started nine parallel threads, one per hardware block.
+- "Investigate device charging with RE, produce facts and hypothesis", followed, once that
+  record was in, by "Do the same for every remaining device". That one line started nine
+  parallel investigations, one per hardware block.
 
-The agents did the rest from the repository: the roadmap told them what came next, and
-`AGENTS.md` and the safety policy told them how far they could go.
+The repository did the rest. The rules that mattered most:
 
-The rules that mattered most:
-
-- **A build is not hardware support.** Nothing counts until it has run on the Gemini,
-  and every claim points to a record of the exact build and boot.
-- **Evidence before implementation.** Each experiment record keeps observations,
-  inferences, negative results and limits apart. Agents sometimes stated a guess about
-  Gemian's behaviour as fact, and this separation is how those guesses got caught.
-- **Before a boot, state its hypothesis, the one thing it will show, and what each outcome
-  decides.** Don't repeat an identical boot.
-- **The device is fenced.** Agents may write only the spare `boot2` partition, and only
-  through one tool that checks the partition's identity, writes, and reads the whole thing
-  back. The primary boot partition, preloader, NVRAM, calibration, radio and whole-disk
-  writes are off-limits.
+- **A build is not hardware support.** Nothing counts until it has run on the Gemini, and
+  every claim points to a record of the exact build and boot.
+- **Observations and guesses stay apart.** Agents sometimes presented a guess about the
+  vendor kernel as fact. Keeping the two separate in every record is how those got caught.
+- **Every boot asks a question.** Before a boot, state the hypothesis, what the boot will
+  show, and what each outcome decides. Never repeat an identical boot.
+- **The device is fenced.** Agents may write only the spare `boot2` partition, through one
+  tool that checks the partition, writes it and reads it all back. The primary boot
+  partition, bootloader, calibration and radio settings are off-limits.
 
 ### On the device and off it
 
-The work is split between places:
-
-- **A Mac** with an ARM64 Ubuntu VM (Lima) for reverse engineering and analysis. The
-  repository is mounted read-only inside it.
-- **A faster machine for kernel builds**, only because the laptop is too slow to build a
-  kernel in reasonable time.
-- **An emulated Gemini** in QEMU ([gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu)),
-  used to test the installer and first boot. It is a model of the chip and never replaces a
-  test on the device.
-- **The Gemini itself**, running a small development system called the station, reached
-  over USB Ethernet with SSH. New drivers start as loadable modules, so an agent can
-  `rmmod` and `insmod` on the running station without a reboot. Only built-in code, Device
-  Tree or config changes need a new image, so those get batched.
-- **Gemian**, kept intact, is both the recovery path and the reference: agents may inspect
-  it read-only to see what the vendor kernel actually does.
-- **Me.** Every test boot of a new image ends with a clean power-off and me holding the side
-  key to select `boot2`.
-- **GitHub Actions** builds and signs the releases from a version tag, the kernel included;
-  the signing waits for my approval.
+- **A Mac**, with an ARM64 Linux VM for reverse engineering.
+- **A faster machine for kernel builds**, only because the laptop is too slow.
+- **An emulated Gemini** in QEMU ([gemini-pda-qemu](https://github.com/ixoo/gemini-pda-qemu))
+  to test the installer and first boot. Useful, but never a substitute for the device.
+- **The Gemini**, running a small development system reached over USB with SSH. New drivers
+  start as modules, so an agent can reload them without a reboot; only built-in changes need
+  a new image, and those get batched.
+- **Gemian**, kept intact as the recovery path and as the reference for what the vendor
+  kernel actually does.
+- **GitHub Actions**, which builds the releases, kernel included.
 
 ### Lessons learned
 
-**Agents will happily build a bureaucracy.** In September the project had a multi-agent setup
-with four agent roles (executor, implementer, reasoner, specialist), a work-contract file,
-and five "routing pilots" that measured each accepted work item: first-review acceptance,
-rework cycles, escalations, credits. `AGENTS.md` had grown from 46 lines on day one to 307.
-On 8 September one commit deleted about 1,600 lines of that machinery and cut `AGENTS.md`
-to 103 lines. The rule that replaced it is the most useful line in the file:
-"Overengineering is prohibited unless needed to solve a concrete observed problem." Today
-it is 136 lines.
+**Agents will happily build a bureaucracy.** By September the project had four agent
+roles, work contracts, and five "routing pilots" measuring every accepted task.
+`AGENTS.md` had grown from 46 lines to 307. One commit deleted about 1,600 lines of that
+machinery, and the rule that replaced it is still the most useful line in the file:
+"Overengineering is prohibited unless needed to solve a concrete observed problem."
 
-**Records grow until nobody can read them.** By early October the roadmap was 1,679 lines,
-the Wi-Fi item alone about 500 of them. The fix was structural: the roadmap now only states
-the order of work and must stay under 200 lines, experiments own their chronology, and the
-experiment index is generated and checked by a script.
+**Records grow until nobody reads them.** By October the roadmap was 1,679 lines, 500 of
+them on Wi-Fi alone. Now it only states the order of work and must stay under 200 lines;
+the details live in the experiment records.
 
-**Audit the project from the outside, regularly.** A review on 3 October, three months in,
-counted 519 experiments, about six a day. 213 of them had gone into the two big A72 cores
-and their external regulator, which gave the least usable result: none of it was in the
-default configuration, while the eight A53 cores already ran the system fine. About half of
-every booted kernel was instrumentation. The product configuration had never been booted.
-That review reset the order of work toward what makes the device usable.
+**Audit from the outside, regularly.** A review three months in counted 519 experiments,
+about six a day. 213 had gone into the two big A72 cores, with nothing usable to show for
+it yet, while the eight small cores already ran the system fine. That review turned the work
+back toward what makes the device usable.
 
-**The cost of a boot sets the pace.** For a while the method was one question per boot:
-a new patch, a new profile, a build, a guarded write, me selecting `boot2`, recovery. Wi-Fi
-is the clearest example. 104 experiments got the firmware running, scans completing and
-zero frames received. An audit then argued that mainline had never run the vendor's common
-power-on sequence (ROM patch download, RF calibration, coexistence settings) before starting
-Wi-Fi. The common-init work was written as one re-triggerable executor that a script can
-drive stage by stage within one boot. It was running on the device by 5 October, and on 12
-October a bounded WPA2 join with DHCP, ping and SSH passed. Since then, a candidate carries a runner-driven executor; a new
-kernel is for new code.
+**The cost of a boot sets the pace.** For a while, each boot answered a single question.
+Wi-Fi took 104 experiments to reach a running firmware that received nothing. An audit
+found that mainline never ran the vendor's common power-on sequence first. That sequence was
+written as one script-driven executor that could step through every stage in a single boot,
+and a week later Wi-Fi joined a WPA2 network, got an address and carried SSH.
 
-**Start with the bootloader and a console.** Every test boot needed me. Letting agents select
-the boot partition and restart the device themselves would have made the loop much faster,
-and a working serial port would have helped early on, when failed boots showed nothing.
-
-**Many small reverse-engineering records beat one big audit.** On 4 October, eleven
-source-only records (charging, display, PMIC, Bluetooth, GPS, lid/microSD/USB, audio,
-sensors, GPU, cellular, camera) each gave cited facts and ranked hypotheses with the device
-test that would decide each one. Work on a block starts from its record. One of them caught
-a safety issue before it mattered: the charger's voltage register sat above the live value,
-so the plan set the first mainline charging boot at 4.2 V and 500 mA.
+**Many small investigations beat one big one.** Eleven parallel reverse-engineering records,
+one per hardware block, each gave cited facts and ranked hypotheses, with the device test
+that would settle each. One of them caught a charger voltage limit set too high before the
+first mainline charging boot.
 
 **If you want to do this for another abandoned device:**
 
-- **Automate every step, so the agent can be fully autonomous.** That includes the reboot and
-  choosing which OS boots. Every step that needs your hands is where the loop waits for you.
-- **A regular AI subscription is enough.** You don't need a big API budget.
-- **Expect refusals on reverse engineering.** Some providers' models refused parts of the
-  reverse-engineering work, even though it was legal. For those parts I needed DeepSeek V4.
-  An open harness such as OpenCode lets you switch models freely, and that flexibility
-  helps a lot.
+- **Automate every step,** including the reboot and the choice of which OS boots, so the
+  agent can run on its own. Every step that needs your hands is where the loop waits for
+  you. A serial console from day one helps too.
+- **A regular AI subscription is enough.**
+- **Expect refusals.** Some models refused parts of the reverse engineering, even though it
+  was legal; for those I needed DeepSeek V4. An open harness such as OpenCode makes
+  switching models easy.
 
 ## Upstream?
 
-Honestly, it is more of a dream than a plan right now. I'd assume kernel developers are
-more focused on mainstream devices, and I don't want to waste their time on patches for a
-2018 device. But I'd be happy to contribute if there is interest. Nothing has been
-submitted yet.
+Honestly, more of a dream than a plan. Kernel developers are, I assume, focused on
+mainstream devices, and I don't want to spend their time on a 2018 handheld. If there is
+interest, I'd be happy to contribute.
 
-Either way, all the work was done aiming for mainline-level code quality, so that
-upstreaming stays possible: standard
-drivers and interfaces, one logical change per patch, upstream Device Tree bindings, and a
-rule that every local patch needs a plausible upstream home and a condition for deleting it.
-What stands in the way is also written down:
+Either way, the work aims at mainline quality: standard drivers and interfaces, one
+logical change per patch, upstream Device Tree bindings, and for every local patch a
+plausible upstream home. What still stands in the way:
 
-- **Authorship.** Early on, agents wrote patches under made-up identities: in October, 412
-  of 547 patches had a synthetic author. Today all 1,056 patches in the series name me as
-  their author, and the repository's checks reject any new synthetic sign-off.
-  The kernel's rules are clear: an AI agent must not add `Signed-off-by`. Only a human can
-  certify the Developer's Certificate of Origin, after reviewing the code and taking
-  responsibility for it, and tool-generated content has to be disclosed. So before anything
-  goes upstream, I review it myself, sign it off myself and say how it was made.
-- **Size.** The series as it stands can't be reviewed. The proposed cut: a release profile
-  first, then delete what's off, then about 60 to 80 patches by area, the SoC foundation
-  first and the A72 cores last.
-- **Speed.** Sitting on patches loses them: the one fix that was ready early on was
-  pre-empted by someone else's public MT6797 patch.
+- **Authorship.** Early on, agents wrote patches under made-up identities. Every patch now
+  names me as its author, but the kernel's rules are clear: an AI agent must not add
+  `Signed-off-by`. Only a person can certify a patch, after reviewing it, and
+  tool-generated content has to be disclosed. So nothing goes upstream until I have
+  reviewed it and signed it off myself.
+- **Size.** About a thousand patches can't be reviewed as they are. The plan is to cut them
+  down to 60 to 80 by area, the SoC foundation first.
 
-Four small topics are prepared: an MT6797 infracfg reset, a BQ25890 charger IRQ fix, an
-MT6397 RTC wake-error fix and an MT6797 TOPRGU restart. Against mainline of 11 December,
-the first three still apply cleanly and none has been merged. Each has the owner's steps
-written out, which come down to me reviewing the patches until I can defend them, becoming
-their author with my own sign-off, adding the tool disclosure, and sending them myself.
+A few small, self-contained fixes are ready if a maintainer wants them.
 
 ## Why Arch Linux ARM
 
-Mostly preference. I have run Arch Linux for a long time and know its package build system,
-so it was the natural choice. But honestly, with AI help it would be easy to use any other
-distribution.
+Mostly preference. I have run Arch for a long time and know its package build system. But
+honestly, with AI help any other distribution would have been easy too.
 
-What it gives a Gemini owner today: the whole of Arch Linux ARM, updated with
-`pacman -Syu` like a laptop, plus a current kernel behind standard interfaces (Panfrost,
-PipeWire, iwd, BlueZ, V4L2). The project adds only its own packages on top of the official
-aarch64 tarball, which the installer checks against Arch Linux ARM's pinned signing key.
-The desktop is the Umbriel compositor with the Noctalia shell. After trying sway and then niri, those two were the best compromise between user experience
-and performance on the Gemini.
+For a Gemini owner it means the whole of Arch Linux ARM, updated with `pacman -Syu` like a
+laptop, on a current kernel with standard interfaces: Panfrost, PipeWire, iwd, BlueZ, V4L2.
+The desktop is the Umbriel compositor with the Noctalia shell; after sway and niri, it was
+the best compromise between user experience and performance on the Gemini.
 
-The installer runs in Gemian on the Gemini itself and builds the card from Arch Linux ARM's
-own files, the project's packages, and the firmware from that Gemini's own Gemian install.
-No firmware, key or calibration is published, and there is no ready-made card image, since
-the project is not a mirror. The project is not affiliated with Arch Linux ARM.
+The installer runs in Gemian and builds the card from Arch Linux ARM's own files, the
+project's packages and that Gemini's own firmware. No firmware or card image is published.
+The project is not affiliated with Arch Linux ARM.
 
 ## What's next
 
-What's next is up to the community. People have already reached out wanting to implement 4G support, and I'm looking forward to
-seeing what the community builds from here. I'll be around to review, and I'm happy to merge
-contributions.
+That's up to the community. People have already reached out about 4G support, and I'm
+looking forward to seeing what gets built from here. I'll be around to review and happy to
+merge contributions.
 
 Thanks to Peter for the invitation, and to
 [bsg100/gemini-linux](https://github.com/bsg100/gemini-linux) and
 [Jasu/gemini-pda-buildroot](https://github.com/Jasu/gemini-pda-buildroot), whose earlier
-work on the Gemini and the MT6797 was evidence this project leaned on.
+work on the Gemini and the MT6797 this project leaned on.
 
 <!--
 ## Questions for Julien (remove before submission)
