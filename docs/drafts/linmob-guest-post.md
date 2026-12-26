@@ -86,9 +86,20 @@ that says what works. The "spec", in practice, was the mission at the top of the
 an ordinary upstream-derived arm64 kernel, an upstream Device Tree, standard Linux
 interfaces, and no permanent vendor-kernel fork.
 
-[[JULIEN: what did a typical prompt from you look like? A one-line goal ("make the
-microSD slot work"), a pasted record, a question? An example or two would make this
-section much more useful to readers.]]
+My prompts were short. I was always looking for the next step on the roadmap, trying to
+steer the work in the most logical order, and pushing for work the agents could do on their
+own while I was busy at my day job. A few real ones, from the Claude project where the
+reverse engineering ran in October:
+
+- "First I'd like you to do a full audit of the wifi implementation and outline clear next
+  steps and update our plan accordingly."
+- "Use fable to investigate device charging with RE, produce facts and hypothesis", and,
+  once that record was in, "Do the same for every remaining device". That one message
+  started nine parallel threads, one per hardware block.
+- "Check origin, work progressed. Please review and share comments by updating our plan."
+
+The agents did the rest from the repository: the roadmap told them what came next, and
+`AGENTS.md` and the safety policy told them how far they could go.
 
 The rules that mattered most:
 
@@ -244,7 +255,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 ## Questions for Julien (remove before submission)
 
 1. (Answered: motivation and background.)
-2. Prompts: an example or two of what you typed to the agents. Did any project use a
+2. (Partly answered: prompt examples, from the Claude project.) Did any project use a
    spec.md, plan files or per-task prompt templates that aren't in the repository?
 3. Tools: the repo shows a Codex multi-agent config (Sept) and Claude-authored records
    (from Oct); the pdalinux.com post also names OpenCode and DeepSeek V4. Is "about
