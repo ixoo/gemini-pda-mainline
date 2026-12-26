@@ -238,8 +238,7 @@ and performance on the Gemini.
 The installer runs in Gemian on the Gemini itself and builds the card from Arch Linux ARM's
 own files, the project's packages, and the firmware from that Gemini's own Gemian install.
 No firmware, key or calibration is published, and there is no ready-made card image, since
-the project is not a mirror. The installer and package list are signed with both an Ed25519
-and a post-quantum ML-DSA-87 key. The project is not affiliated with Arch Linux ARM.
+the project is not a mirror. The project is not affiliated with Arch Linux ARM.
 
 ## What's next
 
