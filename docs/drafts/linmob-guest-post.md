@@ -224,10 +224,9 @@ their author with my own sign-off, adding the tool disclosure, and sending them 
 
 ## Why Arch Linux ARM
 
-[[JULIEN: the repository records the decision ("Arch is the distribution", 2026-11-06)
-but not the reason. Please give yours. Did you consider postmarketOS, Debian/Gemian, or
-others? Personal preference, rolling release with current Mesa and kernel userspace,
-pacman packaging being easy for agents to work with, an existing aarch64 base?]]
+Mostly preference. I have run Arch Linux for a long time and know its package build system,
+so it was the natural choice. But honestly, with AI help it would be easy to use any other
+distribution.
 
 What it gives a Gemini owner today: the whole of Arch Linux ARM, updated with
 `pacman -Syu` like a laptop, plus a current kernel behind standard interfaces (Panfrost,
@@ -265,7 +264,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 3. (Answered: no AI vendor or model is named anywhere in the post.)
 4. (Answered: a regular subscription; no figure.)
 5. (Answered: upstreaming if there is interest.)
-6. Arch Linux ARM: your reason, and what else you considered.
+6. (Answered: Arch Linux ARM.)
 7. Desktop: why Umbriel and Noctalia.
 8. Tone on AI: Peter wrote that he is not an LLM enthusiast. Keep the post matter-of-fact
    as drafted, or add your own view on where agents helped and where they didn't?
