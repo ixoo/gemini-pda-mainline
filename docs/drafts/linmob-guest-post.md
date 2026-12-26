@@ -192,14 +192,13 @@ so the plan set the first mainline charging boot at 4.2 V and 500 mA.
 
 ## Upstream?
 
-Honestly, it is more of a dream than a plan right now. Demand for a 2018 device may be
-too low for reviewers to spend time on about a thousand patches. Nothing has been
+Honestly, it is more of a dream than a plan right now. I'd assume kernel developers are
+more focused on mainstream devices, and I don't want to waste their time on patches for a
+2018 device. But I'd be happy to contribute if there is interest. Nothing has been
 submitted yet.
 
-[[JULIEN: confirm or update this. Do you intend to send anything in 2027? Would you hand
-the series to someone else who wants to carry it upstream?]]
-
-The work still follows upstream practice, so that upstreaming stays possible: standard
+Either way, all the work was done aiming for mainline-level code quality, so that
+upstreaming stays possible: standard
 drivers and interfaces, one logical change per patch, upstream Device Tree bindings, and a
 rule that every local patch needs a plausible upstream home and a condition for deleting it.
 What stands in the way is also written down:
@@ -264,7 +263,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
    spec.md, plan files or per-task prompt templates that aren't in the repository?
 3. (Answered: no AI vendor or model is named anywhere in the post.)
 4. (Answered: a regular subscription; no figure.)
-5. Upstream: keep "more of a dream" or state a plan for the four prepared topics?
+5. (Answered: upstreaming if there is interest.)
 6. Arch Linux ARM: your reason, and what else you considered.
 7. Desktop: why Umbriel and Noctalia.
 8. Tone on AI: Peter wrote that he is not an LLM enthusiast. Keep the post matter-of-fact
