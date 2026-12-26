@@ -45,7 +45,7 @@ What I use every day: the display, with the Mali-T880 on Panfrost; keyboard, lid
 audio through PipeWire; Wi-Fi with iwd; Bluetooth; the sensors; the front camera; hardware
 video decode; microSD at full speed; CPU frequency scaling; and deep suspend. One night in
 mid-December the Gemini slept at about 32 to 35 mA, below the 38 mA measured on Gemian on
-the same unit. [[JULIEN: replace with your latest figure, and how it was measured.]]
+the same unit.
 
 What it isn't: tested beyond my one Wi-Fi-only Gemini. Calls, SMS and mobile data don't
 exist yet, and the 4G model is untested. GPS finds a fix in about three minutes under open
