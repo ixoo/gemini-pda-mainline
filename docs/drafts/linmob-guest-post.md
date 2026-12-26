@@ -18,7 +18,7 @@ https://framagit.org/linmob/linmob.frama.io/. Nothing has been submitted.
   TOML front matter as above, modelled on Benjamin's guest post
   (content/2025-10-20-gnu-linux-on-tolino-tab8.md). Tags reuse existing ones
   ("Arch Linux ARM", "MediaTek mainline", "mainline"); "Gemini PDA" and
-  "Planet Computers" would be new. A summary break `<!-- more -->` goes after
+  "Planet Computers" would be new. The summary break (a "more" HTML comment) sits after
   the intro. That post opens with an editor's note by Peter, so the italic intro
   below may be replaced by his. Guest authors appear by name in `authors`
   without an author page (Benjamin has none). The README asks contributors to
