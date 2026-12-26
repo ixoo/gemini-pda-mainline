@@ -68,6 +68,9 @@ out, all driven through OpenCode as the harness. My
 job was to set the goal, own the safety rules, review, and do what only a person can do:
 press the side key to pick the boot partition, and decide.
 
+The project was also a way to improve my own agentic setup and give my agents more autonomy.
+Much of that tooling lives in projects I haven't made public yet.
+
 ### No spec.md, one AGENTS.md
 
 There is no `spec.md`. Every agent first reads
