@@ -245,9 +245,9 @@ the project is not a mirror. The project is not affiliated with Arch Linux ARM.
 Next up: a firm suspend figure, from a counter that runs through the whole sleep or an
 external meter, then the GPS that goes silent,
 the second USB port, 2.4 GHz Wi-Fi transmit and more security modes, and getting the A72
-cores safe on battery. The modem is a feasibility question first. And a run of the
-installer by somebody else, on another unit, would be the most useful test of all.
-[[JULIEN: if you'd like testers, say how they should report back.]]
+cores safe on battery. People have already reached out wanting to implement 4G support, and I'm looking forward to
+seeing what the community builds from here. I'll be around to review, and I'm happy to merge
+contributions.
 
 Thanks to Peter for the invitation, and to
 [bsg100/gemini-linux](https://github.com/bsg100/gemini-linux) and
@@ -267,7 +267,7 @@ work on the Gemini and the MT6797 was evidence this project leaned on.
 7. (Answered: desktop.)
 8. Tone on AI: Peter wrote that he is not an LLM enthusiast. Keep the post matter-of-fact
    as drafted, or add your own view on where agents helped and where they didn't?
-9. Testers: do you want a call for testers, and where should reports go?
+9. (Answered: contributions welcome.)
 10. Images: include a photo of the Gemini running the desktop? It would go under static/.
 
 ## Sources (remove before submission)
