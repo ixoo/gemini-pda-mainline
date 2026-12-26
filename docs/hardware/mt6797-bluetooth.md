@@ -152,9 +152,18 @@ was used, or the directory was writable and the file would have been created.
 The earlier record inferred a controller reply from "not the placeholder"; that
 does not follow, because the fixed local default is not the placeholder either.
 The observed address is kept private; the owner can compare it with the two
-constants above without publishing it. Mainline must not assume a unique factory
-address and should read the controller explicitly or accept a DT
-`local-bd-address`.
+constants above without publishing it.
+
+The unit's own address is in nvdata's `APCFG/APRDEB/BT_Addr` record, bytes 0–5 in
+display order, behind the same `0xaa`/check trailer as the Wi-Fi record
+([nvdata map](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-26-gemini-nvdata-map/README.md)).
+On mainline the controller answers with the placeholder `00:00:46:02:79:01`, so
+`btmt6797` (patch 1058) loads that record as `mediatek/mt6797/BT_Addr.storage`
+at each setup and sends its address with `0xFC1A`; without a usable record the
+placeholder stays. The installer copies the record beside `WIFI.storage`. On one
+unit the controller then used the record's address, and the owner re-paired a
+headset and played audio
+([H1 result](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-26-gemini-nvdata-map/README.md#h1-result-the-units-own-address-2026-12-26)).
 
 ### Gemian and Android stacks
 
