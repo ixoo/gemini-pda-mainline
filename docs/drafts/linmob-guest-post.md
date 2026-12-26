@@ -84,14 +84,27 @@ an ordinary arm64 kernel, an upstream Device Tree, standard Linux interfaces, an
 permanent vendor fork.
 
 My prompts were short. I kept asking for the next step on the roadmap, steered the order,
-and pushed for work the agents could do on their own while I was at my day job. Two real
-ones from October:
+and pushed for work the agents could do on their own while I was at my day job. A few real
+ones, typos fixed:
 
-- "First I'd like you to do a full audit of the wifi implementation and outline clear next
-  steps and update our plan accordingly."
-- "Investigate device charging with RE, produce facts and hypothesis", followed, once that
-  record was in, by "Do the same for every remaining device". That one line started nine
-  parallel investigations, one per hardware block.
+- In the first week: "Keep in mind we are not afraid of hard work. We have all the existing
+  Gemian source and binaries. We can fully reverse engineer, debug step by step, to get what
+  we need. We just need to be thorough and precise."
+- "My main question: is there a way to run these experiments directly from a booted working
+  kernel, without having to reboot every time?" That one led to loading drivers as modules
+  on a running system, which became the main way of working.
+- "You can trigger reboot remotely! Be autonomous."
+- "I'm going to sleep, please keep making progress in my absence. If there is a device test
+  needed, we can do it in the morning together, just queue it for me."
+- "Let's stay pragmatic and focused on the value delivered. Don't overanalyze, or create
+  abstractions when they are not needed." Three days later, the bureaucracy described below
+  was gone.
+- "Investigate device charging with RE, produce facts and hypothesis", then "Do the same
+  for every remaining device", which started nine parallel investigations, one per hardware
+  block.
+
+The rest of my messages were mostly status reports from the device: "boot2 started, console
+is delayed but seems ok", "white screen, automatic reboot to Gemian", dozens of them.
 
 The repository did the rest. The rules that mattered most:
 
@@ -199,7 +212,7 @@ work on the Gemini and the MT6797 this project leaned on.
 ## Questions for Julien (remove before submission)
 
 1. (Answered: motivation and background.)
-2. (Partly answered: prompt examples.) Did any project use a
+2. (Answered: prompt examples from the Codex history and the project chat.) Did any project use a
    spec.md, plan files or per-task prompt templates that aren't in the repository?
 3. (Answered: models from OpenAI, Anthropic and DeepSeek V4, through OpenCode.)
 4. (Answered: a regular subscription; no figure.)
