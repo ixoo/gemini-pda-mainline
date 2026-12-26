@@ -63,7 +63,8 @@ It isn't powerful, but it is mobile, and most of the compute I use is in the clo
 
 I know some systems programming from hobby OS experiments years ago, but I have neither the
 skill nor the time to port Linux to a new device by hand. That is the gap the agents filled.
-I used several, from more than one vendor, and switched models as newer ones came out. My
+The models came from OpenAI, Anthropic and DeepSeek (V4), switched as newer ones came
+out, all driven through OpenCode as the harness. My
 job was to set the goal, own the safety rules, review, and do what only a person can do:
 press the side key to pick the boot partition, and decide.
 
@@ -149,8 +150,8 @@ first mainline charging boot.
   you. A serial console from day one helps too.
 - **A regular AI subscription is enough.**
 - **Expect refusals.** Some models refused parts of the reverse engineering, even though it
-  was legal; for those I needed DeepSeek V4. An open harness such as OpenCode makes
-  switching models easy.
+  was legal; for those I needed DeepSeek V4. An open harness makes switching models
+  easy.
 
 ## Upstream?
 
@@ -203,7 +204,7 @@ work on the Gemini and the MT6797 this project leaned on.
 1. (Answered: motivation and background.)
 2. (Partly answered: prompt examples.) Did any project use a
    spec.md, plan files or per-task prompt templates that aren't in the repository?
-3. (Answered: no AI vendor or model is named anywhere in the post.)
+3. (Answered: models from OpenAI, Anthropic and DeepSeek V4, through OpenCode.)
 4. (Answered: a regular subscription; no figure.)
 5. (Answered: upstreaming if there is interest.)
 6. (Answered: Arch Linux ARM.)
