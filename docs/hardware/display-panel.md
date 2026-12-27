@@ -61,6 +61,17 @@ named unit's physical controller remains unproven. Do not enable a mainline
 panel descriptor as hardware-proven until a controlled DSI readback or SEEPROM
 capture exists on this unit.
 
+A second Gemini reported through the installer ([issue #5](https://github.com/ixoo/gemini-pda-arch/issues/5), 2026-12-26) gives its
+loader-chosen name as `aeon_ssd2092_fhd_dsi_solomon` in
+`/proc/device-tree/chosen/atag,videolfb`. With the release's NT36672E descriptor
+the native display showed horizontal stripes from the moment `display-start`
+loaded it, on every boot; the loader's framebuffer console before that, and the
+release's package-install page on `/dev/fb0`, were normal. Its touchscreen
+probe also failed with `novatek-nt36xxx 3-0062: error -ENXIO: NT36772 trim
+identity failed`, which is consistent with an SSD2092 module's touch device not
+answering at I2C3 0x62 ([hzykiss's LCM notes](https://github.com/hzykiss/PlanetGeminiPDALinux/blob/main/docs/DISPLAY-LCM-CN.md)). So the SSD2092 panel is a second
+variant in the field that the current descriptor does not drive.
+
 See the [panel recovery record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-11-gemini-panel-recovery/README.md)
 and the [bsg100 cross-check](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-07-13-bsg100-gemini-linux-comparison/results/bsg100-panel-crosscheck-20260714.txt).
 
@@ -394,7 +405,7 @@ measured refresh under mainline at those settings is 54.00 Hz.
 
 | Question | Current position |
 | --- | --- |
-| Physical panel controller | `observed`, not complete: under mainline DCS `0x0a` reads `0x9c` and `0xdb` reads `0x80`, as the NT36672 path expects and unlike the SSD2092 unit's `0x0a` = `0x1c`. `0xf4` was not read. The vendor kernel's table, byte-identical to the mainline descriptor's, runs on this unit on every Gemian boot |
+| Physical panel controller | `observed`, not complete: under mainline DCS `0x0a` reads `0x9c` and `0xdb` reads `0x80`, as the NT36672 path expects and unlike the SSD2092 unit's `0x0a` = `0x1c`. `0xf4` was not read. The vendor kernel's table, byte-identical to the mainline descriptor's, runs on this unit on every Gemian boot. A second unit (installer issue #5) reports `aeon_ssd2092_fhd_dsi_solomon` from the loader, and with this descriptor its display shows stripes; that panel has no descriptor here |
 | Panel bias device semantics | `observed` writes only; LP3101 voltages/currents unproven |
 | Landscape rotation stage | `observed` - held in landscape, the panel scans 1080x2160 rotated 90 degrees with no mirror: lines run top to bottom, the first at the right edge. No hardware stage can turn the scanout 90 degrees ([3.6](#36-rotation-in-hardware)); under Gemian the Xorg DDX's `Rotate` option turns it in its GLES draw and always hands HWC a layer with `transform = 0`. Whether a live Gemian sets that option was not checked |
 | Refresh rate | `observed` - 54.00 flips per second under mainline at the vendor's lane rate and porches, agreeing with the vendor's `5405` debug field |
