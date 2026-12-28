@@ -59,8 +59,9 @@ isn't support.
   while powered off.
 - **Partly there:** GPS finds its position under open sky in about three minutes, and Google Maps
   shows it; the receiver sometimes goes silent. USB host works on the right port only.
-- **Not started:** upstream submission, and everything GSM: no calls, SMS or mobile data are
-  implemented. The only real hardware tested is one Wi-Fi-only Gemini; the 4G model is untested.
+- **Mobile data** works on one Gemini 4G (X25), on Linux 7.3.8. On 7.4 it is built but not started on a
+  Gemini yet, and there are no calls or SMS.
+- **Not started:** upstream submission. Everything else was tested on one Wi-Fi-only Gemini.
 
 **Releases:** the first one that others can install is in
 [gemini-pda-arch's releases](https://github.com/ixoo/gemini-pda-arch/releases), with what was tested and
