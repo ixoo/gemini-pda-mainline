@@ -35,7 +35,7 @@ keeps the [earlier roadmap](https://github.com/ixoo/gemini-pda-experiments/blob/
 - **Release.** [v1](RELEASE_READINESS.md), declared on 2026-11-04, is a RAM root from before
   suspend and cpufreq. No one else can install or build it yet, and its profile has fallen
   behind the station's.
-- **Not started.** Upstream submission and the modem.
+- **Not started.** Upstream submission.
 
 ## Current order of work
 
@@ -106,7 +106,7 @@ In no fixed order. Each record owns the detail.
 | [Charging](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-kernel-charge-guard/README.md) | A real charge reaching the limit; charge flow after a resume |
 | [microSD](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-microsd/README.md#follow-up) | Works on the station at UHS SDR104 with exFAT, hotplug and at boot; eMMC at HS400 (one boot; writes and repeat boots open); suspend |
 | USB host and role switching | Right-port host works with modules loaded by hand (full and high speed, PIO). Left-port host failed its first test: the boost gave no VBUS and switching back to device needed a replug. DMA, loading at boot and detach handling open. [Hardware page](hardware/usb-c.md), [record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-usb-c/README.md) |
-| Modem | Feasibility only. A safe transport and regulatory boundary come first |
+| [Modem](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-25-pdalinux-4g-enduser/README.md) | 4G data on one Gemini 4G with Linux 7.3.8. A start on 7.4, a Wi-Fi-only unit with the driver, bindings for its device tree nodes; deep sleep with the modem on |
 
 ### 5. Upstream
 
@@ -182,7 +182,7 @@ The right-hand column is how far each has got, read from the matrix. It isn't an
 | M5: power | Validated OPP transitions, thermal trips and cooling, charging protection, suspend and wake | A53 DVFS, charge guard, armed trips and deep suspend in daily use; SODI on since 2026-12-12, under watch; A72s on the charger only |
 | M6: peripherals | GPU, audio, Bluetooth, GNSS, FM and sensors through upstream interfaces; explicit firmware boundaries | All local; FM plays, stereo by the owner's ear; GPS position in the browser |
 | M7: distribution | Released host support, standard artifacts, maintained loader path, distro packaging, tested updates | Arch Linux ARM root with this project's packages and one full upgrade, on one unit |
-| Full variant coverage | Cellular and cameras on equipped variants, or explicit feasibility and rights blockers | Front camera from modules; no modem |
+| Full variant coverage | Cellular and cameras on equipped variants, or explicit feasibility and rights blockers | Front camera from modules; 4G data on one Gemini 4G |
 
 Issue seeds #1–#30 on GitHub, untouched since July, were closed on 2026-10-05
 in favour of this file; their links stay stable.
