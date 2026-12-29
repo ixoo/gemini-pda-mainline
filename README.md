@@ -8,7 +8,8 @@ Upstream-first Linux enablement for the Planet Computers Gemini PDA.
 > There is no warranty ([MIT licence](LICENSE)) and no promise of support.
 
 **See it** at [pdalinux.com](https://pdalinux.com). **To install it,** follow [gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch#install-it): Arch Linux on
-a microSD card, started with the side key, with your Gemian left as it is.
+a microSD card, started with the side key, with your Gemian left as it is. Since v2.6.0 the same release is also for the
+Cosmo Communicator; [what works there](https://github.com/ixoo/gemini-pda-arch#on-the-cosmo) is in that repository, and this one is about the Gemini.
 
 ## Mission
 
@@ -40,6 +41,10 @@ it had its first full `pacman` upgrade on 2026-12-09. Everything below is
 one unit on a local patch series. Nothing has been submitted upstream, and a build
 isn't support.
 
+**Since then:** [v2.6.0](https://github.com/ixoo/gemini-pda-arch/releases/tag/v2.6.0) of 2026-12-29 brings Linux 7.4. On the named Gemini it
+started with its display, GPU, touch, keyboard, sound card, camera and Wi-Fi found, and a one-minute suspend returned with
+Wi-Fi. Nothing else below has been measured again on 7.4.
+
 - **Loaded at boot on the card:** the native display at a measured 54 Hz with the Mali-T880
   through Panfrost, the keyboard and lid, touch, USB SSH, speakers, headphones and the
   microphone through PipeWire, Wi-Fi as WPA2-PSK on the owner's network, Bluetooth, the
@@ -59,8 +64,8 @@ isn't support.
   while powered off.
 - **Partly there:** GPS finds its position under open sky in about three minutes, and Google Maps
   shows it; the receiver sometimes goes silent. USB host works on the right port only.
-- **Mobile data** works on one Gemini 4G (X25), on Linux 7.3.8. On 7.4 it is built but not started on a
-  Gemini yet, and there are no calls or SMS.
+- **Mobile data** works on one Gemini 4G (X25), on Linux 7.3.8. On 7.4 it is in v2.6.0, but no
+  Gemini 4G has started that yet. There are no calls or SMS.
 - **Not started:** upstream submission. Everything else was tested on one Wi-Fi-only Gemini.
 
 **Releases:** the first one that others can install is in

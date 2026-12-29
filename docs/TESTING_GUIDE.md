@@ -1,7 +1,7 @@
 # Testing guide
 
 How to try the system on your own Gemini PDA and report what happened. The [safety policy](SAFETY.md)
-outranks anything here.
+outranks anything here. **With a Cosmo Communicator,** see [On a Cosmo](#on-a-cosmo) first.
 
 > [!CAUTION]
 > **This is unfinished software, and you use it entirely at your own risk.** It can corrupt your data,
@@ -49,6 +49,19 @@ on another Gemini, above all a 4G model or another keyboard layout:
 4. Close the lid for ten minutes on battery. Does it wake?
 5. Does Gemian still start with the keys that the installer named, and work as before?
 6. `sudo ./gemini-install restore` from Gemian. Does it put the boot partition back?
+
+## On a Cosmo
+
+The installer and its steps are the same, and so is how to report. These parts differ:
+
+- **Backup:** `backup-device-mmc` is written for the Gemini's partitions and hasn't been tried on a Cosmo. Make a backup in
+  another way first, one that includes the partition table.
+- **The start slot** is `MAINLINE`, chosen in the Cosmo's own start menu. Gemian and Android are in the same menu.
+- **What to look at:** [what works on the Cosmo](https://github.com/ixoo/gemini-pda-arch#on-the-cosmo) comes from one unit, with the
+  NT36672 screen. The installer stops on one with the SSD2092 screen. Headphones, a wall charger, Bluetooth audio and NFC
+  haven't been tried at all.
+- **Sleep** is switched off, so skip question 4.
+- **For the versions,** use `pacman -Q cosmo-base cosmo-boot`.
 
 ## Getting back to Gemian
 

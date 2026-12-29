@@ -106,7 +106,7 @@ In no fixed order. Each record owns the detail.
 | [Charging](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-02-gemini-kernel-charge-guard/README.md) | A real charge reaching the limit; charge flow after a resume |
 | [microSD](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-microsd/README.md#follow-up) | Works on the station at UHS SDR104 with exFAT, hotplug and at boot; eMMC at HS400 (one boot; writes and repeat boots open); suspend |
 | USB host and role switching | Right-port host works with modules loaded by hand (full and high speed, PIO). Left-port host failed its first test: the boost gave no VBUS and switching back to device needed a replug. DMA, loading at boot and detach handling open. [Hardware page](hardware/usb-c.md), [record](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-11-05-gemini-usb-c/README.md) |
-| [Modem](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-25-pdalinux-4g-enduser/README.md) | 4G data on one Gemini 4G with Linux 7.3.8. A first boot on 7.4; a Wi-Fi-only unit with the driver; bindings for its device tree nodes; deep sleep with the modem on |
+| [Modem](https://github.com/ixoo/gemini-pda-experiments/blob/main/2026-12-25-pdalinux-4g-enduser/README.md) | 4G data on one Gemini 4G with Linux 7.3.8. A first boot of v2.6.0 (Linux 7.4) on a Gemini 4G; a Wi-Fi-only unit with the driver; bindings for its device tree nodes; deep sleep with the modem on |
 
 ### 5. Upstream
 
